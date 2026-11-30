@@ -26,7 +26,15 @@
     if (!pos || typeof pos.x !== 'number' || typeof pos.y !== 'number') { box.classList.remove('placed'); box.style.left = box.style.top = box.style.right = box.style.bottom = ''; return; }
     box.classList.add('placed'); box.style.right = 'auto'; box.style.bottom = 'auto'; box.style.left = pos.x + '%'; box.style.top = pos.y + '%';
   }
-  function openBox(list, pos) { place(pos); commands = list || []; input.value = '/'; sel = -1; hpos = -1; box.hidden = false; render(); grabFocus(); }
+  // The box opens on the status strip and joins onto its front, and the strip slides over to
+  // make room. That is one class on the body and the box's width, which strip.css reads. A box
+  // an admin has placed somewhere else with /chatbox is on its own and joins nothing.
+  function join() {
+    const on = !box.hidden && !box.classList.contains('placed') && !box.classList.contains('edit');
+    document.body.classList.toggle('typing', on);
+    document.documentElement.style.setProperty('--cmd-w', on ? 'calc(var(--u) * 440)' : '0px');
+  }
+  function openBox(list, pos) { place(pos); commands = list || []; input.value = '/'; sel = -1; hpos = -1; box.hidden = false; join(); render(); grabFocus(); }
   // the page only gets keyboard focus a moment after the game hands it over: keep asking briefly
   // If the text field still has no focus after a second and a half, the box closes itself and
   // gives the keyboard back. A box that holds the keyboard and hears no keys traps the player.
@@ -64,7 +72,7 @@
     input.focus();
   });
   function startEdit(pos) {
-    place(pos); editing = true; box.classList.add('edit'); box.hidden = false; sug.innerHTML = '';
+    place(pos); editing = true; box.classList.add('edit'); box.hidden = false; join(); sug.innerHTML = '';
     input.value = 'Drag me. Enter saves, Esc cancels, R resets';
   }
   function endEdit(save) {
@@ -87,7 +95,7 @@
     else if (e.key === 'Escape') endEdit(false);
     else if (e.key === 'r' || e.key === 'R') { post('editDone', { save: false, reset: true }); editing = false; box.classList.remove('edit'); place(null); closeBox(); }
   });
-  function closeBox() { box.hidden = true; input.value = ''; sug.innerHTML = ''; }
+  function closeBox() { box.hidden = true; join(); input.value = ''; sug.innerHTML = ''; }
 
   window.addEventListener('message', (e) => {
     const d = e.data || {};
