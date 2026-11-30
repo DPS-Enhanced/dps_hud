@@ -48,7 +48,7 @@ body.speed-block .fuel .label span:last-child { font-size: calc(var(--u) * 16); 
 body.speed-block .fuel.look .have { background: linear-gradient(90deg, #ff8a3d 0%, #ff5c8a 100%); }
 body.speed-block .fuel.look { box-shadow: inset 0 calc(var(--u) * -2) 0 0 #ff5c8a; }
 body.speed-block .fuel.now .have { background: var(--bad); }
-body.speed-block .fuel.now { box-shadow: inset 0 calc(var(--u) * -2) 0 0 var(--bad); animation: seg-pulse 1100ms ease-in-out infinite; }
+body.speed-block .fuel.now { box-shadow: inset 0 calc(var(--u) * -2) 0 0 var(--bad); animation: seg-pulse 1100ms ease-in-out 3; }
 body.speed-block .fuel.now .label, body.speed-block .fuel.now .label span:last-child { color: var(--cream); background: none; text-shadow: 0 0 calc(var(--u) * 5) rgba(8, 16, 28, 0.9); }
 
 /* Troubles with the vehicle, and any other warning: blocky, joined in a row just above the
@@ -59,6 +59,6 @@ body.speed-block .warn:first-child { border-top-right-radius: var(--seg-r); bord
 body.speed-block .warn:last-child { border-top-left-radius: var(--seg-r); border-bottom-left-radius: var(--seg-r); }
 body.speed-block .warn .c { width: calc(var(--u) * 20); height: calc(var(--u) * 20); border-radius: calc(var(--u) * 5); }
 body.speed-block .warn.noglyph { padding-left: calc(var(--u) * 14); }
-body.speed-block .warn.now { animation: seg-pulse 1100ms ease-in-out infinite; }
+body.speed-block .warn.now { animation: seg-pulse 1100ms ease-in-out 3; }
 
 @media (prefers-reduced-motion: reduce) { body.speed-block .fuel.now, body.speed-block .warn.now { animation: none; } }

@@ -17,9 +17,9 @@ local settings <const> = {
     minimapOnFoot = true,
     -- 'mph' or 'kmh'. A boat or an aircraft always shows knots.
     roadUnit = GetConvar('dps_hud:roadUnit', 'mph'),
-    -- 'ring' is the small speedometer: an arc with the number inside. 'number' is the large
-    -- plain number.
-    speedStyle = 'ring',
+    -- 'block' is the vehicle's bar: a joined strip with speed as its end block. 'ring' is the
+    -- older small round speedometer. 'number' is the older large plain number.
+    speedStyle = 'block',
 }
 
 local BOAT <const>, HELI <const>, PLANE <const> = 14, 15, 16
@@ -42,8 +42,16 @@ CreateThread(function()
         local maxHealth = math.max(101, GetEntityMaxHealth(ped))
         local health = math.max(0, math.floor((GetEntityHealth(ped) - 100) / (maxHealth - 100) * 100 + 0.5))
 
-        set('health', { value = health, max = 100, kind = 'health', glyph = 'health', lowBelow = settings.healthLowBelow, quiet = true })
-        set('armour', { value = GetPedArmour(ped), max = 100, kind = 'armour', glyph = 'armour', quiet = true })
+        -- Health is always on the strip. Armour is on it while there is any, and leaves when
+        -- it is gone. Their fill is the level, so a full segment says "fine" at a glance.
+        set('health', { value = health, max = 100, kind = 'health', glyph = 'health', lowBelow = settings.healthLowBelow })
+
+        local armour = GetPedArmour(ped)
+        if armour > 0 then
+            set('armour', { value = armour, max = 100, kind = 'armour', glyph = 'armour' })
+        else
+            clear('armour')
+        end
 
         Wait(500)
     end
@@ -52,12 +60,71 @@ end)
 -- The vehicle. Only the driver, pilot or skipper gets the dials.
 local driving = false
 
+-- What the page was last told about the heading arc, so it is only told again on a change.
+local navSent
+
 local function stopDriving()
     if not driving then return end
     driving = false
     clear('speed')
     clear('fuel')
     clear('altitude')
+    clear('climb')
+
+    -- The heading arc goes with the vehicle.
+    navSent = nil
+    SendNUIMessage({ action = 'nav', mode = 'foot' })
+end
+
+local METRES_TO_FEET <const> = 3.28084
+local METRES_A_SECOND_TO_FEET_A_MINUTE <const> = 196.85
+-- A helicopter slower than this, in metres a second, is treated as trying to hover.
+local HOVER_BELOW <const> = 5.0
+
+---The compass bearing from one place to another: 0 is north, 90 is east.
+---@param from vector3
+---@param to vector3
+---@return integer degrees
+local function bearingTo(from, to)
+    return math.floor(math.deg(math.atan(to.x - from.x, to.y - from.y)) + 0.5) % 360
+end
+
+---Tells the page about the heading arc: the half moon over the speed and fuel that a boat or
+---an aircraft gets. Which way the nose points, where the waypoint is, and for an aircraft how
+---it is banked and pitched, or how it is drifting if it is a helicopter trying to hover.
+---Sent only when something the page draws has changed.
+---@param vehicle integer
+---@param class integer the vehicle's class
+---@param metresPerSecond number
+local function sendNav(vehicle, class, metresPerSecond)
+    local flying = class == HELI or class == PLANE
+    local coords = GetEntityCoords(vehicle)
+
+    -- The game's heading runs the other way round to a compass.
+    local heading = math.floor(360.0 - GetEntityHeading(vehicle) + 0.5) % 360
+
+    local bearing
+    if IsWaypointActive() then
+        local blip = GetFirstBlipInfoId(8)
+        if DoesBlipExist(blip) then bearing = bearingTo(coords, GetBlipInfoIdCoord(blip)) end
+    end
+
+    local message = { action = 'nav', mode = flying and 'air' or 'sea', heading = heading, bearing = bearing }
+
+    if class == HELI and metresPerSecond < HOVER_BELOW then
+        -- How fast it is sliding, as the helicopter sees it: to its right, and forward.
+        local slide = GetEntitySpeedVector(vehicle, true)
+        message.hover = { right = math.floor(slide.x * 10 + 0.5) / 10, forward = math.floor(slide.y * 10 + 0.5) / 10 }
+    elseif flying then
+        message.roll = math.floor(GetEntityRoll(vehicle) + 0.5)
+        message.pitch = math.floor(GetEntityPitch(vehicle) + 0.5)
+    end
+
+    local packed = json.encode(message)
+    if packed ~= navSent then
+        navSent = packed
+        SendNUIMessage(message)
+    end
 end
 
 local BICYCLE <const> = 13
@@ -404,12 +471,32 @@ CreateThread(function()
             local factor = onWaterOrAir and 1.94384 or (settings.roadUnit == 'kmh' and 3.6 or 2.236936)
             set('speed', { value = math.floor(metresPerSecond * factor + 0.5), kind = 'speed', label = unit })
 
-            set('fuel', { value = math.floor(GetVehicleFuelLevel(vehicle) + 0.5), max = 100, kind = 'fuel', lowBelow = settings.fuelLowBelow, quiet = true })
+            -- Fuel is always in the vehicle's bar. Its fill is the level.
+            set('fuel', { value = math.floor(GetVehicleFuelLevel(vehicle) + 0.5), max = 100, kind = 'fuel', lowBelow = settings.fuelLowBelow })
 
             if class == HELI or class == PLANE then
-                set('altitude', { value = math.floor(GetEntityHeightAboveGround(vehicle) * 3.28084 + 0.5), kind = 'altitude', unit = 'feet' })
+                -- A helicopter is flown by its height above the ground. A plane by its height
+                -- above the sea.
+                if class == HELI then
+                    set('altitude', { value = math.floor(GetEntityHeightAboveGround(vehicle) * METRES_TO_FEET + 0.5), kind = 'altitude', unit = 'ft agl' })
+                else
+                    set('altitude', { value = math.floor(GetEntityCoords(vehicle).z * METRES_TO_FEET + 0.5), kind = 'altitude', unit = 'ft' })
+                end
+
+                -- Climb or sink, to the nearest ten feet a minute, so it does not flicker.
+                local climb = GetEntityVelocity(vehicle).z * METRES_A_SECOND_TO_FEET_A_MINUTE
+                set('climb', { value = math.floor(climb / 10 + 0.5) * 10, kind = 'climb', unit = 'fpm' })
             else
                 clear('altitude')
+                clear('climb')
+            end
+
+            -- A boat or an aircraft gets the heading arc. A car does not.
+            if onWaterOrAir then
+                sendNav(vehicle, class, metresPerSecond)
+            elseif navSent then
+                navSent = nil
+                SendNUIMessage({ action = 'nav', mode = 'foot' })
             end
 
             Wait(100)

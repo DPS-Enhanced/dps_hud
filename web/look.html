@@ -153,8 +153,8 @@
     [1.6, 'Hit', 'It flashes twice. The orange drains.', [['health', 82], A(38)]],
     [1.6, 'Hit again', '', [['health', 63], A(12)]],
     [2.6, 'Low', 'Past the mark the fill deepens to red. Armour is gone, so it leaves.', [['health', 44, 'look']]],
-    [3.2, 'Critical', 'It pulses, and keeps pulsing until you are out of danger.', [['health', 17, 'now']]],
-    [3.4, 'A medical condition', 'It arrives as its own segment and pulses until treated.', [['health', 17, 'now'], ['stress', 100, 'now', 'Bleeding', 'low']]],
+    [4.6, 'Critical', 'It pulses three times to be noticed, then holds steady red. It flashes again only if it gets worse.', [['health', 17, 'now']]],
+    [4.4, 'A medical condition', 'It arrives as its own segment, pulses three times, then holds.', [['health', 17, 'now'], ['stress', 100, 'now', 'Bleeding', 'low']]],
     [3.0, 'Treated', 'The condition leaves. Health climbs back.', [['health', 58]]],
     [2.4, 'Healed', '', [['health', 96]]],
     [3.4, 'Hungry', 'Food was not on screen at all. It joins the strip only now.', [['health', 96], ['hunger', 14, 'look']]],
@@ -169,7 +169,7 @@
     [2.4, 'Fast', '', H, false, { speed: 104, fuel: 60 }],
     [3.2, 'Seatbelt off', 'A trouble with the car joins the bar only while it matters.', H, false, { speed: 71, fuel: 44, warns: [['Seatbelt off', 'look', 'belt']] }],
     [3.2, 'Low fuel', 'Past the mark the fill deepens to red.', H, false, { speed: 64, fuel: 17, fuelLevel: 'look' }],
-    [3.6, 'Nearly empty, engine damaged', 'Both pulse until dealt with.', H, false, { speed: 38, fuel: 5, fuelLevel: 'now', warns: [['Engine damaged', 'now', 'engine']] }],
+    [3.6, 'Nearly empty, engine damaged', 'Each pulses three times, then holds steady red.', H, false, { speed: 38, fuel: 5, fuelLevel: 'now', warns: [['Engine damaged', 'now', 'engine']] }],
     [2.4, 'Refuelled and repaired', '', H, false, { speed: 47, fuel: 96 }],
 
     // The heading arc. The cluster bottom right gains it only in a boat or an aircraft. The
@@ -206,10 +206,6 @@
   frame.addEventListener('load', () => {
     hud = frame.contentWindow; doc = frame.contentDocument;
 
-    const font = doc.createElement('link');
-    font.rel = 'stylesheet';
-    font.href = 'https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@1,600;1,700&display=swap';
-    doc.head.append(font);
 
     const style = doc.createElement('style');
     style.textContent = CMD_CSS + SKIN_CSS;

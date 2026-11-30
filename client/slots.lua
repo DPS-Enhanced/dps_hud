@@ -17,7 +17,9 @@
 local SLOTS <const> = { dial = true, readout = true, tracker = true, warning = true }
 
 ---How many of each slot show at once. The rest wait their turn.
-local SHOWN <const> = { dial = 4, readout = 3, tracker = 1, warning = 3 }
+---Dials are the status strip and the vehicle's bar together. An aircraft alone is speed, fuel,
+---height and climb, beside health and armour, so four was too few.
+local SHOWN <const> = { dial = 8, readout = 3, tracker = 1, warning = 3 }
 ---The most readouts one script may have on screen, so one script cannot push another's off.
 local READOUTS_PER_OWNER <const> = 2
 ---A countdown in its last seconds jumps the queue.
