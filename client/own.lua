@@ -70,11 +70,24 @@ local function stopDriving()
     clear('fuel')
     clear('altitude')
     clear('climb')
+    clear('depth')
+    ClearSlot(OWN, 'warning', 'engine')
+    ClearSlot(OWN, 'warning', 'toolow')
 
     -- The heading arc goes with the vehicle.
     navSent = nil
     SendNUIMessage({ action = 'nav', mode = 'foot' })
 end
+
+-- The game counts engine health from 1000, perfect, down. Below the first mark the engine is
+-- hurt. Below the second it is about to stop.
+local ENGINE_HURT_BELOW <const> = 400.0
+local ENGINE_DYING_BELOW <const> = 150.0
+
+-- "Too low" in a plane: this close to the ground, in metres, while sinking this fast, in
+-- metres a second. A normal approach to land sinks far slower, so it does not set it off.
+local TOO_LOW_UNDER <const> = 120.0
+local TOO_LOW_SINKING <const> = -10.0
 
 local METRES_TO_FEET <const> = 3.28084
 local METRES_A_SECOND_TO_FEET_A_MINUTE <const> = 196.85
@@ -484,11 +497,38 @@ CreateThread(function()
                 end
 
                 -- Climb or sink, to the nearest ten feet a minute, so it does not flicker.
-                local climb = GetEntityVelocity(vehicle).z * METRES_A_SECOND_TO_FEET_A_MINUTE
+                local sink = GetEntityVelocity(vehicle).z
+                local climb = sink * METRES_A_SECOND_TO_FEET_A_MINUTE
                 set('climb', { value = math.floor(climb / 10 + 0.5) * 10, kind = 'climb', unit = 'fpm' })
+
+                -- A plane close to the ground and dropping fast.
+                if class == PLANE and sink < TOO_LOW_SINKING and GetEntityHeightAboveGround(vehicle) < TOO_LOW_UNDER then
+                    SetSlot(OWN, 'warning', 'toolow', { text = 'Too low', level = 'now', glyph = 'low' })
+                else
+                    ClearSlot(OWN, 'warning', 'toolow')
+                end
             else
                 clear('altitude')
                 clear('climb')
+            end
+
+            -- A boat reads the water under it: from the surface down to the bed.
+            if class == BOAT then
+                local at = GetEntityCoords(vehicle)
+                local found, bed = GetGroundZFor_3dCoord(at.x, at.y, at.z, true)
+                if found and at.z > bed then
+                    set('depth', { value = math.floor(at.z - bed + 0.5), kind = 'depth', unit = 'm deep' })
+                else
+                    clear('depth')
+                end
+            end
+
+            -- A hurt engine joins the bar as a warning, and turns red when it is about to stop.
+            local engine = GetVehicleEngineHealth(vehicle)
+            if engine < ENGINE_HURT_BELOW then
+                SetSlot(OWN, 'warning', 'engine', { text = 'Engine damaged', level = engine < ENGINE_DYING_BELOW and 'now' or 'look', glyph = 'engine' })
+            else
+                ClearSlot(OWN, 'warning', 'engine')
             end
 
             -- A boat or an aircraft gets the heading arc. A car does not.

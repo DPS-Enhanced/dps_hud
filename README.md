@@ -43,7 +43,8 @@ road, knots on water and in the air.
 | The heading dial | In a boat or an aircraft only. A half-moon over the bar: heading, and a mark for the waypoint. |
 | The horizon | In an aircraft only. It tilts with bank and pitch. |
 | The hover mark | In a helicopter that is nearly still. It shows which way you are drifting. |
-| Warnings | Above the bar: low fuel, seatbelt off, and whatever a script sets |
+| Depth | In a boat: the water under it, in metres |
+| Warnings | Above the bar: seatbelt off, engine damaged, too low in a plane, and whatever a script sets |
 
 **Money** shows beside the map for five seconds when cash or the bank changes, then leaves.
 
