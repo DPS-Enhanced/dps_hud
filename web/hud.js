@@ -182,9 +182,31 @@
     tick();
   }
 
+  // Short sounds, such as the click of handcuffs. They play from this page so the city needs no
+  // second hidden page for them. Only a plain file name from this page's own sounds folder.
+  const playing = new Map();
+
+  function playSound(name, volume) {
+    if (typeof name !== 'string' || !/^[A-Za-z0-9_]{1,40}$/.test(name)) return;
+
+    volume = Math.max(0, Math.min(0.6, Number(volume) || 0));
+    if (volume === 0) return;
+
+    // The same sound asked for again restarts, so two cuff clicks do not pile up.
+    const old = playing.get(name);
+    if (old) old.pause();
+
+    const audio = new Audio('sounds/' + name + '.ogg');
+    audio.volume = volume;
+    audio.addEventListener('ended', () => playing.delete(name));
+    playing.set(name, audio);
+    audio.play().catch(() => playing.delete(name));
+  }
+
   window.addEventListener('message', (e) => {
     const d = e.data || {};
     if (d.action === 'state' && d.state) render(d.state);
+    else if (d.action === 'sound') playSound(d.name, d.volume);
   });
 
   // For looking at the page in a browser. It does nothing in game.
