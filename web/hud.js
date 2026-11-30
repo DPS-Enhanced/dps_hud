@@ -25,6 +25,9 @@
     hook: line('M12 3v9a4 4 0 11-4 4'),
     clock: line('M12 7v5l3 2M12 21a9 9 0 100-18 9 9 0 000 18z'),
     pin: line('M12 21s7-6.200 7-11a7 7 0 10-14 0c0 4.800 7 11 7 11zM12 12.500a2.500 2.500 0 100-5 2.500 2.500 0 000 5z'),
+    // A microphone, for the voice segment. A round of ammunition, for the weapon in hand.
+    mic: fill('M12 14.5a3.2 3.2 0 0 0 3.2-3.2V5.7a3.2 3.2 0 0 0-6.4 0v5.6a3.2 3.2 0 0 0 3.2 3.2zm5.4-3.2a5.4 5.4 0 0 1-10.8 0H4.800a7.2 7.2 0 0 0 6.2 7.100V21h2v-2.600a7.2 7.2 0 0 0 6.2-7.100h-1.800z'),
+    ammo: fill('M12 2c2.1 2.300 3.2 4.800 3.2 7.300V12H8.800V9.300C8.800 6.800 9.900 4.300 12 2zM8.800 13.800h6.400V22H8.800v-8.200z'),
   };
 
   const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text !== undefined) n.textContent = text; return n; };
@@ -78,7 +81,9 @@
     const part = Math.max(0, Math.min(1, d.value / max));
 
     const was = Number(node.dataset.part);
-    if (!Number.isNaN(was) && was - part >= HIT) {
+    // Voice is not a level, so a shorter talking distance is not a hit.
+    // Nor is a round fired: a weapon would flash the strip with every shot.
+    if (d.kind !== 'voice' && d.glyph !== 'ammo' && !Number.isNaN(was) && was - part >= HIT) {
       // Restart the flash even if one is still running.
       node.classList.remove('hit');
       void node.offsetWidth;
@@ -89,6 +94,10 @@
     node.style.setProperty('--lvl', (part * 100) + '%');
     node.classList.toggle('look', d.level === 'look');
     node.classList.toggle('now', d.level === 'now');
+    // The voice segment: lit while the player talks, and marked while it is the radio.
+    node.classList.toggle('voice', d.kind === 'voice');
+    node.classList.toggle('talk', d.kind === 'voice' && !!d.talking);
+    node.classList.toggle('radio', d.kind === 'voice' && !!d.radio);
 
     const g = node.querySelector('.g'), name = d.glyph || d.kind;
     if (g.dataset.g !== (name || '#')) {
@@ -211,11 +220,26 @@
   const driveNums = el('div', 'nums'), driveFuel = el('div');
   $('drive').append(driveNums, driveFuel);
 
+  // Voice is the first segment of the strip. It is not a level, so it does not come through
+  // the dial slot. The game side sends how far the voice carries and whether the player is
+  // talking, and the strip is drawn again with it at the front.
+  let lastState = { dials: [] }, voice = null;
+
+  function useVoice(d) {
+    voice = typeof d.mode === 'string' && d.mode
+      ? { key: '#voice', kind: 'voice', glyph: 'mic', label: d.mode.slice(0, 14), value: Math.max(0, Math.min(1, Number(d.share) || 0)), max: 1, talking: !!d.talking, radio: !!d.radio }
+      : null;
+    render(lastState);
+  }
+
   function render(state) {
+    lastState = state;
     document.body.classList.toggle('down', !!state.down);
 
     const dials = state.dials || [];
-    sync($('rings'), dials.filter((d) => SMALL.has(d.kind) || !d.kind), makeRing, updateRing);
+    const strip = dials.filter((d) => SMALL.has(d.kind) || !d.kind);
+    if (voice) strip.unshift(voice);
+    sync($('rings'), strip, makeRing, updateRing);
     // Height first, then speed, so speed always sits in the same corner.
     // The readings that belong to the vehicle sit in the bar as blocks: height and climb in
     // an aircraft, depth in a boat. Speed is always the end block.
@@ -416,6 +440,7 @@
     else if (d.action === 'place') showPlace(d);
     else if (d.action === 'layout') useLayout(d);
     else if (d.action === 'nav') useNav(d);
+    else if (d.action === 'voice') useVoice(d);
   });
 
   // For looking at the page in a browser. It does nothing in game.

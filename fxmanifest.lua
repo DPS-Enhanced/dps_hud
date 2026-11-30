@@ -19,6 +19,7 @@ client_scripts {
     'client/own.lua',
     'client/body.lua',
     'client/seatbelt.lua',
+    'client/carry.lua',
     'client/sound.lua',
     'client/chat.lua',
 }

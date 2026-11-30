@@ -81,6 +81,18 @@
 .seg.now .g, .seg.now .w { color: var(--cream); text-shadow: 0 0 calc(var(--u) * 5) rgba(8, 16, 28, 0.9); }
 @keyframes seg-pulse { 50% { background: rgba(229, 56, 59, 0.55); } }
 
+/* Voice: the first segment of the strip. Its word is how far the voice carries. Its fill is
+   that distance against the furthest, in cream and not orange, because it is a setting and
+   not a level that drains. While the player talks the whole segment is lit. On the radio the
+   edge under it turns to the waypoint's pink, so the two are told apart at a glance. */
+.seg.voice .fill { background: rgba(242, 234, 217, 0.26); }
+.seg.voice .g, .seg.voice .w { color: var(--cream); text-shadow: 0 0 calc(var(--u) * 5) rgba(8, 16, 28, 0.9); filter: none; }
+.seg.voice { box-shadow: inset 0 calc(var(--u) * -2) 0 0 rgba(242, 234, 217, 0.5); transition: background 120ms linear; }
+.seg.voice.talk { background: var(--cream); }
+.seg.voice.talk .fill { background: rgba(14, 26, 43, 0.12); }
+.seg.voice.talk .g, .seg.voice.talk .w { color: var(--navy); text-shadow: none; }
+.seg.voice.radio { box-shadow: inset 0 calc(var(--u) * -2) 0 0 #ff5c8a; }
+
 /* The job line, the readouts and the street use the same label face, small and easy to read. */
 .tracker { font: italic 700 calc(var(--u) * 21) var(--label); text-transform: uppercase; letter-spacing: 0.03em; }
 .readout .l { font: italic 600 calc(var(--u) * 13) var(--label); text-transform: uppercase; letter-spacing: 0.05em; }
