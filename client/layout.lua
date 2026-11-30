@@ -98,6 +98,10 @@ RegisterNetEvent('dps_hud:layoutEdit', function()
     LayoutChanged = true
     showHelp(LayoutEditing)
 
+    -- Sample values in every part, so each one can be seen while it is placed. The HUD is
+    -- empty when the player is fine, and an empty part cannot be judged.
+    ShowTestView('car')
+
     CreateThread(function()
         while LayoutEditing do
             for i = 1, #KEYS do DisableControlAction(0, KEYS[i], true) end
@@ -135,6 +139,7 @@ RegisterNetEvent('dps_hud:layoutEdit', function()
 
         LayoutChanged = true
         ClearSlot('dps_hud', 'warning', 'layout')
+        ShowTestView('off')
     end)
 end)
 

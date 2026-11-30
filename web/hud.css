@@ -69,10 +69,11 @@ body.away #mapedge, body.down #mapedge { display: none; }
 .spoke .letter.n { background: var(--cream); color: var(--navy); font-weight: 800; }
 
 /* Under the map: the street, then the area and the postal code. Small, quiet, centred on the map. */
-#place { position: fixed; left: var(--map-left, 2.5vw); top: calc(var(--map-top, 2.5vh) + var(--map-size, 20.5vh) + var(--u) * 20); width: var(--map-size, 20.5vh); text-align: center; text-shadow: var(--on-world); display: none; }
+#place { position: fixed; left: var(--map-left, 2.5vw); top: calc(var(--map-top, 2.5vh) + var(--map-size, 20.5vh) + var(--u) * 11); width: var(--map-size, 20.5vh); text-align: center; text-shadow: var(--on-world); display: none; }
 body.map #place { display: block; }
 body.away #place, body.down #place { display: none; }
-#street { font-size: calc(var(--u) * 15); font-weight: 700; color: var(--cream); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* The street is in the title voice, the same face as the job line and the speed. */
+#street { font-family: var(--voice); font-size: calc(var(--u) * 13); font-weight: 600; letter-spacing: -0.01em; color: var(--cream); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 #area { margin-top: calc(var(--u) * 2); font-size: calc(var(--u) * 12); font-weight: 500; color: var(--cream-quiet); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 /* The rings keep the bottom left corner. Their left edge lines up with the minimap's, and they

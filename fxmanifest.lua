@@ -15,6 +15,7 @@ client_scripts {
     'client/log.lua',
     'client/slots.lua',
     'client/layout.lua',
+    'client/demo.lua',
     'client/own.lua',
     'client/sound.lua',
     'client/chat.lua',
