@@ -319,7 +319,12 @@ healthLowBelow = 50,      -- health deepens below this
 fuelLowBelow = 20,        -- fuel deepens below this
 minimapOnFoot = true,     -- the minimap is on everywhere
 speedStyle = 'block',     -- speed is the end block of the vehicle bar
+radarZoomOnFoot = 1200,   -- how far out the minimap looks on foot
+radarZoomInVehicle = 1100, -- and in a vehicle
 ```
+
+The HUD owns the minimap, so it sets the minimap's zoom, inside the loop it already runs every
+frame. A map resource should not run a loop of its own for it.
 
 The marks for food, water, stress and injuries are at the top of `client/body.lua`.
 

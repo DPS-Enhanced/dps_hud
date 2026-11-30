@@ -20,7 +20,22 @@ local settings <const> = {
     -- 'block' is the vehicle's bar: a joined strip with speed as its end block. 'ring' is the
     -- older small round speedometer. 'number' is the older large plain number.
     speedStyle = 'block',
+    -- How far out the minimap looks. A bigger number shows more of the map around you.
+    -- A little further out on foot than in a vehicle.
+    radarZoomOnFoot = 1200,
+    radarZoomInVehicle = 1100,
 }
+
+-- How far the big map in the pause menu can zoom, at each of its five steps. Set once. The
+-- first number of each row is the zoom. These suit a postal map, where the codes must stay
+-- readable when zoomed in.
+local MAP_ZOOM_STEPS <const> = { 0.96, 1.6, 8.6, 12.3, 22.3 }
+
+CreateThread(function()
+    for step = 1, #MAP_ZOOM_STEPS do
+        SetMapZoomDataLevel(step - 1, MAP_ZOOM_STEPS[step], 0.9, 0.08, 0.0, 0.0)
+    end
+end)
 
 local BOAT <const>, HELI <const>, PLANE <const> = 14, 15, 16
 
@@ -569,6 +584,10 @@ CreateThread(function()
         BeginScaleformMovieMethod(minimap, 'SETUP_HEALTH_ARMOUR')
         ScaleformMovieMethodAddParamInt(NO_BARS)
         EndScaleformMovieMethod()
+
+        -- The minimap's zoom. The game pulls it back to its own as speed changes, so it is
+        -- set here, in the loop that already runs every frame, and not in a loop of its own.
+        SetRadarZoom(cache.vehicle and settings.radarZoomInVehicle or settings.radarZoomOnFoot)
 
         Wait(0)
     end
