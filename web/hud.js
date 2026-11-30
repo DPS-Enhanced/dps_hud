@@ -141,6 +141,8 @@
     if (fill) {
       const share = Math.max(0, Math.min(1, d.value / (TOP_SPEED[unit] || 160)));
       fill.setAttribute('stroke-dasharray', `${ARC * share} 999`);
+      // The block style draws the same share as a line under the number.
+      node.style.setProperty('--lvl', (share * 100) + '%');
     }
   }
 
@@ -261,8 +263,11 @@
     root.setProperty('--safe-edge', (part(d.safeTop, 0.025) * 100) + 'vh');
 
     document.body.classList.toggle('map', !!d.on);
-    // 'ring' is the small speedometer. 'number' is the large plain number.
-    document.body.classList.toggle('speed-ring', d.speedStyle !== 'number');
+    // 'block' is the car bar: a joined strip like the status strip, with speed as its end
+    // block. 'ring' is the small round speedometer. 'number' is the large plain number.
+    const style = ['block', 'ring', 'number'].includes(d.speedStyle) ? d.speedStyle : 'block';
+    document.body.classList.toggle('speed-block', style === 'block');
+    document.body.classList.toggle('speed-ring', style === 'ring');
     document.body.classList.toggle('away', !!d.away);
   }
 
