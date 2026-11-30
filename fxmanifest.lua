@@ -32,7 +32,8 @@ files {
     'web/sounds/*.ogg',
 }
 
--- The round mask for the minimap. From ps-hud by Project Sloth, GPL-3.0.
--- It is in the stream folder, so the game loads it by itself.
+-- The round mask for the minimap. From ps-hud by Project Sloth, GPL-3.0, converted to the
+-- Enhanced file format with the Cfx converter. It is in stream_enhanced, so the game loads it
+-- by itself.
 
 dependency 'ox_lib'
