@@ -50,6 +50,8 @@
   const CMD_HTML = '<div class="list"><div class="row on"><b>/me</b><span>[action]</span><i>Show an action over your head</i></div><div class="row"><b>/mechanic</b><span></span><i>Call a mechanic</i></div><div class="row"><b>/medic</b><span></span><i>Call EMS</i></div></div><div class="bar"><span class="dot"></span><span>/me</span><span class="caret"></span></div>';
 
   let hud, doc, driving = true;
+  // The heading of the aircraft or boat in this moment of the loop, or null on foot and in a car.
+  let navHeading = null;
 
   function placeMap() {
     const aspect = innerWidth / innerHeight;
@@ -67,7 +69,14 @@
     if (note) { const small = document.createElement('small'); small.textContent = note; caption.append(small); }
 
     const dials = segs.map((s) => ({ key: s[0], kind: s[0], glyph: s[4] || s[0], label: s[3], value: s[1], max: 100, level: s[2] }));
-    if (driving) dials.push({ key: 'speed', kind: 'speed', value: car.speed, label: 'mph' }, { key: 'fuel', kind: 'fuel', value: car.fuel, max: 100, level: car.fuelLevel });
+    // The bar is the same in everything: speed and fuel. A boat or an aircraft shows knots.
+    if (driving) dials.push({ key: 'speed', kind: 'speed', value: car.speed, label: car.unit || 'mph' }, { key: 'fuel', kind: 'fuel', value: car.fuel, max: 100, level: car.fuelLevel });
+
+    // In a boat or an aircraft the cluster gains the heading arc, and the readings that go
+    // with the vehicle join the bar as blocks. Only while the player is in it.
+    const nav = car.nav || { mode: 'foot' };
+    for (const r of nav.bar || []) dials.unshift({ key: r[0], kind: r[0], value: r[1], unit: r[2] });
+    hud.postMessage({ action: 'nav', mode: nav.mode, heading: nav.heading, bearing: nav.bearing, roll: nav.roll, pitch: nav.pitch }, '*');
 
     const warnings = (car.warns || []).map((w) => ({ key: w[0], text: w[0], level: w[1], glyph: w[2] }));
     hud.dpsHudPreview({ dials, tracker: { key: 'job', text: 'Tow the Sultan RS to Davis lot' }, readouts: [{ key: 'pay', label: 'Pay', value: '$180' }, { key: 'time', label: 'Time', value: '04:12' }], warnings, down: false });
@@ -102,6 +111,24 @@
     [3.2, 'Low fuel', 'Past the mark the fill deepens to red.', H, false, { speed: 64, fuel: 17, fuelLevel: 'look' }],
     [3.6, 'Nearly empty, engine damaged', 'Both pulse until dealt with.', H, false, { speed: 38, fuel: 5, fuelLevel: 'now', warns: [['Engine damaged', 'now', 'engine']] }],
     [2.4, 'Refuelled and repaired', '', H, false, { speed: 47, fuel: 96 }],
+
+    // The heading arc. The cluster bottom right gains it only in a boat or an aircraft. The
+    // map's ring, top left, is the same plain compass throughout.
+    [4.6, 'You get in a plane', 'Bottom right: a half moon rises over the speed and fuel. It is the front half of a compass. The number is your heading. The pink mark is your waypoint. Height and climb join the bar.', H, false,
+      { speed: 124, unit: 'knots', fuel: 71, nav: { mode: 'air', heading: 240, bearing: 268, roll: 0, pitch: 4, bar: [['altitude', 1450, 'ft'], ['climb', 600, 'fpm']] } }],
+    [3.4, 'Banking toward the waypoint', 'The card slides. The horizon line tilts with your bank, behind the small aircraft.', H, false,
+      { speed: 131, unit: 'knots', fuel: 70, nav: { mode: 'air', heading: 255, bearing: 268, roll: 28, pitch: 2, bar: [['altitude', 1560, 'ft'], ['climb', 240, 'fpm']] } }],
+    [3.0, 'On course, level', 'The pink mark is under the marker. The horizon is flat.', H, false,
+      { speed: 133, unit: 'knots', fuel: 70, nav: { mode: 'air', heading: 268, bearing: 268, roll: 0, pitch: 0, bar: [['altitude', 1620, 'ft'], ['climb', 0, 'fpm']] } }],
+    [3.6, 'Diving, too low', 'The horizon rises as the nose drops. A flight warning joins the cluster and pulses.', H, false,
+      { speed: 152, unit: 'knots', fuel: 70, warns: [['Too low', 'now', 'low']], nav: { mode: 'air', heading: 270, bearing: 268, roll: -8, pitch: -16, bar: [['altitude', 180, 'ft'], ['climb', -1400, 'fpm']] } }],
+    [4.2, 'You get in a helicopter', 'The same half moon. Height is above the ground, which is what matters in a helicopter.', H, false,
+      { speed: 62, unit: 'knots', fuel: 58, nav: { mode: 'air', heading: 35, bearing: 80, roll: 6, pitch: -5, bar: [['altitude', 220, 'ft agl'], ['climb', 80, 'fpm']] } }],
+    [4.4, 'You get in a boat', 'The half moon again, with no horizon. Depth joins the bar. Anchor shows while it is down.', H, false,
+      { speed: 0, unit: 'knots', fuel: 48, warns: [['Anchor down', 'look', 'anchor']], nav: { mode: 'sea', heading: 118, bearing: 150, bar: [['depth', 14, 'm deep']] } }],
+    [3.2, 'Under way', 'Steer until the pink mark is under the marker.', H, false,
+      { speed: 22, unit: 'knots', fuel: 47, nav: { mode: 'sea', heading: 148, bearing: 150, bar: [['depth', 31, 'm deep']] } }],
+    [3.0, 'Back in a car', 'The half moon goes. Fuel and speed, as before.', H, false, { speed: 34, fuel: 47 }],
   ];
 
   function run(i) {

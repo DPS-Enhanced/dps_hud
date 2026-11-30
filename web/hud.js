@@ -59,7 +59,9 @@
   //   it crosses its low mark     the fill deepens toward red        (.look)
   //   far past the mark           it pulses, and keeps pulsing       (.now)
   // A status that is fine and not one of the two always shown is simply not on the strip.
-  const SMALL = new Set(['health', 'armour', 'hunger', 'thirst', 'stress', 'air', 'stamina', 'depth']);
+  const SMALL = new Set(['health', 'armour', 'hunger', 'thirst', 'stress', 'air', 'stamina']);
+  // Readings that belong to the vehicle. They sit in the vehicle's bar, bottom right.
+  const BAR = new Set(['altitude', 'heading', 'climb', 'depth']);
   const WORD = { health: 'Health', armour: 'Armour', hunger: 'Food', thirst: 'Water', stress: 'Stress', air: 'Air', stamina: 'Stamina', depth: 'Depth' };
   // A drop of at least this share of the whole counts as a hit. Smaller changes, like slow
   // hunger, do not flash.
@@ -215,7 +217,9 @@
     const dials = state.dials || [];
     sync($('rings'), dials.filter((d) => SMALL.has(d.kind) || !d.kind), makeRing, updateRing);
     // Height first, then speed, so speed always sits in the same corner.
-    sync(driveNums, dials.filter((d) => d.kind === 'altitude' || d.kind === 'heading').concat(dials.filter((d) => d.kind === 'speed')), makeBig, updateBig);
+    // The readings that belong to the vehicle sit in the bar as blocks: height and climb in
+    // an aircraft, depth in a boat. Speed is always the end block.
+    sync(driveNums, dials.filter((d) => BAR.has(d.kind)).concat(dials.filter((d) => d.kind === 'speed')), makeBig, updateBig);
     sync(driveFuel, dials.filter((d) => d.kind === 'fuel'), makeFuel, updateFuel);
 
     sync($('tracker'), state.tracker ? [state.tracker] : [], () => el('div', 'tracker'), (node, t) => { node.textContent = t.text; });
@@ -274,6 +278,8 @@
   // The compass on the ring: N, E, S and W, and a small tick every 15 degrees between them.
   // Built once. The whole thing turns with the camera. Each letter turns back the other way,
   // so it always reads upright.
+  // The map's ring is the same compass in everything. Direction for flying and boating is the
+  // heading arc, bottom right with the speed and fuel. See below.
   (() => {
     const holder = $('north');
     holder.textContent = '';
@@ -291,6 +297,69 @@
       holder.append(spoke);
     }
   })();
+
+  // The heading arc: a half moon over the speed and fuel, only in a boat or an aircraft. It
+  // is the front half of a compass. The card turns under a fixed marker at the top, so the
+  // slice of horizon ahead slides sideways as the player turns. Plain letters for the eight
+  // points, a tick every 10 degrees, and no numbers on the card. The heading is one number
+  // in the middle. A small mark rides the card to show where the waypoint is.
+  (() => {
+    const card = $('card');
+    const POINT = { 0: 'N', 45: 'NE', 90: 'E', 135: 'SE', 180: 'S', 225: 'SW', 270: 'W', 315: 'NW' };
+
+    for (let degrees = 0; degrees < 360; degrees += 5) {
+      const spoke = el('div', 'ray');
+      spoke.style.transform = `rotate(${degrees}deg)`;
+      if (POINT[degrees]) {
+        const mark = el('span', 'pt' + (degrees % 90 === 0 ? ' main' : '') + (degrees === 0 ? ' n' : ''), POINT[degrees]);
+        mark.style.setProperty('--at', degrees + 'deg');
+        spoke.append(mark);
+      } else if (degrees % 10 === 0) {
+        spoke.append(el('i', 'tk'));
+      } else {
+        spoke.append(el('i', 'tk small'));
+      }
+      card.append(spoke);
+    }
+
+    const bug = el('div', 'ray bug');
+    bug.append(el('i', 'mark'));
+    bug.hidden = true;
+    card.append(bug);
+  })();
+
+  // The game side says whether the player is in a boat or an aircraft, which way its nose
+  // points, and the bearing to the waypoint if one is set. Only then does the arc show.
+  // The angle is kept running past 360, like the compass, so it turns the short way.
+  let arcTurn = 0;
+  function useNav(d) {
+    const on = (d.mode === 'air' || d.mode === 'sea') && typeof d.heading === 'number';
+    document.body.classList.toggle('arc', on);
+    if (!on) return;
+
+    const heading = ((Math.round(d.heading) % 360) + 360) % 360;
+    $('arcnum').textContent = String(heading).padStart(3, '0') + '°';
+
+    // The card turns the other way to the heading, so the heading sits under the marker.
+    arcTurn += (((-heading - arcTurn) % 360) + 540) % 360 - 180;
+    $('card').style.setProperty('--turn', arcTurn + 'deg');
+
+    const bug = $('card').querySelector('.bug');
+    bug.hidden = typeof d.bearing !== 'number';
+    if (!bug.hidden) bug.style.transform = `rotate(${d.bearing}deg)`;
+
+    // The horizon, for an aircraft: bank in degrees, and climb or dive in degrees. Each is
+    // limited, so a spin cannot throw the line out of its window.
+    const flying = d.mode === 'air' && typeof d.roll === 'number' && typeof d.pitch === 'number';
+    document.body.classList.toggle('flying', flying);
+    if (flying) {
+      const horizon = $('horizon').firstElementChild.style;
+      const limit = (n, most) => Math.max(-most, Math.min(most, n));
+      horizon.setProperty('--roll', (-limit(d.roll, 60)) + 'deg');
+      // Nose up moves the line down. A degree of pitch is a fraction of the window's height.
+      horizon.setProperty('--pitch', `calc(var(--u) * ${(limit(d.pitch, 25) * 0.9).toFixed(2)})`);
+    }
+  }
 
   // The street, the area and the postal code, under the map.
   function showPlace(d) {
@@ -332,6 +401,7 @@
     else if (d.action === 'north' && typeof d.degrees === 'number') turnNorth(d.degrees);
     else if (d.action === 'place') showPlace(d);
     else if (d.action === 'layout') useLayout(d);
+    else if (d.action === 'nav') useNav(d);
   });
 
   // For looking at the page in a browser. It does nothing in game.
