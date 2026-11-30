@@ -89,9 +89,9 @@ local ROUND <const> = {
     --   mask  the round cut-out.
     --   blur  the window the map's tiles show through. Its width and height ARE the circle's
     --         width and height. Moving it off screen takes the whole map away.
-    map  = { -0.0103, -0.024, 0.141, 0.2025 },
-    mask = {  0.157,   0.000, 0.051, 0.157 },
-    blur = {  0.000,   0.0203, 0.1929, 0.299 },
+    map  = { -0.0099, -0.024, 0.141, 0.2025 },
+    mask = {  0.1574,  0.000, 0.051, 0.157 },
+    blur = {  0.0004,  0.0203, 0.19225, 0.299 },
     -- Placed by hand in game by the owner with /hudring, on a 2560x1440 screen.
     ringLeft = 0.0113,
     ringTop = 0.0437,
