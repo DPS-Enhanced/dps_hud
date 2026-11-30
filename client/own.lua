@@ -82,11 +82,15 @@ local ROUND <const> = {
     -- of the map layer, both ways, centred in it. So the layer is sized to give a true circle
     -- as wide as the ring.
     lift = 0.662,
-    map  = { -0.0086, -0.0293, 0.1368, 0.2393 },
-    mask = {  0.152,  -0.001,  0.0495, 0.185 },
+    --
+    -- These are the last numbers seen to show the map in game: an oval, a little low. A set
+    -- worked out to make it a true circle took the map out of view. The fit is finished with
+    -- live tuning, see server/tune.lua.
+    map  = { -0.0103, -0.024, 0.141, 0.2025 },
+    mask = {  0.157,   0.000, 0.051, 0.157 },
     -- The map's tiles are drawn through this layer, so it must stay with the other two. Moving
     -- it off screen takes the whole map away. Seen in game.
-    blur = {  0.000,   0.0132, 0.192, 0.313 },
+    blur = {  0.000,   0.012, 0.198, 0.265 },
     ringLeft = 0.012,
     ringTop = 0.050,
     ringSize = 0.205,
@@ -222,10 +226,47 @@ CreateThread(function()
     end
 end)
 
+-- Live tuning, for a test server. The server sends new numbers for the map's place and size
+-- and the map moves at once. See server/tune.lua. It only ever arrives while the server has
+-- the troubleshooting log on.
+local retune = false
+
+---@param value any
+---@return boolean
+local function isNumber(value)
+    return type(value) == 'number' and value == value and value > -5 and value < 5
+end
+
+RegisterNetEvent('dps_hud:tune', function(data)
+    if type(data) ~= 'table' then return end
+
+    for _, name in ipairs({ 'lift', 'ringLeft', 'ringTop', 'ringSize' }) do
+        if isNumber(data[name]) then ROUND[name] = data[name] end
+    end
+
+    for _, name in ipairs({ 'map', 'mask', 'blur' }) do
+        local four = data[name]
+        if type(four) == 'table' and isNumber(four[1]) and isNumber(four[2]) and isNumber(four[3]) and isNumber(four[4]) then
+            ROUND[name] = { four[1], four[2], four[3], four[4] }
+        end
+    end
+
+    retune = true
+    HudLog(('tuned: lift %.4f map %.4f %.4f %.4f %.4f mask %.4f %.4f %.4f %.4f blur %.4f %.4f %.4f %.4f'):format(
+        ROUND.lift, ROUND.map[1], ROUND.map[2], ROUND.map[3], ROUND.map[4],
+        ROUND.mask[1], ROUND.mask[2], ROUND.mask[3], ROUND.mask[4],
+        ROUND.blur[1], ROUND.blur[2], ROUND.blur[3], ROUND.blur[4]))
+end)
+
 CreateThread(function()
     local pageKnows, placedFor
 
     while true do
+        if retune then
+            retune = false
+            placedFor, pageKnows = nil, nil
+        end
+
         -- Placed once, and again if the screen size changes. A new size resets the game's HUD.
         local screenWidth, screenHeight = GetActiveScreenResolution()
         local screen = screenWidth .. 'x' .. screenHeight

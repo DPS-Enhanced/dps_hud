@@ -19,6 +19,9 @@ client_scripts {
     'client/chat.lua',
 }
 
+-- Test server only: live tuning of the minimap. Does nothing unless `setr dps:log 1`.
+server_script 'server/tune.lua'
+
 ui_page 'web/index.html'
 
 files {
