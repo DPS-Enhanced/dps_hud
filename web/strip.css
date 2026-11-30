@@ -95,6 +95,13 @@
 .seg.voice.talk .g, .seg.voice.talk .w { color: var(--navy); text-shadow: none; }
 .seg.voice.radio { box-shadow: inset 0 calc(var(--u) * -2) 0 0 #ff5c8a; }
 
+/* A state: a fact about the player and not a level, such as being cuffed. There is nothing to
+   fill or drain, so there is no fill: the word in cream on the haze, with a cream edge. It is
+   on the strip only while it is true. */
+.seg.state .fill { display: none; }
+.seg.state { box-shadow: inset 0 calc(var(--u) * -2) 0 0 var(--cream); }
+.seg.state .g, .seg.state .w { color: var(--cream); text-shadow: 0 0 calc(var(--u) * 5) rgba(8, 16, 28, 0.9); }
+
 /* The job line, the readouts and the street use the same label face, small and easy to read. */
 .tracker { font: italic 700 calc(var(--u) * 21) var(--label); text-transform: uppercase; letter-spacing: 0.03em; }
 .readout .l { font: italic 600 calc(var(--u) * 13) var(--label); text-transform: uppercase; letter-spacing: 0.05em; }

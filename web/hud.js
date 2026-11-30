@@ -18,6 +18,8 @@
     fuel: line('M5 21V5a2 2 0 012-2h6a2 2 0 012 2v16M4 21h12M15 9h2a2 2 0 012 2v6a1.500 1.500 0 003 0V8l-3-3M8 7h4'),
     engine: line('M4 10h3l2-3h6v3h3l2 3v5h-4l-2 2H9l-2-3H4z'),
     belt: line('M6 3l12 18M18 3v6M6 21v-6'),
+    // Handcuffs: two rings and the chain between them.
+    cuffs: line('M7 15a4 4 0 100-8 4 4 0 000 8zM17 21a4 4 0 100-8 4 4 0 000 8zM10 13.500l4 2'),
     anchor: line('M12 7.2V21M5 13c0 4 3 8 7 8s7-4 7-8M8.500 11h7M12 7.200a2.200 2.200 0 100-4.400 2.200 2.200 0 000 4.400z'),
     depth: line('M3 8c2-2 4-2 6 0s4 2 6 0 4-2 6 0M6 14h12M9 19h6'),
     gear: line('M12 3v10M7 8h10M12 20.500a3.500 3.500 0 100-7 3.500 3.500 0 000 7z'),
@@ -69,7 +71,8 @@
   //   it crosses its low mark     the fill deepens toward red        (.look)
   //   far past the mark           it pulses, and keeps pulsing       (.now)
   // A status that is fine and not one of the two always shown is simply not on the strip.
-  const SMALL = new Set(['health', 'armour', 'hunger', 'thirst', 'stress', 'air', 'stamina']);
+  // 'state' is a fact about the player and not a level, such as being cuffed: a word with no fill.
+  const SMALL = new Set(['health', 'armour', 'hunger', 'thirst', 'stress', 'air', 'stamina', 'state']);
   // Readings that belong to the vehicle. They sit in the vehicle's bar, bottom right.
   const BAR = new Set(['altitude', 'heading', 'climb', 'depth']);
   const WORD = { health: 'Health', armour: 'Armour', hunger: 'Food', thirst: 'Water', stress: 'Stress', air: 'Air', stamina: 'Stamina', depth: 'Depth' };
@@ -107,6 +110,8 @@
     node.classList.toggle('voice', d.kind === 'voice');
     node.classList.toggle('talk', d.kind === 'voice' && !!d.talking);
     node.classList.toggle('radio', d.kind === 'voice' && !!d.radio);
+    // A fact and not a level: no fill.
+    node.classList.toggle('state', d.kind === 'state');
 
     const g = node.querySelector('.g'), name = d.glyph || d.kind;
     if (g.dataset.g !== (name || '#')) {
@@ -343,8 +348,15 @@
     root.setProperty('--map-top', (top * 100) + 'vh');
     root.setProperty('--map-size', (part(d.height, 0.182) * 100) + 'vh');
     // The safe area: how far the game keeps its own HUD from the sides and from top and bottom.
-    root.setProperty('--safe-side', (part(d.safeSide, 0.025) * 100) + 'vw');
-    root.setProperty('--safe-edge', (part(d.safeTop, 0.025) * 100) + 'vh');
+    // The strip and the vehicle's bar sit in from the corners by the game's safe area. A player
+    // whose safe zone is set to its widest has a safe area of nothing, and the HUD then sat
+    // flush against the screen edge and on top of the game's own text in the corner. So there
+    // is always at least this much relief, in units of one 1080th of the screen's height: about
+    // the gap the map keeps from the left edge.
+    const RELIEF = 24;
+    const sideAtLeast = (RELIEF / 1080) * (innerHeight / innerWidth), edgeAtLeast = RELIEF / 1080;
+    root.setProperty('--safe-side', (Math.max(part(d.safeSide, 0.025), sideAtLeast) * 100) + 'vw');
+    root.setProperty('--safe-edge', (Math.max(part(d.safeTop, 0.025), edgeAtLeast) * 100) + 'vh');
 
     document.body.classList.toggle('map', !!d.on);
     // 'block' is the car bar: a joined strip like the status strip, with speed as its end
