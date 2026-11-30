@@ -207,6 +207,7 @@
     const d = e.data || {};
     if (d.action === 'state' && d.state) render(d.state);
     else if (d.action === 'sound') playSound(d.name, d.volume);
+    else if (d.action === 'map') document.body.classList.toggle('map', !!d.on);
   });
 
   // For looking at the page in a browser. It does nothing in game.

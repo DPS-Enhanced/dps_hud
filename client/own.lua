@@ -58,16 +58,23 @@ local function stopDriving()
 end
 
 CreateThread(function()
-    local radarShown
+    local pageKnows
 
     while true do
         local vehicle = cache.vehicle
         local atTheWheel = vehicle and cache.seat == -1
 
+        -- Checked against the game every time, not against what was last asked for. Another
+        -- script, or a respawn, can turn the minimap back on behind the HUD's back.
         local wantRadar = (vehicle and true or false) or settings.minimapOnFoot
-        if wantRadar ~= radarShown then
-            radarShown = wantRadar
+        if IsRadarHidden() == wantRadar then
             DisplayRadar(wantRadar)
+        end
+
+        -- The page moves the small rings out from under the minimap while it shows.
+        if wantRadar ~= pageKnows then
+            pageKnows = wantRadar
+            SendNUIMessage({ action = 'map', on = wantRadar })
         end
 
         if atTheWheel then

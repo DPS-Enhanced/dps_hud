@@ -28,7 +28,33 @@
   }
   function openBox(list, pos) { place(pos); commands = list || []; input.value = '/'; sel = -1; hpos = -1; box.hidden = false; render(); grabFocus(); }
   // the page only gets keyboard focus a moment after the game hands it over: keep asking briefly
-  function grabFocus() { let n = 0; const t = setInterval(() => { window.focus(); input.focus(); const end = input.value.length; input.setSelectionRange(end, end); if (document.activeElement === input && ++n > 2) clearInterval(t); if (n > 20) clearInterval(t); n++; }, 50); }
+  // If the text field still has no focus after a second and a half, the box closes itself and
+  // gives the keyboard back. A box that holds the keyboard and hears no keys traps the player.
+  let focusTimer = null;
+  function grabFocus() {
+    let tries = 0, held = 0;
+    clearInterval(focusTimer);
+    focusTimer = setInterval(() => {
+      if (box.hidden) { clearInterval(focusTimer); return; }
+      tries++;
+      if (document.activeElement === input && document.hasFocus()) {
+        if (++held > 2) clearInterval(focusTimer);
+        return;
+      }
+      held = 0;
+      window.focus(); input.focus();
+      const end = input.value.length; input.setSelectionRange(end, end);
+      if (tries > 30) { clearInterval(focusTimer); post('close'); closeBox(); }
+    }, 50);
+  }
+  // A click anywhere on the page puts the typing back in the field.
+  window.addEventListener('mousedown', () => { if (!box.hidden && !editing) setTimeout(() => input.focus(), 0); });
+  // Esc always closes, and any other key goes to the field, even when the field lost its focus.
+  window.addEventListener('keydown', (e) => {
+    if (box.hidden || editing || e.target === input) return;
+    if (e.key === 'Escape') { e.preventDefault(); post('close'); closeBox(); return; }
+    input.focus();
+  });
   function startEdit(pos) {
     place(pos); editing = true; box.classList.add('edit'); box.hidden = false; sug.innerHTML = '';
     input.value = 'Drag me. Enter saves, Esc cancels, R resets';
