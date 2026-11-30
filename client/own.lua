@@ -78,12 +78,15 @@ local ROUND <const> = {
     --
     -- Measured in game on a 2560x1440 screen: the round map is as wide as the map layer is
     -- tall, its middle is the layer's middle, and its bottom is a little above the layer's.
+    -- Measured again with the map inside the ring: on Enhanced the map is drawn at 85 percent
+    -- of the map layer, both ways, centred in it. So the layer is sized to give a true circle
+    -- as wide as the ring.
     lift = 0.662,
-    map  = { -0.0103, -0.024, 0.141, 0.2025 },
-    mask = {  0.157,   0.000, 0.051, 0.157 },
+    map  = { -0.0086, -0.0293, 0.1368, 0.2393 },
+    mask = {  0.152,  -0.001,  0.0495, 0.185 },
     -- The map's tiles are drawn through this layer, so it must stay with the other two. Moving
     -- it off screen takes the whole map away. Seen in game.
-    blur = {  0.000,   0.012, 0.198, 0.265 },
+    blur = {  0.000,   0.0132, 0.192, 0.313 },
     ringLeft = 0.012,
     ringTop = 0.050,
     ringSize = 0.205,
