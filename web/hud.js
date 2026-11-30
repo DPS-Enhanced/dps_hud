@@ -28,6 +28,13 @@
     // A microphone, for the voice segment. A round of ammunition, for the weapon in hand.
     mic: fill('M12 14.5a3.2 3.2 0 0 0 3.2-3.2V5.7a3.2 3.2 0 0 0-6.4 0v5.6a3.2 3.2 0 0 0 3.2 3.2zm5.4-3.2a5.4 5.4 0 0 1-10.8 0H4.800a7.2 7.2 0 0 0 6.2 7.100V21h2v-2.600a7.2 7.2 0 0 0 6.2-7.100h-1.800z'),
     ammo: fill('M12 2c2.1 2.300 3.2 4.800 3.2 7.300V12H8.800V9.300C8.800 6.800 9.900 4.300 12 2zM8.800 13.800h6.400V22H8.800v-8.200z'),
+    // The weapon in hand, by its type. Plain outlines, so they read at a small size.
+    pistol: fill('M2.500 6.500h17.500v1.500h1.500v3h-8l-1.200 2.500H9.500l-1 6h-4.500l1.500-8.500H2.500z'),
+    smg: fill('M2 8h16V6.500h2V8h2v3h-7.500l-.500 1.500h-2l-.500 6h-3l.500-6H7l-1 3H3l1-4.500H2z'),
+    rifle: fill('M1.500 9.500h13V8h2v1.500h6V12h-8.500l-.800 1.800h-2.200l-1 4.200H7.200l1-4.200H6.500l-1.200 2.700H2.200l1.300-4.500h-2z'),
+    shotgun: fill('M1.500 9.500h21v2h-10v1.500H9l-1.200 3.500H4.500l1.200-5H1.500z'),
+    melee: fill('M20.500 3.500c-5 .500-9.500 3.500-13 8.500l2.500 2.500c5-3.500 8.500-7 10.500-11zM6.500 13.500l-3 3 1.500 1.500-1.500 1.500 1 1 1.500-1.500 1.500 1.500 3-3z'),
+    thrown: fill('M10 2.500h4v2.500h-1v1.100a7 7 0 11-2 0V5h-1zM16 3h3.500v1.500H16z'),
   };
 
   const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text !== undefined) n.textContent = text; return n; };
@@ -72,7 +79,9 @@
 
   function makeRing() {
     const node = el('div', 'seg');
-    node.append(el('div', 'fill'), el('span', 'g'), el('span', 'w'));
+    // n is a count beside the word. Only the weapon segment uses it: rounds in the clip, then
+    // rounds left to load.
+    node.append(el('div', 'fill'), el('span', 'g'), el('span', 'w'), el('span', 'n'));
     return node;
   }
 
@@ -83,7 +92,7 @@
     const was = Number(node.dataset.part);
     // Voice is not a level, so a shorter talking distance is not a hit.
     // Nor is a round fired: a weapon would flash the strip with every shot.
-    if (d.kind !== 'voice' && d.glyph !== 'ammo' && !Number.isNaN(was) && was - part >= HIT) {
+    if (d.kind !== 'voice' && d.kind !== 'weapon' && d.glyph !== 'ammo' && !Number.isNaN(was) && was - part >= HIT) {
       // Restart the flash even if one is still running.
       node.classList.remove('hit');
       void node.offsetWidth;
@@ -109,6 +118,15 @@
     const word = (typeof d.label === 'string' && d.label) || WORD[d.kind] || '';
     const w = node.querySelector('.w');
     if (w.textContent !== word) w.textContent = word;
+
+    // The weapon segment: a count beside the name, a sweep while it reloads, and no fill at
+    // all for a weapon that takes no ammunition.
+    node.classList.toggle('weapon', d.kind === 'weapon');
+    node.classList.toggle('reload', d.kind === 'weapon' && !!d.reloading);
+    node.classList.toggle('plain', d.kind === 'weapon' && !!d.plain);
+    const n = node.querySelector('.n');
+    const count = d.kind === 'weapon' && typeof d.count === 'string' ? d.count : '';
+    if (n.textContent !== count) n.textContent = count;
   }
 
   // A number that glides to its new value, so a few updates a second look smooth.
@@ -232,6 +250,43 @@
     render(lastState);
   }
 
+  // The weapon in hand is the last segment of the strip. Like voice, it is not a plain level:
+  // it has a name, a type, a clip and what is left to load. So the game side sends it by
+  // itself. With nothing in hand the segment is not on the strip at all.
+  const WEAPON_TYPES = new Set(['pistol', 'smg', 'rifle', 'shotgun', 'melee', 'thrown']);
+  // Below this share of a full clip the fill deepens.
+  const CLIP_LOW = 0.25;
+  let weapon = null;
+
+  function useWeapon(d) {
+    if (typeof d.name !== 'string' || !d.name) { weapon = null; render(lastState); return; }
+
+    const plain = !(Number(d.max) > 0);
+    const clip = Math.max(0, Number(d.clip) || 0), max = plain ? 1 : Number(d.max);
+    const left = Math.max(0, Number(d.left) || 0);
+    const share = plain ? 1 : clip / max;
+
+    weapon = {
+      key: '#weapon', kind: 'weapon', glyph: WEAPON_TYPES.has(d.type) ? d.type : 'pistol',
+      label: d.reloading ? 'Reloading' : d.name.slice(0, 18),
+      value: plain ? 1 : clip, max, plain, reloading: !!d.reloading,
+      // In the clip, then left to load. With neither, one plain word.
+      count: plain || d.reloading ? '' : (clip === 0 && left === 0 ? 'Empty' : clip + ' / ' + left),
+      // An empty clip with nothing left to load is the one that needs you now.
+      level: plain || d.reloading ? undefined : (clip === 0 ? 'now' : (share < CLIP_LOW ? 'look' : undefined)),
+    };
+    render(lastState);
+  }
+
+  // The crosshair: our own small mark, shown only while the player aims. `spread` runs from 0,
+  // still and steady, to 1, moving or firing, and opens the mark a little.
+  function useAim(d) {
+    const aim = $('aim');
+    if (!aim) return;
+    aim.classList.toggle('on', !!d.on);
+    aim.style.setProperty('--spread', String(Math.max(0, Math.min(1, Number(d.spread) || 0))));
+  }
+
   function render(state) {
     lastState = state;
     document.body.classList.toggle('down', !!state.down);
@@ -239,6 +294,7 @@
     const dials = state.dials || [];
     const strip = dials.filter((d) => SMALL.has(d.kind) || !d.kind);
     if (voice) strip.unshift(voice);
+    if (weapon) strip.push(weapon);
     sync($('rings'), strip, makeRing, updateRing);
     // Height first, then speed, so speed always sits in the same corner.
     // The readings that belong to the vehicle sit in the bar as blocks: height and climb in
@@ -441,6 +497,8 @@
     else if (d.action === 'layout') useLayout(d);
     else if (d.action === 'nav') useNav(d);
     else if (d.action === 'voice') useVoice(d);
+    else if (d.action === 'weapon') useWeapon(d);
+    else if (d.action === 'aim') useAim(d);
   });
 
   // For looking at the page in a browser. It does nothing in game.

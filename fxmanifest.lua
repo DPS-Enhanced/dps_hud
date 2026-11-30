@@ -39,6 +39,7 @@ files {
     'web/strip.css',
     'web/drive.css',
     'web/nav.css',
+    'web/weapon.css',
     'web/log.js',
     'web/hud.js',
     'web/chat.css',

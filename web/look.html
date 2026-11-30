@@ -150,6 +150,9 @@
     // Voice is the first segment: how far the voice carries, lit while talking.
     const voice = car.voice || { mode: 'Normal', share: 0.47 };
     hud.postMessage({ action: 'voice', mode: voice.mode, share: voice.share, talking: voice.talking, radio: voice.radio }, '*');
+    // The weapon in hand is the last segment, and the crosshair shows only while aiming.
+    hud.postMessage(Object.assign({ action: 'weapon' }, car.weapon || {}), '*');
+    hud.postMessage(Object.assign({ action: 'aim', on: false, spread: 0 }, car.aim || {}), '*');
     // The bar is the same in everything: speed and fuel. A boat or an aircraft shows knots.
     if (driving) dials.push({ key: 'speed', kind: 'speed', value: car.speed, label: car.unit || 'mph' }, { key: 'fuel', kind: 'fuel', value: car.fuel, max: 100, level: car.fuelLevel });
 
@@ -188,8 +191,14 @@
     [3.0, 'You talk', 'The first segment is your voice: how far it carries. It lights up while you speak.', H, false, { speed: 0, fuel: 62, voice: { mode: 'Normal', share: 0.47, talking: true } }],
     [2.6, 'You shout', 'F11 changes how far your voice carries. The fill follows.', H, false, { speed: 0, fuel: 62, voice: { mode: 'Shout', share: 1 } }],
     [3.0, 'On the radio', 'It names the channel, and the edge turns pink so radio and voice are told apart.', H, false, { speed: 0, fuel: 62, voice: { mode: 'Radio 3', share: 0.47, talking: true, radio: true } }],
-    [3.0, 'Weapon out', 'Ammo joins the strip only while a weapon is in your hand: in the clip, then left to load.', H.concat([['', 12, undefined, '12 / 48', 'ammo', 12]]), false, { speed: 0, fuel: 62 }],
-    [2.6, 'Nearly empty', 'The clip drains like any other level, and deepens when low.', H.concat([['', 2, 'look', '2 / 48', 'ammo', 12]]), false, { speed: 0, fuel: 62 }],
+    [3.2, 'Weapon out', 'The weapon joins the end of the strip only while it is in your hand: its type, its name, rounds in the clip, then rounds left to load.', H, false, { speed: 0, fuel: 62, weapon: { name: 'Pistol', type: 'pistol', clip: 12, max: 12, left: 48 } }],
+    [3.0, 'Aiming', 'Our own crosshair, only while you aim. Tight when you are still.', H, false, { speed: 0, fuel: 62, weapon: { name: 'Pistol', type: 'pistol', clip: 12, max: 12, left: 48 }, aim: { on: true, spread: 0 } }],
+    [2.6, 'Firing', 'The clip drains with each shot. The crosshair opens while you fire or move.', H, false, { speed: 0, fuel: 62, weapon: { name: 'Pistol', type: 'pistol', clip: 7, max: 12, left: 48 }, aim: { on: true, spread: 1 } }],
+    [2.8, 'Clip low', 'Under a quarter of a clip, the fill deepens.', H, false, { speed: 0, fuel: 62, weapon: { name: 'Pistol', type: 'pistol', clip: 2, max: 12, left: 48 }, aim: { on: true, spread: 0.3 } }],
+    [3.0, 'Reloading', 'A band sweeps across until the reload is done.', H, false, { speed: 0, fuel: 62, weapon: { name: 'Pistol', type: 'pistol', clip: 0, max: 12, left: 48, reloading: true } }],
+    [3.0, 'A rifle', 'Each type has its own outline.', H, false, { speed: 0, fuel: 62, weapon: { name: 'Carbine Rifle', type: 'rifle', clip: 30, max: 30, left: 120 }, aim: { on: true, spread: 0 } }],
+    [3.6, 'Out of ammo', 'Empty with nothing left to load. It pulses three times, then holds red.', H, false, { speed: 0, fuel: 62, weapon: { name: 'Pump Shotgun', type: 'shotgun', clip: 0, max: 8, left: 0 } }],
+    [2.8, 'A knife', 'A weapon that takes no ammunition shows its name alone.', H, false, { speed: 0, fuel: 62, weapon: { name: 'Knife', type: 'melee', clip: 0, max: 0, left: 0 } }],
     [3.4, 'You get paid', 'Money shows beside the map for a few seconds when it changes, then leaves.', H, false, { speed: 0, fuel: 62, money: ['Cash', '+$180'] }],
 
     [5.0, 'You press T', 'The command window joins the front of the strip. The strip slides over. No feed.', [['health', 96]], true],

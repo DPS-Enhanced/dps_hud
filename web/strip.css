@@ -62,7 +62,9 @@
 /* A new segment slides onto the end of the strip, and leaves the same way. */
 .seg.in { animation: seg-in 360ms var(--tide) both; }
 .seg.out { animation: seg-out 300ms ease-in forwards; }
-@keyframes seg-in { from { max-width: 0; padding-left: 0; padding-right: 0; opacity: 0; } to { max-width: calc(var(--u) * 240); opacity: 1; } }
+/* The width it opens to is a ceiling, not a size: wide enough for the longest segment, a
+   weapon with a long name and its count, so nothing is ever cut off at the end. */
+@keyframes seg-in { from { max-width: 0; padding-left: 0; padding-right: 0; opacity: 0; } to { max-width: calc(var(--u) * 420); opacity: 1; } }
 @keyframes seg-out { to { max-width: 0; padding-left: 0; padding-right: 0; opacity: 0; } }
 
 /* A hit: two quick flashes. */
