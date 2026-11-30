@@ -93,15 +93,31 @@
     requestAnimationFrame(step);
   }
 
+  // The small speedometer: an arc that fills, with the number inside it. The arc is three
+  // quarters of a circle, open at the bottom. Its top speed depends on the unit.
+  const ARC = 2 * Math.PI * 42 * 0.75;
+  const TOP_SPEED = { 'mph': 160, 'km/h': 260, 'knots': 140 };
+  const GAUGE = `<svg class="arc" viewBox="0 0 100 100" aria-hidden="true">
+    <circle class="track" cx="50" cy="50" r="42" stroke-dasharray="${ARC} 999" transform="rotate(135 50 50)"/>
+    <circle class="fill" cx="50" cy="50" r="42" stroke-dasharray="0 999" transform="rotate(135 50 50)"/></svg>`;
+
   function makeBig(d) {
     const node = el('div', 'big ' + (d.kind === 'speed' ? 'speed' : 'other'));
+    if (d.kind === 'speed') node.insertAdjacentHTML('beforeend', GAUGE);
     node.append(el('div', 'n'), el('div', 'u'));
     return node;
   }
 
   function updateBig(node, d) {
     glide(node.querySelector('.n'), Math.round(d.value));
-    node.querySelector('.u').textContent = (d.kind === 'speed' ? d.label : d.unit) || '';
+    const unit = (d.kind === 'speed' ? d.label : d.unit) || '';
+    node.querySelector('.u').textContent = unit;
+
+    const fill = node.querySelector('.fill');
+    if (fill) {
+      const share = Math.max(0, Math.min(1, d.value / (TOP_SPEED[unit] || 160)));
+      fill.setAttribute('stroke-dasharray', `${ARC * share} 999`);
+    }
   }
 
   function makeFuel() {
@@ -221,7 +237,37 @@
     root.setProperty('--safe-edge', (part(d.safeTop, 0.025) * 100) + 'vh');
 
     document.body.classList.toggle('map', !!d.on);
+    // 'ring' is the small speedometer. 'number' is the large plain number.
+    document.body.classList.toggle('speed-ring', d.speedStyle !== 'number');
     document.body.classList.toggle('away', !!d.away);
+  }
+
+  // The compass on the ring: N, E, S and W, and a small tick every 15 degrees between them.
+  // Built once. The whole thing turns with the camera. Each letter turns back the other way,
+  // so it always reads upright.
+  (() => {
+    const holder = $('north');
+    holder.textContent = '';
+    for (let degrees = 0; degrees < 360; degrees += 15) {
+      const spoke = el('div', 'spoke');
+      spoke.style.transform = `rotate(${degrees}deg)`;
+      const letter = { 0: 'N', 90: 'E', 180: 'S', 270: 'W' }[degrees];
+      if (letter) {
+        const mark = el('span', letter === 'N' ? 'letter n' : 'letter', letter);
+        mark.style.setProperty('--at', degrees + 'deg');
+        spoke.append(mark);
+      } else {
+        spoke.append(el('i', degrees % 45 === 0 ? 'tick long' : 'tick'));
+      }
+      holder.append(spoke);
+    }
+  })();
+
+  // The street, the area and the postal code, under the map.
+  function showPlace(d) {
+    const clean = (s) => (typeof s === 'string' ? s.slice(0, 48) : '');
+    $('street').textContent = clean(d.street);
+    $('area').textContent = [clean(d.area), clean(d.postal)].filter(Boolean).join('  ·  ');
   }
 
   // North. The angle is kept running past 360, so going from 359 to 1 turns two degrees the
@@ -239,6 +285,7 @@
     else if (d.action === 'sound') playSound(d.name, d.volume);
     else if (d.action === 'map') placeByMap(d);
     else if (d.action === 'north' && typeof d.degrees === 'number') turnNorth(d.degrees);
+    else if (d.action === 'place') showPlace(d);
   });
 
   // For looking at the page in a browser. It does nothing in game.

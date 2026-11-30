@@ -17,6 +17,9 @@ local settings <const> = {
     minimapOnFoot = true,
     -- 'mph' or 'kmh'. A boat or an aircraft always shows knots.
     roadUnit = GetConvar('dps_hud:roadUnit', 'mph'),
+    -- 'ring' is the small speedometer: an arc with the number inside. 'number' is the large
+    -- plain number.
+    speedStyle = 'ring',
 }
 
 local BOAT <const>, HELI <const>, PLANE <const> = 14, 15, 16
@@ -68,12 +71,12 @@ local WIDE <const> = 16 / 9
 -- These are a first setting and have not been checked in game yet. They are in one place so
 -- they can be tuned by looking.
 local ROUND <const> = {
-    map  = { -0.0100, 0.035, 0.180, 0.258 },
-    mask = {  0.200,  0.063, 0.065, 0.200 },
-    blur = {  0.000,  0.000, 0.252, 0.338 },
-    ringLeft = 0.010,
-    ringTop = 0.045,
-    ringSize = 0.182,
+    map  = { -0.0110, 0.039, 0.203, 0.290 },
+    mask = {  0.225,  0.071, 0.073, 0.225 },
+    blur = {  0.000,  0.000, 0.284, 0.381 },
+    ringLeft = 0.012,
+    ringTop = 0.050,
+    ringSize = 0.205,
 }
 
 ---Where the minimap is drawn, as parts of the screen from 0 to 1. Worked out from what the
@@ -166,6 +169,43 @@ CreateThread(function()
     end
 end)
 
+---The postal code here, when a postal script is running. The HUD holds no postal data itself.
+---@return string? postal
+local function postalHere()
+    if GetResourceState('nearest-postal') ~= 'started' then return nil end
+
+    local ok, code = pcall(function()
+        return exports['nearest-postal']:getPostal()
+    end)
+
+    return ok and code and tostring(code) or nil
+end
+
+-- The street, the area and the postal code under the map. Looked at once a second while the
+-- map shows, and sent only when one of them changed.
+CreateThread(function()
+    local sent
+
+    while true do
+        if mapShown then
+            local coords = GetEntityCoords(cache.ped)
+            local street = GetStreetNameFromHashKey((GetStreetNameAtCoord(coords.x, coords.y, coords.z)))
+            local area = GetLabelText(GetNameOfZone(coords.x, coords.y, coords.z))
+            local postal = postalHere()
+
+            local packed = ('%s|%s|%s'):format(street, area, postal)
+            if packed ~= sent then
+                sent = packed
+                SendNUIMessage({ action = 'place', street = street, area = area, postal = postal })
+            end
+        else
+            sent = nil
+        end
+
+        Wait(1000)
+    end
+end)
+
 CreateThread(function()
     local pageKnows, placedFor
 
@@ -204,6 +244,7 @@ CreateThread(function()
                 action = 'map', on = wantRadar, away = away,
                 left = round4(left), top = round4(top), width = round4(width), height = round4(height),
                 safeSide = round4(safeSide), safeTop = round4(safeTop),
+                speedStyle = settings.speedStyle,
             })
             HudLog(('minimap %s, hud %s, box left %.3f top %.3f width %.3f height %.3f, screen %s'):format(
                 wantRadar and 'on' or 'off', away and 'away' or 'shown', left, top, width, height, screen))
