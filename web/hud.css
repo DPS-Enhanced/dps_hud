@@ -80,6 +80,21 @@ body.away #place, body.down #place { display: none; }
    is right on any screen. */
 #rings { position: fixed; left: var(--safe-side, 2.5vw); bottom: var(--safe-edge, 2.5vh); display: flex; gap: calc(var(--u) * 9); align-items: flex-end; }
 
+/* The layout. An admin can move each part from its own place. The move is a share of the
+   screen's height, so one layout fits every screen. The map and its ring are moved by the game
+   side, so they are not listed here. */
+#top { transform: translate(var(--top-x, 0px), var(--top-y, 0px)); }
+#rings { transform: translate(var(--rings-x, 0px), var(--rings-y, 0px)); }
+#drive { transform: translate(var(--drive-x, 0px), var(--drive-y, 0px)); }
+#warnings { transform: translate(var(--warnings-x, 0px), var(--warnings-y, 0px)); }
+
+/* While an admin is moving a part, that part is outlined, so it is clear which one the arrow
+   keys have hold of. An empty part still shows its outline. */
+body[data-edit='top'] #top, body[data-edit='rings'] #rings, body[data-edit='drive'] #drive, body[data-edit='warnings'] #warnings, body[data-edit='map'] #mapedge {
+  outline: calc(var(--u) * 2) dashed #ffc24a; outline-offset: calc(var(--u) * 8);
+  min-width: calc(var(--u) * 60); min-height: calc(var(--u) * 40);
+}
+
 /* Before a character is loaded, and while the pause menu is open, the HUD is away. */
 body.away #top, body.away #rings, body.away #drive, body.away #warnings { display: none; }
 .ring { position: relative; width: calc(var(--u) * 40); height: calc(var(--u) * 40); border-radius: 50%; background: var(--haze); box-shadow: 0 0 calc(var(--u) * 12) calc(var(--u) * 4) rgba(8, 16, 28, 0.22); transition: background-color 400ms var(--tide); }

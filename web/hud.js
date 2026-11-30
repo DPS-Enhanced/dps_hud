@@ -270,6 +270,22 @@
     $('area').textContent = [clean(d.area), clean(d.postal)].filter(Boolean).join('  ·  ');
   }
 
+  // The layout: how far an admin moved each part from its own place, as a share of the
+  // screen's height. The map and its ring are moved by the game side, through the map's box,
+  // so they are not moved again here. The part being moved now gets an outline.
+  const MOVED_HERE = ['top', 'rings', 'drive', 'warnings'];
+  function useLayout(d) {
+    const root = document.documentElement.style, layout = d.layout || {};
+    for (const part of MOVED_HERE) {
+      const move = layout[part] || {};
+      const share = (n) => (typeof n === 'number' && n >= -1 && n <= 1 ? n : 0);
+      root.setProperty(`--${part}-x`, (share(move.x) * 100) + 'vh');
+      root.setProperty(`--${part}-y`, (share(move.y) * 100) + 'vh');
+    }
+    if (typeof d.editing === 'string') document.body.dataset.edit = d.editing;
+    else delete document.body.dataset.edit;
+  }
+
   // North. The angle is kept running past 360, so going from 359 to 1 turns two degrees the
   // short way and does not spin all the way back round.
   let north = 0;
@@ -286,6 +302,7 @@
     else if (d.action === 'map') placeByMap(d);
     else if (d.action === 'north' && typeof d.degrees === 'number') turnNorth(d.degrees);
     else if (d.action === 'place') showPlace(d);
+    else if (d.action === 'layout') useLayout(d);
   });
 
   // For looking at the page in a browser. It does nothing in game.

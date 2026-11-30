@@ -116,7 +116,9 @@ local function minimapBox()
     -- The round map is as wide as it is tall. Its size is a share of the screen's height.
     -- The last two are the safe area's own side and top gaps. Every part of the HUD keeps
     -- inside them, on both sides, so the whole HUD moves with the screen and its settings.
-    return left + ROUND.ringLeft / aspect, margin + ROUND.ringTop, ROUND.ringSize / aspect, ROUND.ringSize, left, margin
+    -- An admin can move the map and its ring together. See client/layout.lua.
+    local moved = Layout.map
+    return left + (ROUND.ringLeft + moved.x) / aspect, margin + ROUND.ringTop + moved.y, ROUND.ringSize / aspect, ROUND.ringSize, left, margin
 end
 
 ---Makes the game's minimap round and moves it to the top left corner. The game anchors it
@@ -150,9 +152,12 @@ local function placeMinimap()
     local margin = (1.0 - GetSafeZoneSize()) * 0.5
     local lift = 1.0 - 2 * margin - ROUND.drop
     local m, k, b = ROUND.map, ROUND.mask, ROUND.blur
-    SetMinimapComponentPosition('minimap', 'L', 'B', m[1], m[2] - lift, m[3], m[4])
-    SetMinimapComponentPosition('minimap_mask', 'L', 'B', k[1], k[2] - lift, k[3], k[4])
-    SetMinimapComponentPosition('minimap_blur', 'L', 'B', b[1], b[2] - lift, b[3], b[4])
+    -- An admin's move of the map, as the game takes it: across as a share of the screen's
+    -- width, down as a share of its height.
+    local across, down = Layout.map.x / GetAspectRatio(false), Layout.map.y
+    SetMinimapComponentPosition('minimap', 'L', 'B', m[1] + across, m[2] - lift + down, m[3], m[4])
+    SetMinimapComponentPosition('minimap_mask', 'L', 'B', k[1] + across, k[2] - lift + down, k[3], k[4])
+    SetMinimapComponentPosition('minimap_blur', 'L', 'B', b[1] + across, b[2] - lift + down, b[3], b[4])
 
     SetRadarBigmapEnabled(true, false)
     Wait(50)
@@ -335,6 +340,14 @@ CreateThread(function()
             pageKnows = nil
         end
 
+        -- The layout changed: an admin moved a part, or the city's layout arrived. The map is
+        -- placed again and the page is told where every part now sits.
+        if LayoutChanged then
+            LayoutChanged = false
+            placedFor, pageKnows = nil, nil
+            SendNUIMessage({ action = 'layout', layout = Layout, editing = LayoutEditing or false })
+        end
+
         -- Placed once, and again if the screen size changes. A new size resets the game's HUD.
         local screenWidth, screenHeight = GetActiveScreenResolution()
         local screen = screenWidth .. 'x' .. screenHeight
@@ -402,7 +415,7 @@ CreateThread(function()
         else
             stopDriving()
             -- Quicker while the ring is being moved by hand, so it follows each key press.
-            Wait(movingRing and 50 or 400)
+            Wait((movingRing or LayoutEditing) and 50 or 400)
         end
     end
 end)

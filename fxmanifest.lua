@@ -14,13 +14,18 @@ shared_script '@ox_lib/init.lua'
 client_scripts {
     'client/log.lua',
     'client/slots.lua',
+    'client/layout.lua',
     'client/own.lua',
     'client/sound.lua',
     'client/chat.lua',
 }
 
--- Test server only: live tuning of the minimap. Does nothing unless `setr dps:log 1`.
-server_script 'server/tune.lua'
+server_scripts {
+    -- Where each part of the HUD sits, set by an admin for the whole city.
+    'server/layout.lua',
+    -- Test server only: live tuning of the minimap. Does nothing unless `setr dps:log 1`.
+    'server/tune.lua',
+}
 
 ui_page 'web/index.html'
 
