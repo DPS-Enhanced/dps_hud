@@ -3,15 +3,35 @@
 <head>
 <meta charset="utf-8">
 <link rel="stylesheet" href="hud.css">
+<link rel="stylesheet" href="chat.css">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
   <linearGradient id="sun" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffc24a"/><stop offset="0.48" stop-color="#ff8a3d"/><stop offset="1" stop-color="#ff5c8a"/></linearGradient>
 </defs></svg>
+
+<!-- The HUD: the four slots. Drawn by hud.js. -->
 <div id="top"><div id="tracker"></div><div id="readouts"></div></div>
 <div id="rings"></div>
 <div id="warnings"></div>
 <div id="drive"></div>
+
+<!-- The command box, the bubbles over heads and the minimap ring. They belong to dps_chat and
+     are drawn here by chat.js, so the city needs one page for all of this and not two. -->
+<div id="chat">
+  <div id="bubbles" class="bubbles" aria-hidden="true"></div>
+  <div id="mapring" class="mapring" hidden></div>
+  <div id="ringhelp" class="ringhelp" hidden>Drag the ring onto the map. Arrow keys nudge it. Enter saves for everyone, Esc cancels, R resets.</div>
+  <div id="box" class="box" hidden>
+    <ul id="sug" class="sug" role="listbox" aria-label="Commands"></ul>
+    <div class="bar">
+      <span class="sun" aria-hidden="true"></span>
+      <input id="in" type="text" autocomplete="off" spellcheck="false" maxlength="256" placeholder="/command" aria-label="Command">
+    </div>
+  </div>
+</div>
+
 <script src="hud.js"></script>
+<script src="chat.js"></script>
 </body>
 </html>
