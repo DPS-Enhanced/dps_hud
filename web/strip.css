@@ -1,0 +1,89 @@
+/* dps_hud: the status strip.
+
+   One joined bar along the bottom left. Each status is a segment of it: an icon and a word.
+   Health and armour are always there. Anything else joins the end when it matters and leaves
+   when it does not.
+
+   These are tools, so the design is how they behave:
+
+     The fill is the level. A full segment is fine. The colour drains to the left as it gets
+     worse, and the thin edge stays, so what is missing can always be read.
+
+     A hit flashes the segment twice.              (.hit)
+     Past its low mark the fill deepens to red.    (.look)
+     Far past the mark it pulses and does not stop. (.now)
+
+   The command window opens on the same strip and joins onto its front. The strip slides over
+   to make room, so it reads as one bar that grew. */
+
+:root {
+  /* The narrow slanted face for short labels: status words, the job line, the street. */
+  --label: 'Barlow Condensed', 'Roboto Condensed', 'Roboto', Arial, sans-serif;
+  --seg-h: calc(var(--u) * 34);
+  --seg-r: calc(var(--u) * 11);
+  --edge: #ff8a3d;
+}
+
+#rings { gap: 0; transition: left 320ms var(--tide); filter: drop-shadow(0 calc(var(--u) * 2) calc(var(--u) * 8) rgba(0, 0, 0, 0.35)); }
+
+.seg {
+  position: relative; display: flex; align-items: center; gap: calc(var(--u) * 8);
+  height: var(--seg-h); padding: 0 calc(var(--u) * 16) 0 calc(var(--u) * 12);
+  background: var(--haze); color: var(--cream); overflow: hidden;
+  /* The edge that stays. Drawn inside, so joined segments do not double it. */
+  box-shadow: inset 0 calc(var(--u) * -2) 0 0 var(--edge);
+}
+/* Rounded only at the outer ends of the strip. The joins inside are straight. */
+.seg:first-child { border-top-left-radius: var(--seg-r); border-bottom-left-radius: var(--seg-r); }
+.seg:last-child { border-top-right-radius: var(--seg-r); border-bottom-right-radius: var(--seg-r); }
+.seg + .seg { margin-left: calc(var(--u) * 2); }
+
+/* The fill is the level. */
+.seg .fill {
+  position: absolute; left: 0; top: 0; bottom: 0; width: var(--lvl, 100%);
+  background: linear-gradient(90deg, #ffc24a 0%, #ff8a3d 100%); opacity: 0.92;
+  transition: width 700ms var(--tide), background 500ms linear;
+}
+.seg .g, .seg .w { position: relative; z-index: 1; }
+.seg .g { display: flex; align-items: center; color: var(--navy); font: 700 calc(var(--u) * 13) 'Roboto', Arial, sans-serif; }
+.seg .g svg { width: calc(var(--u) * 15); height: calc(var(--u) * 15); }
+.seg .w {
+  font: italic 700 calc(var(--u) * 19) var(--label); text-transform: uppercase; letter-spacing: 0.03em;
+  /* Navy over the fill, with a light halo, so the word reads on the orange and on the dark
+     part the fill has drained from. */
+  color: var(--navy); text-shadow: 0 0 calc(var(--u) * 5) rgba(242, 234, 217, 0.9), 0 0 calc(var(--u) * 2) rgba(242, 234, 217, 0.9);
+}
+
+/* A new segment slides onto the end of the strip, and leaves the same way. */
+.seg.in { animation: seg-in 360ms var(--tide) both; }
+.seg.out { animation: seg-out 300ms ease-in forwards; }
+@keyframes seg-in { from { max-width: 0; padding-left: 0; padding-right: 0; opacity: 0; } to { max-width: calc(var(--u) * 240); opacity: 1; } }
+@keyframes seg-out { to { max-width: 0; padding-left: 0; padding-right: 0; opacity: 0; } }
+
+/* A hit: two quick flashes. */
+.seg.hit::after { content: ''; position: absolute; inset: 0; background: var(--cream); z-index: 2; pointer-events: none; animation: seg-hit 520ms linear both; }
+@keyframes seg-hit { 0%, 49%, 100% { opacity: 0; } 12%, 30% { opacity: 0.95; } 21% { opacity: 0; } 60%, 78% { opacity: 0.85; } 69% { opacity: 0; } }
+
+/* Past the low mark: the fill deepens to red and the edge goes with it. */
+.seg.look .fill { background: linear-gradient(90deg, #ff8a3d 0%, #ff5c8a 100%); }
+.seg.look { box-shadow: inset 0 calc(var(--u) * -2) 0 0 #ff5c8a; }
+
+/* Far past the mark: red, and it pulses until it is dealt with. */
+.seg.now .fill { background: var(--bad); }
+.seg.now { box-shadow: inset 0 calc(var(--u) * -2) 0 0 var(--bad); animation: seg-pulse 1100ms ease-in-out infinite; }
+.seg.now .g, .seg.now .w { color: var(--cream); text-shadow: 0 0 calc(var(--u) * 5) rgba(8, 16, 28, 0.9); }
+@keyframes seg-pulse { 50% { background: rgba(229, 56, 59, 0.55); } }
+
+/* The job line, the readouts and the street use the same label face, small and easy to read. */
+.tracker { font: italic 700 calc(var(--u) * 21) var(--label); text-transform: uppercase; letter-spacing: 0.03em; }
+.readout .l { font: italic 600 calc(var(--u) * 13) var(--label); text-transform: uppercase; letter-spacing: 0.05em; }
+.readout .v { font: italic 700 calc(var(--u) * 17) var(--label); }
+#street { font: italic 700 calc(var(--u) * 19) var(--label); text-transform: uppercase; letter-spacing: 0.03em; }
+#area { font: italic 600 calc(var(--u) * 14) var(--label); text-transform: uppercase; letter-spacing: 0.05em; }
+
+/* While the command window is open the strip slides over to make room for it, and its first
+   segment loses its rounded end, because the window is joined onto it. */
+body.typing #rings { left: calc(var(--safe-side, 2.5vw) + var(--cmd-w, 0px) + var(--u) * 2); }
+body.typing #rings .seg:first-child { border-top-left-radius: 0; border-bottom-left-radius: 0; }
+
+@media (prefers-reduced-motion: reduce) { .seg.now, .seg.hit::after { animation: none; } }

@@ -52,19 +52,39 @@
     }
   }
 
-  const RING_R = 17, RING_C = 2 * Math.PI * RING_R;
+  // The status strip. Each status is a segment of one joined bar: an icon and a word. The
+  // segment's own fill is the level, so a full segment is fine and the colour drains away as it
+  // gets worse. These are tools, so a change is made to catch the eye:
+  //   it drops by a real amount   the segment flashes twice
+  //   it crosses its low mark     the fill deepens toward red        (.look)
+  //   far past the mark           it pulses, and keeps pulsing       (.now)
+  // A status that is fine and not one of the two always shown is simply not on the strip.
   const SMALL = new Set(['health', 'armour', 'hunger', 'thirst', 'stress', 'air', 'stamina', 'depth']);
+  const WORD = { health: 'Health', armour: 'Armour', hunger: 'Food', thirst: 'Water', stress: 'Stress', air: 'Air', stamina: 'Stamina', depth: 'Depth' };
+  // A drop of at least this share of the whole counts as a hit. Smaller changes, like slow
+  // hunger, do not flash.
+  const HIT = 0.03;
 
   function makeRing() {
-    const node = el('div', 'ring');
-    node.innerHTML = `<svg class="r" viewBox="0 0 40 40"><circle class="track" cx="20" cy="20" r="${RING_R}"/><circle class="fill" cx="20" cy="20" r="${RING_R}" stroke-dasharray="${RING_C}" stroke-dashoffset="${RING_C}"/></svg><div class="g"></div>`;
+    const node = el('div', 'seg');
+    node.append(el('div', 'fill'), el('span', 'g'), el('span', 'w'));
     return node;
   }
 
   function updateRing(node, d) {
     const max = d.max && d.max > 0 ? d.max : 100;
     const part = Math.max(0, Math.min(1, d.value / max));
-    node.querySelector('.fill').setAttribute('stroke-dashoffset', String(RING_C * (1 - part)));
+
+    const was = Number(node.dataset.part);
+    if (!Number.isNaN(was) && was - part >= HIT) {
+      // Restart the flash even if one is still running.
+      node.classList.remove('hit');
+      void node.offsetWidth;
+      node.classList.add('hit');
+    }
+    node.dataset.part = String(part);
+
+    node.style.setProperty('--lvl', (part * 100) + '%');
     node.classList.toggle('look', d.level === 'look');
     node.classList.toggle('now', d.level === 'now');
 
@@ -73,7 +93,11 @@
       g.dataset.g = name || '#';
       if (GLYPH[name]) g.innerHTML = GLYPH[name]; else g.textContent = '';
     }
-    if (!GLYPH[name]) g.textContent = String(Math.round(d.value));
+
+    // A word a script sent wins. Otherwise the HUD's own word for this kind of status.
+    const word = (typeof d.label === 'string' && d.label) || WORD[d.kind] || '';
+    const w = node.querySelector('.w');
+    if (w.textContent !== word) w.textContent = word;
   }
 
   // A number that glides to its new value, so a few updates a second look smooth.

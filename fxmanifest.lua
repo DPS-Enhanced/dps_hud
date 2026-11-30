@@ -33,6 +33,7 @@ ui_page 'web/index.html'
 files {
     'web/index.html',
     'web/hud.css',
+    'web/strip.css',
     'web/log.js',
     'web/hud.js',
     'web/chat.css',
