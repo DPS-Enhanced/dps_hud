@@ -82,13 +82,16 @@ local ROUND <const> = {
     -- game.
     drop = 0.288,
     --
-    -- These are the last numbers seen to show the map in game: an oval, a little low. The fit
-    -- is finished with live tuning, see server/tune.lua.
+    -- Fitted in game with live tuning (server/tune.lua) on a 2560x1440 screen, until the map
+    -- filled the ring on all four sides. What each layer turned out to be on Enhanced:
+    --   map   the icons and the player's arrow. Changing its height stretches the icons and
+    --         does not change the circle.
+    --   mask  the round cut-out.
+    --   blur  the window the map's tiles show through. Its width and height ARE the circle's
+    --         width and height. Moving it off screen takes the whole map away.
     map  = { -0.0103, -0.024, 0.141, 0.2025 },
     mask = {  0.157,   0.000, 0.051, 0.157 },
-    -- The map's tiles are drawn through this layer, so it must stay with the other two. Moving
-    -- it off screen takes the whole map away. Seen in game.
-    blur = {  0.000,   0.012, 0.198, 0.265 },
+    blur = {  0.000,   0.0203, 0.1955, 0.299 },
     ringLeft = 0.012,
     ringTop = 0.050,
     ringSize = 0.205,
