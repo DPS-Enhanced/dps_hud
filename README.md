@@ -12,21 +12,67 @@ Here one HUD draws everything, in one look. A script says what is true, such as 
 or "tow the Sultan to Davis lot". The HUD decides how that looks, where it sits and when it
 fades.
 
-**The rule: the HUD is empty when the player is fine.** Each thing appears when it matters and
-drifts away when it does not.
+**The rule: left is me. Top left is where. Right is my vehicle.** Health and armour are always
+there. Everything else joins when it matters and leaves when it does not.
 
 ## What it shows by itself
 
-| Thing | When |
-|---|---|
-| Health | Only when it is low, or just changed |
-| Armour | Only for a few seconds after it changes |
-| Speed | While you drive, fly or sail. mph or km/h on the road, knots on water and in the air. |
-| Fuel | Only when it is low, or just changed |
-| Height | In an aircraft |
-| The minimap | In a vehicle. Off on foot. |
+**Top left: where.** The round minimap, always on, in a ring with N, E, S and W and small
+ticks. The street and the area sit under it. A job line and up to three readouts sit beside it.
 
-Only the driver, pilot or skipper gets the dials.
+**Bottom left: me.** The status strip, one joined bar. Each status is a segment: an icon and a
+word. The fill is the level.
+
+| Segment | When it is on the strip | Fed by |
+|---|---|---|
+| Voice | Always, at the front, while a voice script runs. Its word is how far the voice carries. It lights up while you talk. On the radio it names the channel and its edge turns pink. | `dps_comms` |
+| Health | Always | The game |
+| Armour | While you have any | The game |
+| Food, water | Only when low, below 25 of 100 | `qbx_core` |
+| Stress | Only at a real extreme, above 85 of 100 | `qbx_core` |
+| Bleeding, Injured | While you bleed, or a body part is badly hurt | `dps_core`, from the medical script |
+| Ammo | Only while a weapon that takes ammunition is in hand: in the clip, then left to load | The inventory |
+
+**Bottom right: my vehicle.** One bar: fuel, then speed as the end block. mph or km/h on the
+road, knots on water and in the air.
+
+| Part | When |
+|---|---|
+| Fuel and speed | While you drive, fly or sail |
+| Height and climb | In an aircraft. A helicopter reads height above the ground. |
+| The heading dial | In a boat or an aircraft only. A half-moon over the bar: heading, and a mark for the waypoint. |
+| The horizon | In an aircraft only. It tilts with bank and pitch. |
+| The hover mark | In a helicopter that is nearly still. It shows which way you are drifting. |
+| Warnings | Above the bar: low fuel, seatbelt off, and whatever a script sets |
+
+**Money** shows beside the map for five seconds when cash or the bank changes, then leaves.
+
+Only the driver, pilot or skipper gets the vehicle bar.
+
+### How a status behaves
+
+These are tools, so the design is how they behave.
+
+| It does this | When |
+|---|---|
+| The fill drains to the left | As the level drops. The thin edge stays, so what is missing can be read. |
+| Flashes twice | On a hit: a drop of 3 in 100 or more at once |
+| Deepens from orange to pink | Past its low mark |
+| Pulses three times, then holds red | Far past the mark. It does not pulse for ever. A pulse that never stops is no longer read. |
+
+## The seatbelt
+
+| | |
+|---|---|
+| **B** | Buckle or unbuckle. A player can change the key in Settings, Key Bindings, FiveM. |
+| Getting in | The belt starts unbuckled, every time. The player has to remember. |
+| Getting out | It comes off by itself. |
+| Unbuckled, hard crash | The player can be thrown through the windscreen. This is the game's own behaviour, on only while unbuckled. |
+| Buckled | Never thrown out |
+| The reminder | "Seatbelt off" sits above the vehicle bar while the belt is off and the vehicle is moving |
+| No belt | Motorcycles, bicycles, boats, helicopters, planes, trains |
+
+Another script can ask `exports.dps_hud:HasSeatbelt()`.
 
 The game's own cash, job text, area name, street name and vehicle name are hidden.
 
@@ -130,7 +176,7 @@ A script names a glyph from this list. A name that is not on it shows no glyph. 
 error. The list grows by request. A script never ships its own picture.
 
 `health` `armour` `hunger` `thirst` `stress` `air` `stamina` `fuel` `engine` `belt` `anchor`
-`depth` `gear` `low` `hook` `clock` `pin`
+`depth` `gear` `low` `hook` `clock` `pin` `mic` `ammo`
 
 ### Whose is whose
 
@@ -144,7 +190,7 @@ error. The list grows by request. A script never ships its own picture.
 |---|---|---|
 | Tracker | 1 | The newest wins. The older one returns when the newer clears. |
 | Readout | 3, and 2 at most from one script | Oldest first. A countdown in its last 30 seconds jumps the queue. |
-| Dial | 4 | The HUD's own come first |
+| Dial | 8 | The HUD's own come first |
 | Warning | 3 | Red before cream before quiet |
 
 ### When a player's HUD is cleared
@@ -172,12 +218,32 @@ exports.dps_core:HudClearFor(crew, 'tracker', 'job')
 
 ## The look
 
-Version 1 of the [DPS look](https://github.com/DPS-Enhanced/dps-enhanced/blob/main/docs/design-language.md).
-Words and small rings sitting on the world, with no boxes. A dial is the sun ring. A dial that
-needs you lights up cream. Far past the mark it turns red. Fuel is a horizon line with a small
-sun riding it.
+Version 2 of the [DPS look](https://github.com/DPS-Enhanced/dps-enhanced/blob/main/docs/design-language.md),
+section 9d. This HUD is the model for every screen in the pack.
 
-No blur. Nothing is loaded from the internet: the two fonts ship in `web/fonts`.
+Blocky joined segments, rounded only at the outer ends. Slanted capitals for labels, in Barlow
+Condensed. Heavy numbers in Unbounded. A dark haze behind, an orange fill for the level, and a
+thin orange edge that stays. Orange is kept for the thing that matters.
+
+Every size is a share of the screen's height, and everything is placed from the game's own safe
+area. So it holds its place and proportion on any screen from 1080 high and up, ultrawide
+included.
+
+No blur. Nothing is loaded from the internet: the fonts ship in `web/fonts`, with their licence
+beside them.
+
+## Moving the parts
+
+An admin can move each part of the HUD, for the whole city, and lock it.
+
+| Command | What it does |
+|---|---|
+| `/hudlayout` | Opens the editor. Tab picks the part. Arrows move it, Shift for bigger steps. Enter saves for every player. Backspace puts the part back. |
+| `/hudlayout lock` | No one can move anything until it is unlocked |
+| `/hudlayout unlock` | |
+
+The parts are the map, the lines beside it, the status strip, the vehicle bar and the warnings.
+The map and its ring move as one.
 
 ## What it costs
 
@@ -186,6 +252,11 @@ No blur. Nothing is loaded from the internet: the two fonts ship in `web/fonts`.
 - **One loop runs every frame.** It hides the game's own cash, job, area, street and vehicle
   text. The game only offers "hide this for one frame", so it has to.
 - Health is read twice a second. The vehicle dials ten times a second, and only while you drive.
+- Food, water, stress, injuries and money have no loop. They are read when the game says they
+  changed.
+- Whether you are talking is asked five times a second.
+- Ammo is read five times a second, and only while a weapon is in hand.
+- The seatbelt reminder looks twice a second, and only while you are in a vehicle with a belt.
 - The page is only sent a message when what is on screen changes.
 
 **Not yet measured in game.**
@@ -193,7 +264,14 @@ No blur. Nothing is loaded from the internet: the two fonts ship in `web/fonts`.
 ## Requirements
 
 - [ox_lib](https://github.com/overextended/ox_lib)
-- [dps_core](https://github.com/DPS-Enhanced/dps_core) is how every script reaches it
+- [dps_core](https://github.com/DPS-Enhanced/dps_core) is how every script reaches it, and it
+  reports injuries
+
+Each of these feeds one part. Without it, that part is simply not shown.
+
+- `qbx_core`: food, water, stress, money
+- `dps_comms`: voice
+- `ox_inventory`: ammo
 
 ## Install
 
@@ -214,6 +292,10 @@ This resource is only the bridge. `dps_chat` keeps every rule: which commands a 
 what a command does, who gets a bubble. Only `dps_chat` can use this part of the page. If
 `dps_chat` stops while its box is open, the HUD gives the player their keyboard back.
 
+The box opens on the status strip and joins onto its front. The strip slides over to make
+room, so it reads as one bar that grew. There is no feed of messages. An admin who has placed
+the box elsewhere with `/chatbox` gets it standing alone.
+
 The page side is `web/chat.js` and `web/chat.css`.
 
 ## Sounds
@@ -231,10 +313,13 @@ hidden page is needed only for sound.
 At the top of `client/own.lua`.
 
 ```lua
-healthLowBelow = 50,      -- health lights up below this
-fuelLowBelow = 20,        -- fuel lights up below this
-minimapOnFoot = false,    -- the minimap is always on in a vehicle
+healthLowBelow = 50,      -- health deepens below this
+fuelLowBelow = 20,        -- fuel deepens below this
+minimapOnFoot = true,     -- the minimap is on everywhere
+speedStyle = 'block',     -- speed is the end block of the vehicle bar
 ```
+
+The marks for food, water, stress and injuries are at the top of `client/body.lua`.
 
 And one server setting, for the road unit:
 
@@ -242,28 +327,39 @@ And one server setting, for the road unit:
 setr dps_hud:roadUnit "mph"     # or "kmh"
 ```
 
+## For a test server only
+
+These work only while the troubleshooting log is on, `setr dps:log 1`. **Do not set that on a
+live city.**
+
+| Command | What it does |
+|---|---|
+| `/hudtest foot`, `body`, `weapon`, `car`, `air`, `heli`, `boat`, `off` | Fills the HUD with sample values, so every part can be seen without a weapon, an injury or an aircraft |
+| `/hudring` | Nudges the ring around the map by hand |
+
 ## Preview pages
 
-Two pages in `web` are for looking at designs in a browser. They are not loaded in game.
+Pages in `web` for looking at the HUD in a browser. They are not loaded in game.
 
-- `preview.html` is the first drawing of the HUD, with a switch between states.
-- `counter.html` is a first drawing of the counter, the layout for every big menu.
+- `look.html` plays the HUD through its moments: a hit, low health, talking, a weapon out,
+  getting paid, the command box, a car, a plane, a helicopter in a hover, a boat.
+- `zones.html` checks that no two parts overlap, at each screen size.
 
 ## What is planned
 
-- Hunger, thirst and stress, when the city has them.
-- Voice: range, a glow while talking, the radio channel.
-- Cash, only when it changes. Ammo, only with a weapon out.
-- The place and street, on entering a new area.
-- Heading for boats and aircraft. A passenger gets heading and nothing more.
-- Seatbelt, harness, anchor and landing gear.
+- The postal code under the street.
+- Race mode for race cars: a half dial with speed, revs and boost.
+- Additions for police, fire and EMS, sent by their job scripts.
+- A harness, with race mode.
+- A guide line on the ground for the GPS.
 - A player's own choice of mph or km/h.
 
 ## Known limits
 
-- **Not yet tried in game.** It starts clean on the test server.
-- Only the driver gets dials. A passenger gets nothing yet.
-- No script uses the four slots yet. The HUD's own parts are the first.
+- **The parts added in v0.6.0 are not yet tried in game.**
+- **The cost in frame time is not yet measured.**
+- Only the driver gets the vehicle bar. A passenger gets nothing yet.
+- Made for screens 1080 high and up. A smaller screen works, but small.
 
 ## Licence
 
@@ -271,6 +367,14 @@ GPL-3.0-or-later. See `LICENSE`.
 
 ## Recent changes
 
+- **30 November 2026, v0.6.0.** Voice, food, water, stress, bleeding, injuries and ammo on the
+  status strip. Money beside the map when it changes. A seatbelt on B. The command box joins
+  the front of the strip. Test views for every part.
+- **30 November 2026, v0.5.0.** The look, version 2: the joined status strip, the vehicle bar,
+  the heading dial, horizon and hover mark for boats and aircraft, and orange compass letters.
+- **30 November 2026, v0.4.0.** The round minimap, top left, always on, in a ring with the
+  compass, fitted to any screen from the game's safe area. Street and area under it. Every
+  part can be moved and locked by an admin.
 - **29 November 2026, v0.3.0.** The command box, the bubbles over heads and the minimap ring
   are drawn on this page for `dps_chat`, which no longer needs a page of its own.
 - **29 November 2026, v0.2.0.** The city's short sounds play from this page. `dps_lib` no longer
