@@ -71,21 +71,19 @@ local WIDE <const> = 16 / 9
 -- These are a first setting and have not been checked in game yet. They are in one place so
 -- they can be tuned by looking.
 local ROUND <const> = {
-    -- How far the map is slid up from the bottom of the safe zone to reach the top corner, as
-    -- a share of the screen's height. The game anchors the map to the bottom, and ps-hud does
-    -- the same, so the three layers below are ps-hud's bottom-anchored numbers, a little
-    -- bigger, each moved up by this much.
+    -- The game hangs the map from the bottom of the safe zone, and ps-hud does the same. The
+    -- three layers below are ps-hud's bottom-anchored numbers, resized, then slid up to the
+    -- top corner.
     --
-    -- Measured in game on a 2560x1440 screen: the round map is as wide as the map layer is
-    -- tall, its middle is the layer's middle, and its bottom is a little above the layer's.
-    -- Measured again with the map inside the ring: on Enhanced the map is drawn at 85 percent
-    -- of the map layer, both ways, centred in it. So the layer is sized to give a true circle
-    -- as wide as the ring.
-    lift = 0.662,
+    -- drop is how far below the top of the safe zone the layers' base line sits, as a share of
+    -- the screen's height. The ring is measured from the top of the safe zone and the map from
+    -- the bottom, so the slide up is worked out from the player's own safe zone each time.
+    -- With a fixed slide the map and the ring drifted apart when that setting changed. Seen in
+    -- game.
+    drop = 0.288,
     --
-    -- These are the last numbers seen to show the map in game: an oval, a little low. A set
-    -- worked out to make it a true circle took the map out of view. The fit is finished with
-    -- live tuning, see server/tune.lua.
+    -- These are the last numbers seen to show the map in game: an oval, a little low. The fit
+    -- is finished with live tuning, see server/tune.lua.
     map  = { -0.0103, -0.024, 0.141, 0.2025 },
     mask = {  0.157,   0.000, 0.051, 0.157 },
     -- The map's tiles are drawn through this layer, so it must stay with the other two. Moving
@@ -146,7 +144,9 @@ local function placeMinimap()
 
     -- Anchored to the bottom left, as the game and ps-hud do, then slid up. A smaller number
     -- is higher on the screen.
-    local m, k, b, lift = ROUND.map, ROUND.mask, ROUND.blur, ROUND.lift
+    local margin = (1.0 - GetSafeZoneSize()) * 0.5
+    local lift = 1.0 - 2 * margin - ROUND.drop
+    local m, k, b = ROUND.map, ROUND.mask, ROUND.blur
     SetMinimapComponentPosition('minimap', 'L', 'B', m[1], m[2] - lift, m[3], m[4])
     SetMinimapComponentPosition('minimap_mask', 'L', 'B', k[1], k[2] - lift, k[3], k[4])
     SetMinimapComponentPosition('minimap_blur', 'L', 'B', b[1], b[2] - lift, b[3], b[4])
@@ -240,7 +240,7 @@ end
 RegisterNetEvent('dps_hud:tune', function(data)
     if type(data) ~= 'table' then return end
 
-    for _, name in ipairs({ 'lift', 'ringLeft', 'ringTop', 'ringSize' }) do
+    for _, name in ipairs({ 'drop', 'ringLeft', 'ringTop', 'ringSize' }) do
         if isNumber(data[name]) then ROUND[name] = data[name] end
     end
 
@@ -252,8 +252,8 @@ RegisterNetEvent('dps_hud:tune', function(data)
     end
 
     retune = true
-    HudLog(('tuned: lift %.4f map %.4f %.4f %.4f %.4f mask %.4f %.4f %.4f %.4f blur %.4f %.4f %.4f %.4f'):format(
-        ROUND.lift, ROUND.map[1], ROUND.map[2], ROUND.map[3], ROUND.map[4],
+    HudLog(('tuned: drop %.4f map %.4f %.4f %.4f %.4f mask %.4f %.4f %.4f %.4f blur %.4f %.4f %.4f %.4f'):format(
+        ROUND.drop, ROUND.map[1], ROUND.map[2], ROUND.map[3], ROUND.map[4],
         ROUND.mask[1], ROUND.mask[2], ROUND.mask[3], ROUND.mask[4],
         ROUND.blur[1], ROUND.blur[2], ROUND.blur[3], ROUND.blur[4]))
 end)
@@ -270,6 +270,8 @@ CreateThread(function()
         -- Placed once, and again if the screen size changes. A new size resets the game's HUD.
         local screenWidth, screenHeight = GetActiveScreenResolution()
         local screen = screenWidth .. 'x' .. screenHeight
+        -- The safe zone is part of it: a player can change that in the game's settings.
+        screen = ('%s safe %.3f'):format(screen, GetSafeZoneSize())
         if screen ~= placedFor then
             placedFor = screen
             placeMinimap()
