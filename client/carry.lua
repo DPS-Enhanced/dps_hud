@@ -52,6 +52,12 @@ AddStateBagChangeHandler('proximity', ('player:%s'):format(cache.serverId), func
     SetTimeout(0, sendVoice)
 end)
 
+-- A test view put a sample in the voice segment. Send the real one again.
+AddEventHandler('dps_hud:voiceAgain', function()
+    voiceSent = nil
+    sendVoice()
+end)
+
 -- dps_comms fires this when the radio key is pressed and released.
 AddEventHandler('pma-voice:radioActive', function(active)
     onRadio = active == true
