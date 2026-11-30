@@ -181,8 +181,8 @@ No blur. Nothing is loaded from the internet: the two fonts ship in `web/fonts`.
 
 ## What it costs
 
-- **One screen layer.** The sounds already play from this page, which took one layer away from
-  the city. The command box is planned to move here too.
+- **One screen layer, for three jobs.** The HUD, the city's short sounds and the command box
+  with its bubbles all live on this one page. Before, that was three pages.
 - **One loop runs every frame.** It hides the game's own cash, job, area, street and vehicle
   text. The game only offers "hide this for one frame", so it has to.
 - Health is read twice a second. The vehicle dials ten times a second, and only while you drive.
@@ -204,6 +204,17 @@ ensure dps_hud
 ensure dps_lib
 ensure dps_core
 ```
+
+## The command box
+
+The command box, the `/me` bubbles over heads and the minimap ring belong to
+[dps_chat](https://github.com/DPS-Enhanced/dps_chat). They are drawn on this page.
+
+This resource is only the bridge. `dps_chat` keeps every rule: which commands a player sees,
+what a command does, who gets a bubble. Only `dps_chat` can use this part of the page. If
+`dps_chat` stops while its box is open, the HUD gives the player their keyboard back.
+
+The page side is `web/chat.js` and `web/chat.css`.
 
 ## Sounds
 
@@ -247,7 +258,6 @@ Two pages in `web` are for looking at designs in a browser. They are not loaded 
 - Heading for boats and aircraft. A passenger gets heading and nothing more.
 - Seatbelt, harness, anchor and landing gear.
 - A player's own choice of mph or km/h.
-- The command box and the sounds on this page.
 
 ## Known limits
 
@@ -261,6 +271,8 @@ GPL-3.0-or-later. See `LICENSE`.
 
 ## Recent changes
 
+- **29 November 2026, v0.3.0.** The command box, the bubbles over heads and the minimap ring
+  are drawn on this page for `dps_chat`, which no longer needs a page of its own.
 - **29 November 2026, v0.2.0.** The city's short sounds play from this page. `dps_lib` no longer
   needs a page of its own.
 - **29 November 2026, v0.1.0.** First version: the four slots, the clocks, ownership by script,

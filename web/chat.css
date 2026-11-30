@@ -1,0 +1,65 @@
+/*
+  The command box, the bubbles over heads and the minimap ring, on the HUD's page.
+
+  They belong to dps_chat. They are drawn here so the city needs no separate page for them.
+
+  Just a box. It shows only when the player opens it, and nothing stays on screen after.
+  Round, cream, a small sun, haze, and the row in focus lit. No blur.
+
+  The fonts, the scale (--u) and the shared colours come from hud.css. What is set on #chat
+  below is only what this part needs to be different: a pane that holds words to read wants a
+  little more haze than the HUD's rings do.
+*/
+#chat {
+  --haze: rgba(8, 16, 28, 0.68);
+  --haze-edge: 0 0 calc(var(--u) * 30) calc(var(--u) * 12) rgba(8, 16, 28, 0.28);
+  --good: #4ec9b0;
+  user-select: text;
+}
+
+/* The box: bottom middle, unless an admin has placed it elsewhere with /chatbox. */
+.box { position: fixed; left: 50%; bottom: calc(var(--u) * 56); width: calc(var(--u) * 720); transform: translateX(-50%); display: flex; flex-direction: column; animation: rise 300ms var(--tide) both; }
+.box.placed { transform: none; animation: none; }
+.box[hidden] { display: none; }
+@keyframes rise { from { opacity: 0; transform: translate(-50%, calc(var(--u) * 16)); } to { opacity: 1; transform: translate(-50%, 0); } }
+
+/* One pill of haze, with a small sun. */
+.bar { display: flex; align-items: center; gap: calc(var(--u) * 14); height: calc(var(--u) * 58); padding: 0 calc(var(--u) * 20); border-radius: 999px; background: var(--haze); box-shadow: var(--haze-edge); }
+.sun { flex: none; width: calc(var(--u) * 18); height: calc(var(--u) * 18); border-radius: 50%; background: var(--sun); box-shadow: 0 0 calc(var(--u) * 12) calc(var(--u) * 2) rgba(255, 170, 80, 0.45); }
+#in { flex: 1; min-width: 0; background: transparent; border: 0; outline: 0; color: var(--cream); caret-color: #ffc24a; font: 500 calc(var(--u) * 19) Roboto, Arial, sans-serif; }
+#in::placeholder { color: rgba(242, 234, 217, 0.5); }
+
+/* Matching commands list above the box and grow upward. The box itself never moves. */
+.sug { position: absolute; left: 0; right: 0; bottom: calc(100% + var(--u) * 10); list-style: none; margin: 0; padding: calc(var(--u) * 10); display: flex; flex-direction: column; gap: calc(var(--u) * 2);
+  border-radius: calc(var(--u) * 28); background: var(--haze); box-shadow: var(--haze-edge); max-height: calc(var(--u) * 420); overflow: hidden; }
+.sug:empty { display: none; }
+.sug li { display: flex; align-items: center; gap: calc(var(--u) * 12); min-height: calc(var(--u) * 44); padding: 0 calc(var(--u) * 18); border-radius: 999px; color: var(--cream); font-size: calc(var(--u) * 16); }
+.sug li .n { font-weight: 700; }
+.sug li .p { color: var(--cream-quiet); }
+.sug li .h { margin-left: auto; color: var(--cream-quiet); font-size: calc(var(--u) * 15); text-align: right; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 55%; }
+/* Lit, not tinted: the row in focus. */
+.sug li.on { background: var(--cream); color: var(--navy); }
+.sug li.on .p, .sug li.on .h { color: rgba(14, 26, 43, 0.7); }
+
+/* Move mode (/chatbox): an admin drags the box. The spot is kept for every player. */
+.box.edit { cursor: move; outline: calc(var(--u) * 2) dashed var(--cream); outline-offset: calc(var(--u) * 6); border-radius: 999px; }
+.box.edit #in { pointer-events: none; }
+
+/* /me, /do and /try over a head: a small pill of haze with cream words. A cream chip says which. */
+.bubbles { position: fixed; inset: 0; pointer-events: none; }
+.bub { position: absolute; transform: translate(-50%, calc(-100% - var(--u) * 10)); max-width: 24vw; display: flex; align-items: center; gap: calc(var(--u) * 9);
+  padding: calc(var(--u) * 5) calc(var(--u) * 16) calc(var(--u) * 5) calc(var(--u) * 5); border-radius: calc(var(--u) * 20); background: var(--haze); color: var(--cream);
+  font: 500 calc(var(--u) * 16) Roboto, Arial, sans-serif; line-height: 1.3; }
+.bub .tag, .bub .res { flex: none; padding: calc(var(--u) * 3) calc(var(--u) * 10); border-radius: 999px; background: var(--k, var(--cream)); color: var(--navy); font: 800 calc(var(--u) * 12) Roboto, Arial, sans-serif; letter-spacing: 0.02em; }
+.bub .res { margin-right: calc(var(--u) * -8); }
+.bub.me .txt { font-style: italic; }
+.bub.try.ok .res { --k: var(--good); }
+.bub.try.no .res { --k: var(--bad); color: var(--cream); }
+
+/* A ring around the round minimap, placed by an admin with /mapring. */
+.mapring { position: fixed; top: 2.7vh; right: 0.71vw; width: 18.18vh; height: 18.18vh; border: calc(var(--u) * 3) solid var(--cream); border-radius: 50%; pointer-events: none; box-sizing: border-box; }
+.mapring.edit { outline: calc(var(--u) * 2) dashed var(--cream); outline-offset: calc(var(--u) * 6); cursor: move; pointer-events: auto; }
+.ringhelp { position: fixed; left: 50%; bottom: 10vh; transform: translateX(-50%); padding: calc(var(--u) * 10) calc(var(--u) * 22); border-radius: 999px; background: var(--haze); color: var(--cream);
+  font: 500 calc(var(--u) * 16) Roboto, Arial, sans-serif; }
+
+@media (prefers-reduced-motion: reduce) { .box { animation: none; } }
