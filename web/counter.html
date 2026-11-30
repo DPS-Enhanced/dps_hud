@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DPS counter preview</title>
+<style>
+/*
+  The counter. A first draw, PREVIEW ONLY. Not locked. Nothing here runs in game.
+
+  Every big menu is the same moment: you walked up to a counter. DMV, garage, armory. Different
+  building, same counter. One layout holds all three:
+
+    top      the place, and who you are dealing with
+    rail     what you can do here. The one in focus lights up.
+    detail   the one you picked
+    bottom   what it costs or what will happen. One orange button, always the same corner.
+             Back is plain words, always the other corner.
+
+  It sits on the right, always. The world and the clerk stay visible on the left.
+  It carries the seven family traits. A simple menu is this counter with only the rail.
+*/
+@font-face { font-family: 'Unbounded'; src: url('fonts/Unbounded-Variable.woff2') format('woff2'); font-weight: 200 900; }
+@font-face { font-family: 'Roboto'; src: url('fonts/Roboto-Regular.ttf') format('truetype'); font-weight: 400; }
+@font-face { font-family: 'Roboto'; src: url('fonts/Roboto-Medium.ttf') format('truetype'); font-weight: 500; }
+@font-face { font-family: 'Roboto'; src: url('fonts/Roboto-Bold.ttf') format('truetype'); font-weight: 700; }
+
+:root {
+  --cream: #f2ead9; --cream-quiet: rgba(242, 234, 217, 0.8); --cream-faint: rgba(242, 234, 217, 0.28);
+  --navy: #0e1a2b; --haze: rgba(8, 16, 28, 0.68); --haze-edge: 0 0 30px 12px rgba(8, 16, 28, 0.28);
+  --sun: linear-gradient(135deg, #ffc24a 0%, #ff8a3d 48%, #ff5c8a 100%); --sun-glow: 0 0 12px 2px rgba(255, 170, 80, 0.45);
+  --action: #ff7a45; --bad: #e5383b; --good: #4ec9b0;
+  --voice: 'Unbounded', 'Roboto', sans-serif; --tide: cubic-bezier(0.16, 0.8, 0.3, 1);
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body { background: #060b13; color: var(--cream); font-family: 'Roboto', Arial, sans-serif; display: flex; flex-direction: column; overflow: hidden; }
+
+.bar { flex: 0 0 auto; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 10px 16px; background: #0a1422; font-size: 15px; }
+.bar b { font-family: var(--voice); font-weight: 600; margin-right: 8px; }
+.bar button { font: 500 15px 'Roboto', Arial, sans-serif; color: var(--cream); background: #1b2e45; border: 0; border-radius: 99px; padding: 8px 18px; cursor: pointer; }
+.bar button[aria-pressed='true'] { background: var(--cream); color: var(--navy); font-weight: 700; }
+.bar button:focus-visible, .cta:focus-visible, .back:focus-visible { outline: 2px solid #ffb088; outline-offset: 2px; }
+.bar .note { color: #a8b8c9; margin-left: auto; }
+.fit { flex: 1 1 auto; position: relative; overflow: hidden; }
+
+/* The scene: a counter, with a clerk behind it. A stand-in for the game. */
+.stage { position: absolute; left: 50%; top: 50%; width: 1920px; height: 1080px; transform-origin: center; overflow: hidden;
+  background: linear-gradient(180deg, #3a3350 0%, #6a5670 38%, #b98a78 62%, #8a6b5e 63%, #4a3d3a 100%); }
+.stage .wall { position: absolute; left: 0; right: 0; top: 0; height: 62%; background: repeating-linear-gradient(90deg, rgba(0, 0, 0, 0.06) 0 2px, transparent 2px 240px); }
+.stage .desk { position: absolute; left: 0; width: 64%; top: 60%; height: 12%; border-radius: 0 40px 40px 0; background: linear-gradient(180deg, #5b4a44, #2e2623); box-shadow: 0 20px 40px rgba(0, 0, 0, 0.35); }
+.stage .clerk { position: absolute; left: 24%; top: 26%; width: 150px; height: 380px; }
+.stage .clerk::before { content: ''; position: absolute; left: 35px; top: 0; width: 80px; height: 96px; border-radius: 50%; background: #2a2330; }
+.stage .clerk::after { content: ''; position: absolute; left: 0; top: 104px; width: 150px; height: 280px; border-radius: 70px 70px 0 0; background: #2a2330; }
+.stage .lamp { position: absolute; left: 44%; top: 0; width: 180px; height: 180px; border-radius: 50%; background: #ffe9c4; opacity: 0.5; filter: none; box-shadow: 0 0 160px 80px rgba(255, 214, 160, 0.35); transform: translateY(-60%); }
+
+/* The counter. Always on the right. */
+.counter { position: absolute; right: 44px; top: 44px; bottom: 44px; width: 860px; display: flex; flex-direction: column; padding: 30px 26px 22px; border-radius: 34px; background: var(--haze); box-shadow: var(--haze-edge); animation: arrive 600ms var(--tide) both; }
+@keyframes arrive { from { opacity: 0; transform: translateX(46px); } to { opacity: 1; transform: none; } }
+.counter.leaving { animation: leave 300ms ease-in forwards; }
+@keyframes leave { to { opacity: 0; transform: translateX(30px); } }
+
+/* Top: the place, and who you are dealing with. */
+.top { display: flex; align-items: center; gap: 16px; padding: 0 10px 22px; }
+.top .sun { flex: none; width: 22px; height: 22px; border-radius: 50%; background: var(--sun); box-shadow: var(--sun-glow); }
+.top .place { font-family: var(--voice); font-weight: 800; font-size: 34px; line-height: 1.1; letter-spacing: -0.02em; }
+.top .who { margin-left: auto; text-align: right; font-size: 16px; color: var(--cream-quiet); }
+.top .who b { display: block; color: var(--cream); font-size: 17px; font-weight: 700; }
+
+.mid { flex: 1 1 auto; min-height: 0; display: flex; gap: 22px; }
+
+/* The rail: what you can do here. Rows have no background. The one in focus lights up. */
+.rail { flex: 0 0 300px; display: flex; flex-direction: column; gap: 4px; }
+.rail .item { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 52px; padding: 0 20px; border-radius: 99px; font-size: 17px; font-weight: 500; cursor: pointer; transition: background-color 250ms var(--tide), color 250ms var(--tide); }
+.rail .item .state { font-size: 15px; color: var(--cream-quiet); font-weight: 400; }
+.rail .item.focus { background: var(--cream); color: var(--navy); font-weight: 700; }
+.rail .item.focus .state { color: rgba(14, 26, 43, 0.65); }
+.rail .item.shut { opacity: 0.5; }
+
+/* The detail of the one you picked. */
+.detail { flex: 1 1 auto; min-width: 0; padding: 4px 6px 0 22px; border-left: 2px solid rgba(242, 234, 217, 0.1); display: flex; flex-direction: column; }
+.detail h3 { margin: 0 0 4px; font-family: var(--voice); font-weight: 600; font-size: 24px; letter-spacing: -0.01em; }
+.detail .lead { margin: 0 0 18px; color: var(--cream-quiet); font-size: 16px; line-height: 1.45; }
+.detail .line { display: flex; justify-content: space-between; gap: 16px; padding: 11px 0; font-size: 17px; border-bottom: 1px solid rgba(242, 234, 217, 0.1); }
+.detail .line span:first-child { color: var(--cream-quiet); }
+.detail .line span:last-child { font-weight: 700; text-align: right; }
+.rings { display: flex; gap: 22px; margin: 6px 0 20px; }
+.ring { text-align: center; font-size: 14px; color: var(--cream-quiet); }
+.ring .dial { position: relative; width: 78px; height: 78px; margin-bottom: 6px; }
+.ring svg { transform: rotate(-90deg); }
+.ring .n { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-family: var(--voice); font-weight: 600; font-size: 17px; color: var(--cream); }
+.ring.low .dial circle:last-child { stroke: var(--bad); }
+
+/* The four states. The same in every counter. */
+.statebox { flex: 1 1 auto; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; text-align: center; padding: 0 30px; animation: settle 500ms var(--tide) both; }
+@keyframes settle { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+.statebox .big { width: 84px; height: 84px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 36px; font-weight: 800; }
+.statebox .big.ok { background: var(--sun); color: var(--navy); box-shadow: var(--sun-glow); }
+.statebox .big.no { background: var(--bad); color: var(--cream); }
+.statebox .big.none { background: rgba(242, 234, 217, 0.1); color: var(--cream-quiet); }
+.statebox .big.busy { background: none; border: 5px solid var(--cream-faint); border-top-color: var(--cream); animation: turn 900ms linear infinite; }
+@keyframes turn { to { transform: rotate(360deg); } }
+.statebox h3 { margin: 0; font-family: var(--voice); font-weight: 600; font-size: 24px; }
+.statebox p { margin: 0; color: var(--cream-quiet); font-size: 17px; line-height: 1.45; max-width: 380px; }
+
+/* Bottom: what it costs or what will happen. Back on the left, the one orange button on the right. */
+.foot { display: flex; align-items: center; gap: 18px; padding: 20px 10px 0; margin-top: 18px; border-top: 2px solid rgba(242, 234, 217, 0.1); }
+.foot .back { background: none; border: 0; padding: 8px 4px; color: var(--cream-quiet); font: 500 17px 'Roboto', Arial, sans-serif; cursor: pointer; }
+.foot .back:hover { color: var(--cream); }
+.foot .cost { margin-left: auto; text-align: right; font-size: 16px; color: var(--cream-quiet); line-height: 1.35; }
+.foot .cost b { display: block; color: var(--cream); font-family: var(--voice); font-weight: 600; font-size: 22px; }
+.foot .cta { flex: none; min-width: 190px; height: 58px; padding: 0 30px; border: 0; border-radius: 99px; background: var(--action); color: var(--navy); font: 700 18px 'Roboto', Arial, sans-serif; cursor: pointer; }
+.foot .cta:hover { background: #ffb088; }
+.foot .cta[disabled] { background: rgba(242, 234, 217, 0.12); color: var(--cream-quiet); cursor: default; }
+
+/* The same keys in every counter. */
+.keys { position: absolute; left: 44px; bottom: 44px; display: flex; gap: 22px; font-size: 16px; font-weight: 700; text-shadow: 0 2px 8px rgba(0, 0, 0, 0.65); }
+.keys span { display: inline-flex; align-items: center; gap: 9px; }
+.keys kbd { display: inline-flex; align-items: center; justify-content: center; min-width: 32px; height: 32px; padding: 0 9px; border-radius: 99px; background: var(--cream); color: var(--navy); font: 800 14px 'Roboto', Arial, sans-serif; text-shadow: none; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45); }
+
+@media (prefers-reduced-motion: reduce) { .counter, .statebox { animation: none; } }
+</style>
+</head>
+<body>
+<div class="bar" role="group" aria-label="Which counter">
+  <b>DPS counter</b>
+  <button id="c-dmv" data-c="dmv" aria-pressed="true">DMV</button>
+  <button id="c-garage" data-c="garage" aria-pressed="false">Garage</button>
+  <button id="c-armory" data-c="armory" aria-pressed="false">Armory</button>
+  <span class="note">One layout, three jobs. Up and Down move, Enter confirms, Esc goes back.</span>
+</div>
+<div class="fit">
+  <div class="stage" id="stage">
+    <div class="wall"></div><div class="lamp"></div><div class="clerk"></div><div class="desk"></div>
+    <div id="mount"></div>
+    <div class="keys"><span><kbd>&uarr;</kbd><kbd>&darr;</kbd>Move</span><span><kbd>Enter</kbd>Confirm</span><span><kbd>Esc</kbd>Back</span></div>
+  </div>
+</div>
+<script>
+// Three counters. The layout does not know which one it is drawing: each is only data.
+// In game every word here would come from a script as plain values, and the server would decide
+// what a player is offered and whether an action goes through.
+const COUNTERS = {
+  dmv: {
+    place: 'Department of Motor Vehicles', who: ['Dana Whitlock', 'Clerk, on duty'],
+    items: [
+      { label: 'Renew licence', state: 'Due', title: 'Driving licence', lead: 'Your licence runs out in 13 days. Renewing adds a year from the day it would have ended.',
+        lines: [['Class', 'Car and motorcycle'], ['Expires', '12 December'], ['New expiry', '12 December next year'], ['Points', '2 of 12']],
+        cost: ['$75', 'From your bank'], verb: 'Renew', result: ['ok', 'Licence renewed', 'Good until 12 December next year. The new card is in your wallet.'] },
+      { label: 'Replace a lost licence', title: 'Replacement card', lead: 'A new card with the same number and the same expiry.',
+        lines: [['Licence', 'D-4471-882'], ['Expires', '12 December']], cost: ['$40', 'From your bank'], verb: 'Replace',
+        result: ['no', 'Not enough in your bank', 'A replacement is $40 and your bank holds $12. Nothing was taken.'] },
+      { label: 'Book the driving test', title: 'Driving test', lead: 'A short drive with an examiner. You must pass the written test first.',
+        lines: [['Written test', 'Passed'], ['Next slot', 'Today, 4:30 pm']], cost: ['$120', 'Paid when you sit it'], verb: 'Book',
+        result: ['ok', 'Test booked', 'Today at 4:30 pm. Your phone will remind you.'] },
+      { label: 'Pay a fine', state: 'None', nothing: ['Nothing to pay', 'You have no fines. If you get one, your phone tells you, and you pay it here.'] },
+    ],
+  },
+  garage: {
+    place: 'Del Perro garage', who: ['Attendant', 'No staff on duty'],
+    items: [
+      { label: 'Sultan RS', state: 'Parked', title: 'Sultan RS', lead: 'Plate 48KDL219. Parked here since yesterday.', rings: [['Fuel', 62], ['Body', 91], ['Engine', 88]],
+        lines: [['Bay', '3'], ['Parking fee', 'None']], cost: ['Free', 'Brought round to bay 3'], verb: 'Take out', result: ['ok', 'On its way', 'Your Sultan RS is being brought to bay 3.'] },
+      { label: 'Buffalo', state: 'Parked', title: 'Buffalo', lead: 'Plate 21GHT904. Parked here for 6 days.', rings: [['Fuel', 14, 'low'], ['Body', 77], ['Engine', 95]],
+        lines: [['Bay', '7'], ['Parking fee', '$30 for 6 days']], cost: ['$30', 'From your bank'], verb: 'Take out', result: ['ok', 'On its way', 'Your Buffalo is being brought to bay 7. It is low on fuel.'] },
+      { label: 'Faggio', state: 'Out', shut: true, nothing: ['Already out', 'Your Faggio was taken out at 2:10 pm. Park it here to store it.'] },
+      { label: 'Sentinel', state: 'Impounded', shut: true, nothing: ['At the impound lot', 'This car was impounded. Pay the fee at the Davis lot to get it back.'] },
+    ],
+  },
+  armory: {
+    place: 'Mission Row armory', who: ['Sgt. R. Okafor', 'Quartermaster, on duty'],
+    items: [
+      { label: 'Patrol kit', title: 'Patrol kit', lead: 'The standard kit for a patrol shift. Signed out to you and logged.',
+        lines: [['Pistol', '1'], ['Magazines', '3'], ['Taser', '1'], ['Handcuffs', '2'], ['Radio', '1'], ['Vest', '1']],
+        cost: ['Signed out', 'Returned at end of shift'], verb: 'Draw gear', result: ['ok', 'Gear drawn', 'Patrol kit signed out to you at 6:42 pm.'] },
+      { label: 'Traffic kit', title: 'Traffic kit', lead: 'For traffic duty. Cones, flares and a breath tester on top of the patrol kit.',
+        lines: [['Road cones', '6'], ['Flares', '4'], ['Breath tester', '1'], ['Speed gun', '1']],
+        cost: ['Signed out', 'Returned at end of shift'], verb: 'Draw gear', result: ['ok', 'Gear drawn', 'Traffic kit signed out to you at 6:42 pm.'] },
+      { label: 'Tactical kit', state: 'Sergeant', shut: true, nothing: ['Sergeant or above', 'The tactical kit needs the rank of sergeant. Ask a supervisor to sign it out for you.'] },
+      { label: 'Return gear', title: 'Return gear', lead: 'Hand back everything signed out to you.',
+        lines: [['Signed out', 'Nothing']], nothing: ['Nothing to return', 'You have no gear signed out.'] },
+    ],
+  },
+};
+
+const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text !== undefined) n.textContent = text; return n; };
+const mount = document.getElementById('mount');
+let which = 'dmv', focus = 0, phase = 'idle';
+
+function ringDial(label, pct, level) {
+  const R = 33, C = 2 * Math.PI * R, wrap = el('div', 'ring' + (level ? ' ' + level : '')), dial = el('div', 'dial');
+  dial.innerHTML = `<svg width="78" height="78"><circle cx="39" cy="39" r="${R}" fill="none" stroke="rgba(242,234,217,.28)" stroke-width="5"/><circle cx="39" cy="39" r="${R}" fill="none" stroke="url(#sun)" stroke-width="5" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="${C * (1 - pct / 100)}"/></svg>`;
+  dial.append(el('div', 'n', String(pct)));
+  wrap.append(dial, document.createTextNode(label));
+  return wrap;
+}
+
+function stateBox(kind, title, text) {
+  const box = el('div', 'statebox');
+  box.append(el('div', 'big ' + kind, kind === 'ok' ? '✓' : kind === 'no' ? '×' : kind === 'none' ? '–' : ''), el('h3', '', title), el('p', '', text));
+  return box;
+}
+
+function draw(fresh) {
+  const c = COUNTERS[which], item = c.items[focus];
+  mount.textContent = '';
+  const counter = el('div', 'counter');
+  if (!fresh) counter.style.animation = 'none';
+
+  const top = el('div', 'top'), who = el('div', 'who');
+  who.append(el('b', '', c.who[0]), document.createTextNode(c.who[1]));
+  top.append(el('span', 'sun'), el('div', 'place', c.place), who);
+
+  const rail = el('div', 'rail');
+  c.items.forEach((it, i) => {
+    const row = el('div', 'item' + (i === focus ? ' focus' : '') + (it.shut ? ' shut' : ''));
+    row.append(el('span', '', it.label));
+    if (it.state) row.append(el('span', 'state', it.state));
+    row.addEventListener('click', () => { focus = i; phase = 'idle'; draw(false); });
+    rail.append(row);
+  });
+
+  const detail = el('div', 'detail');
+  let canAct = false;
+  if (phase === 'busy') detail.append(stateBox('busy', 'Working on it', 'One moment.'));
+  else if (phase === 'done') detail.append(stateBox(item.result[0], item.result[1], item.result[2]));
+  else if (item.nothing && !item.verb) detail.append(stateBox('none', item.nothing[0], item.nothing[1]));
+  else {
+    detail.append(el('h3', '', item.title), el('p', 'lead', item.lead));
+    if (item.rings) { const r = el('div', 'rings'); item.rings.forEach((x) => r.append(ringDial(x[0], x[1], x[2]))); detail.append(r); }
+    (item.lines || []).forEach((l) => { const line = el('div', 'line'); line.append(el('span', '', l[0]), el('span', '', l[1])); detail.append(line); });
+    canAct = !!item.verb;
+  }
+
+  const mid = el('div', 'mid'); mid.append(rail, detail);
+
+  const foot = el('div', 'foot');
+  const back = el('button', 'back', phase === 'done' ? 'Done' : 'Back'); back.id = 'counter-back';
+  back.addEventListener('click', goBack);
+  foot.append(back);
+  if (canAct) {
+    const cost = el('div', 'cost'); cost.append(el('b', '', item.cost[0]), document.createTextNode(item.cost[1]));
+    const cta = el('button', 'cta', item.verb); cta.id = 'counter-confirm';
+    cta.addEventListener('click', confirm);
+    foot.append(cost, cta);
+  }
+
+  counter.append(top, mid, foot);
+  mount.append(counter);
+}
+
+function confirm() {
+  const item = COUNTERS[which].items[focus];
+  if (phase !== 'idle' || !item.verb) return;
+  phase = 'busy'; draw(false);
+  setTimeout(() => { phase = 'done'; draw(false); }, 900);
+}
+
+function goBack() {
+  if (phase === 'done' || phase === 'busy') { phase = 'idle'; draw(false); return; }
+  const counter = mount.querySelector('.counter');
+  counter.style.animation = ''; counter.classList.add('leaving');
+  setTimeout(() => draw(true), 700);
+}
+
+function open(next) {
+  which = next; focus = 0; phase = 'idle';
+  document.querySelectorAll('.bar button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.c === next)));
+  draw(true);
+}
+
+document.querySelectorAll('.bar button').forEach((b) => b.addEventListener('click', () => open(b.dataset.c)));
+window.addEventListener('keydown', (e) => {
+  const n = COUNTERS[which].items.length;
+  if (e.key === 'ArrowDown') { e.preventDefault(); focus = (focus + 1) % n; phase = 'idle'; draw(false); }
+  else if (e.key === 'ArrowUp') { e.preventDefault(); focus = (focus - 1 + n) % n; phase = 'idle'; draw(false); }
+  else if (e.key === 'Enter') { e.preventDefault(); if (phase === 'done') goBack(); else confirm(); }
+  else if (e.key === 'Escape') { e.preventDefault(); goBack(); }
+});
+
+const stage = document.getElementById('stage');
+function fit() { const box = stage.parentElement.getBoundingClientRect(); const k = Math.min(box.width / 1920, box.height / 1080); stage.style.transform = `translate(-50%, -50%) scale(${k})`; }
+window.addEventListener('resize', fit); fit();
+
+const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+svg.setAttribute('width', '0'); svg.setAttribute('height', '0'); svg.style.position = 'absolute';
+svg.innerHTML = '<defs><linearGradient id="sun" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffc24a"/><stop offset="0.48" stop-color="#ff8a3d"/><stop offset="1" stop-color="#ff5c8a"/></linearGradient></defs>';
+document.body.append(svg);
+
+open(COUNTERS[window.location.hash.slice(1)] ? window.location.hash.slice(1) : 'dmv');
+</script>
+</body>
+</html>

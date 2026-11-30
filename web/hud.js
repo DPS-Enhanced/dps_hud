@@ -1,0 +1,192 @@
+// dps_hud page. It draws what the client tells it to and decides nothing.
+//
+// One message carries the whole of what should be on screen. This file keeps the elements that
+// are still wanted, adds the new ones on the tide and lets the old ones ebb away. Every word
+// from a script is put on the page as plain text, never as markup.
+(() => {
+  // The glyphs a script can name. A name that is not here shows no glyph. It is not an error.
+  const fill = (d) => `<svg viewBox="0 0 24 24" fill="currentColor"><path d="${d}"/></svg>`;
+  const line = (d) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="${d}"/></svg>`;
+  const GLYPH = {
+    health: fill('M12 21s-7.5-4.6-9.6-9.3C.9 8.2 3 4.5 6.6 4.5c2 0 3.7 1.1 5.4 3 1.7-1.9 3.4-3 5.4-3 3.6 0 5.700 3.700 4.200 7.200C19.500 16.400 12 21 12 21z'),
+    armour: fill('M12 2.5l8 3v6.2c0 5-3.4 8.6-8 9.8-4.6-1.2-8-4.8-8-9.800V5.500l8-3z'),
+    thirst: fill('M12 2.5s6.5 7.3 6.5 12a6.5 6.5 0 01-13 0c0-4.700 6.500-12 6.500-12z'),
+    hunger: line('M7 3v8M4.5 3v5a2.5 2.5 0 005 0V3M7 11v10M17 3c-2 1-3 3.5-3 6.5 0 1.7 1 2.5 3 2.500V3zm0 9v9'),
+    stress: line('M3 12h3.5l2-5 3.5 10 2.5-7 1.5 2H21'),
+    air: line('M3 9h10a3 3 0 10-3-3M3 14h14a3 3 0 11-3 3M3 19h6'),
+    stamina: line('M13 3L5 14h6l-1 7 8-11h-6l1-7z'),
+    fuel: line('M5 21V5a2 2 0 012-2h6a2 2 0 012 2v16M4 21h12M15 9h2a2 2 0 012 2v6a1.500 1.500 0 003 0V8l-3-3M8 7h4'),
+    engine: line('M4 10h3l2-3h6v3h3l2 3v5h-4l-2 2H9l-2-3H4z'),
+    belt: line('M6 3l12 18M18 3v6M6 21v-6'),
+    anchor: line('M12 7.2V21M5 13c0 4 3 8 7 8s7-4 7-8M8.500 11h7M12 7.200a2.200 2.200 0 100-4.400 2.200 2.200 0 000 4.400z'),
+    depth: line('M3 8c2-2 4-2 6 0s4 2 6 0 4-2 6 0M6 14h12M9 19h6'),
+    gear: line('M12 3v10M7 8h10M12 20.500a3.500 3.500 0 100-7 3.500 3.500 0 000 7z'),
+    low: line('M12 4v11M7 11l5 5 5-5M4 20h16'),
+    hook: line('M12 3v9a4 4 0 11-4 4'),
+    clock: line('M12 7v5l3 2M12 21a9 9 0 100-18 9 9 0 000 18z'),
+    pin: line('M12 21s7-6.200 7-11a7 7 0 10-14 0c0 4.800 7 11 7 11zM12 12.500a2.500 2.500 0 100-5 2.500 2.500 0 000 5z'),
+  };
+
+  const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text !== undefined) n.textContent = text; return n; };
+  const $ = (id) => document.getElementById(id);
+
+  // Keeps a container in step with a list of items, by key. New ones drift in, gone ones ebb out.
+  function sync(container, items, make, update) {
+    const have = new Map();
+    for (const node of container.children) if (!node.classList.contains('out')) have.set(node.dataset.key, node);
+
+    let before = null;
+    for (const item of items) {
+      let node = have.get(item.key);
+      if (node) have.delete(item.key);
+      else { node = make(item); node.dataset.key = item.key; node.classList.add('in'); }
+      update(node, item);
+      if (node.previousElementSibling !== before || node.parentNode !== container) container.insertBefore(node, before ? before.nextSibling : container.firstChild);
+      before = node;
+    }
+
+    for (const node of have.values()) {
+      node.classList.remove('in');
+      node.classList.add('out');
+      setTimeout(() => node.remove(), 320);
+    }
+  }
+
+  const RING_R = 17, RING_C = 2 * Math.PI * RING_R;
+  const SMALL = new Set(['health', 'armour', 'hunger', 'thirst', 'stress', 'air', 'stamina', 'depth']);
+
+  function makeRing() {
+    const node = el('div', 'ring');
+    node.innerHTML = `<svg class="r" viewBox="0 0 40 40"><circle class="track" cx="20" cy="20" r="${RING_R}"/><circle class="fill" cx="20" cy="20" r="${RING_R}" stroke-dasharray="${RING_C}" stroke-dashoffset="${RING_C}"/></svg><div class="g"></div>`;
+    return node;
+  }
+
+  function updateRing(node, d) {
+    const max = d.max && d.max > 0 ? d.max : 100;
+    const part = Math.max(0, Math.min(1, d.value / max));
+    node.querySelector('.fill').setAttribute('stroke-dashoffset', String(RING_C * (1 - part)));
+    node.classList.toggle('look', d.level === 'look');
+    node.classList.toggle('now', d.level === 'now');
+
+    const g = node.querySelector('.g'), name = d.glyph || d.kind;
+    if (g.dataset.g !== (name || '#')) {
+      g.dataset.g = name || '#';
+      if (GLYPH[name]) g.innerHTML = GLYPH[name]; else g.textContent = '';
+    }
+    if (!GLYPH[name]) g.textContent = String(Math.round(d.value));
+  }
+
+  // A number that glides to its new value, so a few updates a second look smooth.
+  function glide(node, to) {
+    const from = Number(node.dataset.n || to);
+    node.dataset.n = String(to);
+    if (from === to || node.dataset.busy) { if (!node.dataset.busy) node.textContent = String(to); return; }
+
+    node.dataset.busy = '1';
+    const started = performance.now();
+    const step = (now) => {
+      const target = Number(node.dataset.n);
+      const t = Math.min(1, (now - started) / 160);
+      node.textContent = String(Math.round(from + (target - from) * t));
+      if (t < 1) requestAnimationFrame(step); else delete node.dataset.busy;
+    };
+    requestAnimationFrame(step);
+  }
+
+  function makeBig(d) {
+    const node = el('div', 'big ' + (d.kind === 'speed' ? 'speed' : 'other'));
+    node.append(el('div', 'n'), el('div', 'u'));
+    return node;
+  }
+
+  function updateBig(node, d) {
+    glide(node.querySelector('.n'), Math.round(d.value));
+    node.querySelector('.u').textContent = (d.kind === 'speed' ? d.label : d.unit) || '';
+  }
+
+  function makeFuel() {
+    const node = el('div', 'fuel'), label = el('div', 'label'), bar = el('div', 'line');
+    label.append(el('span', '', 'Fuel'), el('span'));
+    bar.append(el('div', 'have'));
+    node.append(label, bar);
+    return node;
+  }
+
+  function updateFuel(node, d) {
+    const max = d.max && d.max > 0 ? d.max : 100, pct = Math.max(0, Math.min(100, (d.value / max) * 100));
+    node.querySelector('.have').style.width = pct + '%';
+    node.querySelector('.label span:last-child').textContent = Math.round(pct) + '%';
+    node.classList.toggle('look', d.level === 'look');
+    node.classList.toggle('now', d.level === 'now');
+  }
+
+  const clocks = new Map();
+  const two = (n) => String(n).padStart(2, '0');
+  const asClock = (s) => { s = Math.max(0, Math.floor(s)); const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60); return h ? `${h}:${two(m)}:${two(s % 60)}` : `${m}:${two(s % 60)}`; };
+
+  function makeReadout() {
+    const node = el('div', 'readout');
+    node.append(el('div', 'l'), el('div', 'v'));
+    return node;
+  }
+
+  function updateReadout(node, r) {
+    node.querySelector('.l').textContent = r.label || '';
+    if (r.clock) clocks.set(r.key, { node, mode: r.clock.mode, seconds: r.clock.seconds, running: r.clock.running, at: performance.now() });
+    else { clocks.delete(r.key); node.querySelector('.v').textContent = r.value || ''; node.classList.remove('urgent'); }
+  }
+
+  // The clocks tick here, between messages. They only show the time. The script that owns one,
+  // on the server, decides what the time means.
+  function tick() {
+    const now = performance.now();
+    for (const [key, c] of clocks) {
+      if (!c.node.isConnected) { clocks.delete(key); continue; }
+      const ran = c.running ? (now - c.at) / 1000 : 0;
+      const seconds = c.mode === 'down' ? Math.max(0, c.seconds - ran) : c.seconds + ran;
+      c.node.querySelector('.v').textContent = asClock(seconds);
+      c.node.classList.toggle('urgent', c.mode === 'down' && c.running && seconds <= 30);
+    }
+  }
+  setInterval(tick, 250);
+
+  function makeWarn() {
+    const node = el('div', 'warn');
+    node.append(el('span', 'c'), el('span', 't'));
+    return node;
+  }
+
+  function updateWarn(node, w) {
+    node.className = 'warn ' + (w.level || 'look') + (node.classList.contains('in') ? ' in' : '') + (GLYPH[w.glyph] ? '' : ' noglyph');
+    const c = node.querySelector('.c');
+    c.hidden = !GLYPH[w.glyph];
+    if (GLYPH[w.glyph] && c.dataset.g !== w.glyph) { c.dataset.g = w.glyph; c.innerHTML = GLYPH[w.glyph]; }
+    node.querySelector('.t').textContent = w.text;
+  }
+
+  const driveNums = el('div', 'nums'), driveFuel = el('div');
+  $('drive').append(driveNums, driveFuel);
+
+  function render(state) {
+    document.body.classList.toggle('down', !!state.down);
+
+    const dials = state.dials || [];
+    sync($('rings'), dials.filter((d) => SMALL.has(d.kind) || !d.kind), makeRing, updateRing);
+    // Height first, then speed, so speed always sits in the same corner.
+    sync(driveNums, dials.filter((d) => d.kind === 'altitude' || d.kind === 'heading').concat(dials.filter((d) => d.kind === 'speed')), makeBig, updateBig);
+    sync(driveFuel, dials.filter((d) => d.kind === 'fuel'), makeFuel, updateFuel);
+
+    sync($('tracker'), state.tracker ? [state.tracker] : [], () => el('div', 'tracker'), (node, t) => { node.textContent = t.text; });
+    sync($('readouts'), state.readouts || [], makeReadout, updateReadout);
+    sync($('warnings'), state.warnings || [], makeWarn, updateWarn);
+    tick();
+  }
+
+  window.addEventListener('message', (e) => {
+    const d = e.data || {};
+    if (d.action === 'state' && d.state) render(d.state);
+  });
+
+  // For looking at the page in a browser. It does nothing in game.
+  window.dpsHudPreview = render;
+})();

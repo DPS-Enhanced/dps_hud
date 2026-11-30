@@ -1,0 +1,507 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DPS HUD preview</title>
+<style>
+/*
+  DPS HUD. A first draw, PREVIEW ONLY. Not locked. Nothing here runs in game.
+
+  The rule: the HUD is empty when the player is fine. Each thing appears when it matters and
+  drifts away when it does not.
+
+  It wears the seven family traits of the look: round, warm light, the sun, one voice, haze,
+  lit not tinted, tide. Sizes are for a screen 1080 high. The stage scales to fit the window.
+*/
+@font-face { font-family: 'Unbounded'; src: url('fonts/Unbounded-Variable.woff2') format('woff2'); font-weight: 200 900; }
+@font-face { font-family: 'Roboto'; src: url('fonts/Roboto-Regular.ttf') format('truetype'); font-weight: 400; }
+@font-face { font-family: 'Roboto'; src: url('fonts/Roboto-Medium.ttf') format('truetype'); font-weight: 500; }
+@font-face { font-family: 'Roboto'; src: url('fonts/Roboto-Bold.ttf') format('truetype'); font-weight: 700; }
+
+:root {
+  --cream: #f2ead9;
+  --cream-quiet: rgba(242, 234, 217, 0.8);
+  --cream-faint: rgba(242, 234, 217, 0.28);
+  --navy: #0e1a2b;
+  --haze: rgba(8, 16, 28, 0.6);
+  --haze-edge: 0 0 30px 12px rgba(8, 16, 28, 0.28);
+  --sun: linear-gradient(135deg, #ffc24a 0%, #ff8a3d 48%, #ff5c8a 100%);
+  --sun-glow: 0 0 12px 2px rgba(255, 170, 80, 0.45);
+  --bad: #e5383b;
+  --on-world: 0 2px 8px rgba(0, 0, 0, 0.65), 0 0 2px rgba(0, 0, 0, 0.5);
+  --voice: 'Unbounded', 'Roboto', sans-serif;
+  --tide: cubic-bezier(0.16, 0.8, 0.3, 1);
+}
+
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body { background: #060b13; color: var(--cream); font-family: 'Roboto', Arial, sans-serif; display: flex; flex-direction: column; overflow: hidden; }
+
+/* The switch above the scene. Not part of the HUD. */
+.bar { flex: 0 0 auto; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 10px 16px; background: #0a1422; font-size: 15px; }
+.bar b { font-family: var(--voice); font-weight: 600; margin-right: 8px; }
+.bar button { font: 500 15px 'Roboto', Arial, sans-serif; color: var(--cream); background: #1b2e45; border: 0; border-radius: 99px; padding: 8px 18px; cursor: pointer; }
+.bar button[aria-pressed='true'] { background: var(--cream); color: var(--navy); font-weight: 700; }
+.bar button:focus-visible { outline: 2px solid #ffb088; outline-offset: 2px; }
+.bar .note { color: #a8b8c9; margin-left: auto; }
+
+.fit { flex: 1 1 auto; position: relative; overflow: hidden; }
+
+/* The scene: Del Perro at dusk. A stand-in for the game. */
+.stage { position: absolute; left: 50%; top: 50%; width: 1920px; height: 1080px; transform-origin: center; overflow: hidden;
+  background: linear-gradient(180deg, #2c2f6b 0%, #7a4f93 26%, #e9836a 46%, #ffc58a 55%, #27506f 56%, #10283f 100%); }
+.stage::before { content: ''; position: absolute; left: 61%; top: 37%; width: 170px; height: 170px; border-radius: 50%; background: #ffe9c4; box-shadow: 0 0 120px 60px rgba(255, 214, 160, 0.5); }
+.stage::after { content: ''; position: absolute; left: 0; right: 0; top: 51.5%; height: 5%; background:
+  linear-gradient(90deg, #17202e 0 6%, transparent 6% 8%, #1c2636 8% 19%, transparent 19% 21%, #151d2a 21% 30%, transparent 30% 78%, #1a2433 78% 90%, transparent 90% 92%, #141c28 92% 100%);
+  clip-path: polygon(0 45%, 6% 45%, 6% 100%, 8% 100%, 8% 10%, 19% 10%, 19% 100%, 21% 100%, 21% 60%, 30% 60%, 30% 100%, 78% 100%, 78% 20%, 90% 20%, 90% 100%, 92% 100%, 92% 55%, 100% 55%, 100% 100%, 0 100%); }
+.road { position: absolute; left: 0; right: 0; bottom: 0; height: 30%; background: linear-gradient(180deg, rgba(20, 24, 30, 0) 0%, #1a1e25 22%, #14171c 100%); }
+.dash { position: absolute; left: 0; right: 0; bottom: 0; top: 0; pointer-events: none; display: none; }
+.stage[data-state='drive'] .dash { display: block; background: radial-gradient(ellipse 70% 34% at 50% 108%, #05080d 0 62%, transparent 63%); }
+
+.hud > * { position: absolute; }
+
+/* Everything arrives and leaves on the tide. */
+.in { animation: drift-up 600ms var(--tide) both; animation-delay: var(--d, 0ms); }
+.in-right { animation: drift-left 600ms var(--tide) both; animation-delay: var(--d, 0ms); }
+.fades { animation: drift-up 600ms var(--tide) both, fade-out 900ms ease-in 4200ms forwards; }
+.fades-right { animation: drift-left 600ms var(--tide) both, fade-out 900ms ease-in 4200ms forwards; }
+@keyframes drift-up { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: none; } }
+@keyframes drift-left { from { opacity: 0; transform: translateX(40px); } to { opacity: 1; transform: none; } }
+@keyframes fade-out { to { opacity: 0; } }
+
+/* Place and street. Words on the world. Arrive on entering a new area, then fade. */
+.place { left: 44px; top: 40px; text-shadow: var(--on-world); }
+.place .name { font-family: var(--voice); font-weight: 800; font-size: 40px; line-height: 1.1; letter-spacing: -0.02em; }
+.place .street { font-size: 20px; color: var(--cream-quiet); margin-top: 4px; }
+
+/* Cash. Only when it changes. A strip of haze from the right edge, like a notification. */
+.cash { right: 0; top: 44px; display: flex; align-items: center; gap: 16px; padding: 10px 28px 10px 130px;
+  background: linear-gradient(90deg, rgba(8, 16, 28, 0), var(--haze) 58%); }
+.cash .amount { font-family: var(--voice); font-weight: 600; font-size: 26px; font-variant-numeric: tabular-nums; }
+.cash .why { font-size: 16px; color: var(--cream-quiet); text-align: right; }
+.cash .sun { width: 40px; height: 40px; border-radius: 50%; background: var(--sun); color: var(--navy); display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 20px; }
+
+/* The stats. Each is the sun ring from the progress circle, on a disc of haze. */
+/* Small on purpose. They whisper. */
+.stats { left: 46px; bottom: 84px; display: flex; gap: 9px; align-items: flex-end; }
+.stat { position: relative; width: 40px; height: 40px; border-radius: 50%; background: var(--haze); box-shadow: 0 0 12px 4px rgba(8, 16, 28, 0.22); }
+.stat svg.ring { position: absolute; inset: 0; transform: rotate(-90deg); }
+.stat .track { fill: none; stroke: var(--cream-faint); stroke-width: 3; }
+.stat .fill { fill: none; stroke: url(#sun); stroke-width: 3; stroke-linecap: round; transition: stroke-dashoffset 900ms var(--tide); }
+.stat .glyph { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: var(--cream); }
+.stat .glyph svg { width: 15px; height: 15px; }
+/* Lit, not tinted: the stat that needs attention lights up like a window at dusk. */
+.stat.low { background: var(--cream); box-shadow: 0 0 12px 3px rgba(242, 234, 217, 0.16); }
+.stat.low .glyph { color: var(--navy); }
+.stat.low .track { stroke: rgba(14, 26, 43, 0.18); }
+.stat.low .fill { stroke: var(--navy); }
+/* Critical goes red. */
+.stat.critical { background: var(--bad); box-shadow: 0 0 12px 3px rgba(229, 56, 59, 0.3); animation: breathe 1800ms ease-in-out infinite; }
+.stat.critical .glyph { color: var(--cream); }
+.stat.critical .track { stroke: rgba(242, 234, 217, 0.3); }
+.stat.critical .fill { stroke: var(--cream); }
+@keyframes breathe { 50% { box-shadow: 0 0 18px 7px rgba(229, 56, 59, 0.45); } }
+/* Bleeding: a small mark. The detail lives in the inventory. */
+.stat.mark { width: 22px; height: 22px; background: var(--bad); box-shadow: none; align-self: center; }
+.stat.mark .glyph svg { width: 11px; height: 11px; }
+
+/* ---------------------------------------------------------------------------------------------
+   The command bar. Same family. Nothing stays on screen: no feed, no log.
+   --------------------------------------------------------------------------------------------- */
+.cmd { left: 50%; bottom: 56px; width: 720px; margin-left: -360px; display: flex; flex-direction: column; gap: 10px; }
+/* Suggestions grow upward from the bar. Rows have no background. The one in focus lights up. */
+.cmd .list { display: flex; flex-direction: column; gap: 2px; padding: 10px; border-radius: 28px; background: rgba(8, 16, 28, 0.68); box-shadow: var(--haze-edge); }
+.cmd .row { display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 0 18px; border-radius: 99px; color: var(--cream); font-size: 16px; transition: background-color 250ms var(--tide), color 250ms var(--tide); }
+.cmd .row .name { font-weight: 700; }
+.cmd .row .args { color: var(--cream-quiet); }
+.cmd .row .help { margin-left: auto; color: var(--cream-quiet); font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cmd .row.focus { background: var(--cream); color: var(--navy); }
+.cmd .row.focus .args, .cmd .row.focus .help { color: rgba(14, 26, 43, 0.7); }
+/* The small mark beside a staff command: a ring in the sun's colours. */
+.cmd .staff { flex: 0 0 auto; width: 12px; height: 12px; border-radius: 50%; border: 3px solid #ff8a3d; }
+.cmd .row.focus .staff { border-color: #e5683a; }
+/* The bar itself: one pill of haze. */
+.cmd .field { display: flex; align-items: center; gap: 14px; height: 58px; padding: 0 12px 0 20px; border-radius: 99px; background: rgba(8, 16, 28, 0.68); box-shadow: var(--haze-edge); }
+.cmd .field .sun { flex: 0 0 auto; width: 18px; height: 18px; border-radius: 50%; background: var(--sun); box-shadow: var(--sun-glow); }
+.cmd .field input { flex: 1 1 auto; min-width: 0; background: none; border: 0; outline: 0; color: var(--cream); caret-color: #ffc24a; font: 500 19px 'Roboto', Arial, sans-serif; }
+.cmd .field .needs { color: var(--cream-quiet); font-size: 17px; white-space: nowrap; }
+.cmd .pin { flex: 0 0 auto; display: flex; align-items: center; gap: 8px; height: 34px; padding: 0 14px; border-radius: 99px; background: rgba(242, 234, 217, 0.12); color: var(--cream); font-size: 14px; font-weight: 700; }
+.cmd .pin.on { background: var(--cream); color: var(--navy); }
+.cmd .keys { display: flex; gap: 22px; justify-content: center; font-size: 15px; font-weight: 700; text-shadow: var(--on-world); }
+.cmd .keys span { display: inline-flex; align-items: center; gap: 8px; }
+.cmd .keys kbd { display: inline-flex; align-items: center; justify-content: center; min-width: 28px; height: 28px; padding: 0 8px; border-radius: 99px; background: var(--cream); color: var(--navy); font: 800 13px 'Roboto', Arial, sans-serif; text-shadow: none; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45); }
+.cmd.leaving { animation: drop 300ms ease-in forwards; }
+@keyframes drop { to { opacity: 0; transform: translateY(18px); } }
+
+/* A long answer, like a player list, opens in a pane, not a notification. Staff only. */
+.pane { right: 44px; top: 120px; width: 420px; padding: 20px 14px 14px; border-radius: 28px; background: rgba(8, 16, 28, 0.68); box-shadow: var(--haze-edge); }
+.pane h3 { display: flex; align-items: center; margin: 0 8px 10px; font-family: var(--voice); font-weight: 800; font-size: 24px; letter-spacing: -0.02em; }
+.pane h3::before { content: ''; width: 16px; height: 16px; margin-right: 12px; border-radius: 50%; background: var(--sun); box-shadow: var(--sun-glow); }
+.pane .prow { display: flex; justify-content: space-between; gap: 12px; padding: 9px 12px; font-size: 16px; }
+.pane .prow span:last-child { color: var(--cream-quiet); }
+
+/* An answer comes back as a normal notification. */
+.answer { right: 0; top: 44px; display: flex; align-items: center; gap: 16px; padding: 8px 26px 8px 130px; background: linear-gradient(90deg, rgba(8, 16, 28, 0), var(--haze) 58%); text-align: right; }
+.answer .t { font-family: var(--voice); font-weight: 600; font-size: 20px; }
+.answer .d { font-size: 16px; color: var(--cream-quiet); }
+.answer .sun { width: 48px; height: 48px; border-radius: 50%; background: var(--sun); color: var(--navy); display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 20px; }
+.answer.bad .sun { background: var(--bad); color: var(--cream); }
+
+/* Voice. Always there, very small. */
+.voice { left: 48px; bottom: 44px; display: flex; align-items: center; gap: 12px; }
+.voice .range { display: flex; align-items: flex-end; gap: 4px; height: 20px; }
+.voice .range i { width: 6px; border-radius: 99px; background: var(--cream-faint); box-shadow: 0 1px 4px rgba(0, 0, 0, 0.5); }
+.voice .range i:nth-child(1) { height: 8px; } .voice .range i:nth-child(2) { height: 14px; } .voice .range i:nth-child(3) { height: 20px; }
+.voice .range i.on { background: var(--cream); }
+.voice.talking .range i.on { background: #ffc24a; box-shadow: 0 0 10px 2px rgba(255, 170, 80, 0.7); }
+.voice .radio { font-size: 14px; font-weight: 700; color: var(--navy); background: var(--cream); border-radius: 99px; padding: 2px 12px; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.4); }
+
+/* Ammo. Only with a weapon out. */
+.ammo { right: 48px; bottom: 44px; text-align: right; text-shadow: var(--on-world); }
+.ammo .clip { font-family: var(--voice); font-weight: 800; font-size: 40px; line-height: 1; font-variant-numeric: tabular-nums; }
+.ammo .spare { font-size: 20px; color: var(--cream-quiet); font-weight: 500; }
+
+/* In a car. */
+.speed { right: 56px; bottom: 96px; text-align: right; text-shadow: var(--on-world); }
+.speed .num { font-family: var(--voice); font-weight: 800; font-size: 76px; line-height: 0.95; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
+.speed .unit { font-size: 18px; color: var(--cream-quiet); font-weight: 500; }
+/* Fuel: a horizon, with a small sun riding the front of it. */
+.fuel { right: 56px; bottom: 56px; width: 260px; }
+.fuel .line { height: 3px; border-radius: 99px; background: var(--cream-faint); box-shadow: 0 1px 5px rgba(0, 0, 0, 0.5); }
+.fuel .have { position: relative; height: 100%; border-radius: 99px; background: var(--cream); }
+.fuel .have::after { content: ''; position: absolute; right: -8px; top: 50%; width: 16px; height: 16px; margin-top: -8px; border-radius: 50%; background: var(--sun); box-shadow: var(--sun-glow); }
+.fuel .label { display: flex; justify-content: space-between; margin-bottom: 9px; font-size: 15px; font-weight: 700; color: var(--cream-quiet); text-shadow: var(--on-world); }
+/* Seatbelt and engine: lit when they need you. */
+.car-marks { right: 340px; bottom: 44px; display: flex; flex-wrap: wrap-reverse; justify-content: flex-end; gap: 10px; max-width: 620px; }
+.cmark { display: flex; align-items: center; gap: 8px; height: 34px; padding: 0 14px 0 6px; border-radius: 99px; background: var(--cream); color: var(--navy); font-size: 15px; font-weight: 700; box-shadow: 0 2px 10px rgba(0, 0, 0, 0.4); }
+.cmark span.c { width: 24px; height: 24px; border-radius: 50%; background: var(--navy); color: var(--cream); display: flex; align-items: center; justify-content: center; }
+.cmark svg { width: 14px; height: 14px; }
+.cmark.bad { background: var(--bad); color: var(--cream); }
+.cmark.bad span.c { background: var(--cream); color: var(--bad); }
+
+/* Minimap. In a car, always. On foot it is off, with a setting. Round, on haze, ringed by the sun. */
+.map { left: 44px; bottom: 96px; width: 220px; height: 220px; border-radius: 50%; background: radial-gradient(circle at 50% 50%, #1d3147 0 30%, #162636 60%, #101c2a 100%); box-shadow: 0 0 0 3px rgba(8, 16, 28, 0.55), var(--haze-edge); overflow: hidden; }
+.map::before { content: ''; position: absolute; inset: 0; background:
+  linear-gradient(28deg, transparent 47%, rgba(242, 234, 217, 0.5) 47% 51%, transparent 51%),
+  linear-gradient(118deg, transparent 58%, rgba(242, 234, 217, 0.28) 58% 60.5%, transparent 60.5%),
+  linear-gradient(96deg, transparent 22%, rgba(242, 234, 217, 0.2) 22% 24%, transparent 24%); }
+.map .me { position: absolute; left: 50%; top: 50%; width: 18px; height: 18px; margin: -9px; border-radius: 50%; background: var(--sun); box-shadow: var(--sun-glow); }
+.map-north { left: 142px; bottom: 300px; width: 26px; height: 26px; border-radius: 50%; background: var(--cream); color: var(--navy); font-weight: 800; font-size: 13px; display: flex; align-items: center; justify-content: center; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45); }
+.stage[data-state='drive'] .stats, .stage[data-state='drive'] .voice { left: 290px; }
+/* On water and in the air the map is wider, because there is further to look. */
+.stage[data-state='boat'] .map { width: 260px; height: 260px; }
+.stage[data-state='boat'] .map-north { left: 162px; bottom: 340px; }
+.stage[data-state='boat'] .stats, .stage[data-state='boat'] .voice { left: 330px; }
+.stage[data-state='air'] .map { width: 300px; height: 300px; }
+.stage[data-state='air'] .map-north { left: 182px; bottom: 380px; }
+.stage[data-state='air'] .stats, .stage[data-state='air'] .voice { left: 370px; }
+.stage[data-state='boat'] .dash, .stage[data-state='air'] .dash { display: block; background: radial-gradient(ellipse 70% 30% at 50% 108%, #05080d 0 62%, transparent 63%); }
+.stage[data-state='air'] .road { display: none; }
+.stage[data-state='air'] { background: linear-gradient(180deg, #23265c 0%, #6f4a8c 30%, #e9836a 58%, #ffc58a 72%, #c98a7a 73%, #5a4a66 100%); }
+.stage[data-state='air']::after { display: none; }
+
+/* Heading: a strip of the compass along the top, for a boat or an aircraft. Words on the world. */
+.heading { left: 50%; top: 38px; width: 520px; margin-left: -260px; text-shadow: var(--on-world); }
+.heading .now { text-align: center; font-family: var(--voice); font-weight: 800; font-size: 26px; letter-spacing: -0.01em; }
+.heading .now small { font-family: 'Roboto', Arial, sans-serif; font-weight: 500; font-size: 16px; color: var(--cream-quiet); margin-left: 8px; }
+.heading .tape { position: relative; height: 26px; margin-top: 8px; -webkit-mask-image: linear-gradient(90deg, transparent, #000 22%, #000 78%, transparent); mask-image: linear-gradient(90deg, transparent, #000 22%, #000 78%, transparent); }
+.heading .tape::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 3px; border-radius: 99px; background: var(--cream-faint); }
+.heading .tape i { position: absolute; top: 0; width: 2px; height: 9px; margin-left: -1px; border-radius: 99px; background: var(--cream-quiet); }
+.heading .tape b { position: absolute; top: 9px; width: 30px; margin-left: -15px; text-align: center; font-size: 13px; font-weight: 700; color: var(--cream-quiet); }
+.heading .tape b.card { color: var(--cream); font-size: 15px; }
+.heading .mark { position: absolute; left: 50%; top: 67px; width: 14px; height: 14px; margin: -7px 0 0 -7px; border-radius: 50%; background: var(--sun); box-shadow: var(--sun-glow); }
+/* A passenger gets the heading at most. */
+.heading.alone .tape, .heading.alone .mark { display: none; }
+
+/* Altitude: beside the speed, in an aircraft only. */
+.alt { right: 300px; bottom: 96px; text-align: right; text-shadow: var(--on-world); }
+.alt .num { font-family: var(--voice); font-weight: 800; font-size: 46px; line-height: 1.55; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+.alt .unit { font-size: 18px; color: var(--cream-quiet); font-weight: 500; }
+
+/* A state that is simply true, like gear up or anchor down: a quiet pill in the haze. */
+.cmark.quiet { background: var(--haze); color: var(--cream); box-shadow: 0 0 14px 4px rgba(8, 16, 28, 0.22); }
+.cmark.quiet span.c { background: rgba(242, 234, 217, 0.16); color: var(--cream); }
+/* Low fuel lights cream, then red. */
+.fuel.low .label span:last-child, .fuel.empty .label span:last-child { border-radius: 99px; padding: 1px 10px; text-shadow: none; }
+.fuel.low .label span:last-child { background: var(--cream); color: var(--navy); }
+.fuel.empty .label span:last-child { background: var(--bad); color: var(--cream); }
+/* A job running. The tracker is one line for what you are doing now. Readouts are a label and
+   a value. Both are words on the world, top left, where the place name shows at other times. */
+.tracker { left: 44px; top: 40px; max-width: 900px; text-shadow: var(--on-world); }
+.tracker .line { display: flex; align-items: center; gap: 14px; font-family: var(--voice); font-weight: 600; font-size: 26px; line-height: 1.2; letter-spacing: -0.01em; }
+.tracker .line::before { content: ''; flex: 0 0 auto; width: 16px; height: 16px; border-radius: 50%; background: var(--sun); box-shadow: var(--sun-glow); }
+.readouts { display: flex; gap: 34px; margin: 14px 0 0 30px; }
+.readouts .l { font-size: 15px; font-weight: 500; color: var(--cream-quiet); }
+.readouts .v { font-family: var(--voice); font-weight: 600; font-size: 21px; font-variant-numeric: tabular-nums; }
+.stage[data-state='job'] .stats, .stage[data-state='job'] .voice { left: 290px; }
+.stage[data-state='job'] .dash { display: block; background: radial-gradient(ellipse 70% 34% at 50% 108%, #05080d 0 62%, transparent 63%); }
+.who { right: 56px; top: 44px; font-size: 15px; font-weight: 700; color: var(--cream-quiet); text-shadow: var(--on-world); }
+
+.empty-note { left: 50%; top: 50%; transform: translate(-50%, -50%); font-size: 18px; color: rgba(242, 234, 217, 0.55); text-align: center; text-shadow: var(--on-world); }
+</style>
+</head>
+<body>
+<div class="bar" role="group" aria-label="State">
+  <b>DPS HUD</b>
+  <button id="s-fine" data-s="fine" aria-pressed="true">Fine</button>
+  <button id="s-hurt" data-s="hurt" aria-pressed="false">Hurt and hungry</button>
+  <button id="s-drive" data-s="drive" aria-pressed="false">Driving</button>
+  <button id="s-boat" data-s="boat" aria-pressed="false">Boat</button>
+  <button id="s-air" data-s="air" aria-pressed="false">Aircraft</button>
+  <button id="s-rider" data-s="rider" aria-pressed="false">Passenger</button>
+  <button id="s-job" data-s="job" aria-pressed="false">Job running</button>
+  <button id="s-closed" data-s="closed" aria-pressed="false">Command bar: closed</button>
+  <button id="s-open" data-s="open" aria-pressed="false">Command bar: open</button>
+  <button id="s-staff" data-s="staff" aria-pressed="false">Command bar: staff</button>
+  <button id="s-replay" data-replay="1" aria-pressed="false">Play again</button>
+  <span class="note">A first draw. Preview only.</span>
+</div>
+<div class="fit">
+  <div class="stage" id="stage" data-state="fine">
+    <div class="road"></div>
+    <div class="dash"></div>
+    <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+      <linearGradient id="sun" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffc24a"/><stop offset="0.48" stop-color="#ff8a3d"/><stop offset="1" stop-color="#ff5c8a"/></linearGradient>
+    </defs></svg>
+    <div class="hud" id="hud"></div>
+  </div>
+</div>
+<script>
+// Glyphs. Plain shapes, one colour, drawn here so nothing is fetched.
+const G = {
+  health: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 21s-7.5-4.6-9.6-9.3C.9 8.200 3 4.500 6.600 4.500c2 0 3.700 1.100 5.400 3 1.700-1.900 3.400-3 5.400-3 3.600 0 5.700 3.700 4.200 7.200C19.500 16.400 12 21 12 21z"/></svg>',
+  armour: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.500l8 3v6.200c0 5-3.400 8.600-8 9.800-4.600-1.200-8-4.800-8-9.800V5.500l8-3z"/></svg>',
+  hunger: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.400" stroke-linecap="round"><path d="M7 3v8M4.500 3v5a2.500 2.500 0 005 0V3M7 11v10M17 3c-2 1-3 3.500-3 6.500 0 1.700 1 2.500 3 2.500V3zm0 9v9"/></svg>',
+  thirst: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.500s6.500 7.300 6.500 12a6.500 6.500 0 01-13 0c0-4.700 6.500-12 6.500-12z"/></svg>',
+  stress: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.400" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h3.500l2-5 3.500 10 2.500-7 1.500 2H21"/></svg>',
+  air: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.400" stroke-linecap="round"><path d="M3 9h10a3 3 0 10-3-3M3 14h14a3 3 0 11-3 3M3 19h6"/></svg>',
+  belt: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.600" stroke-linecap="round"><path d="M6 3l12 18M18 3v6M6 21v-6"/></svg>',
+  engine: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.400" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10h3l2-3h6v3h3l2 3v5h-4l-2 2H9l-2-3H4z"/></svg>',
+};
+
+const R = 17, C = 2 * Math.PI * R;
+const stat = (kind, pct, level, i) => `<div class="stat ${level || ''} in" style="--d:${i * 90}ms" title="${kind} ${pct}%">
+  <svg class="ring" viewBox="0 0 40 40"><circle class="track" cx="20" cy="20" r="${R}"/><circle class="fill" cx="20" cy="20" r="${R}" stroke-dasharray="${C}" stroke-dashoffset="${C * (1 - pct / 100)}"/></svg>
+  <div class="glyph">${G[kind]}</div></div>`;
+const bleed = (i) => `<div class="stat mark in" style="--d:${i * 90}ms" title="Bleeding"><div class="glyph" style="color:#f2ead9">${G.thirst}</div></div>`;
+const voice = (range, talking, radio) => `<div class="voice ${talking ? 'talking' : ''} in">
+  <div class="range" title="Voice range">${[1, 2, 3].map((n) => `<i class="${n <= range ? 'on' : ''}"></i>`).join('')}</div>
+  ${radio ? `<span class="radio">${radio}</span>` : ''}</div>`;
+
+G.anchor = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.400" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="5" r="2.200"/><path d="M12 7.200V21M5 13c0 4 3 8 7 8s7-4 7-8M8.500 11h7"/></svg>';
+G.depth = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.400" stroke-linecap="round"><path d="M3 8c2-2 4-2 6 0s4 2 6 0 4-2 6 0M6 14h12M9 19h6"/></svg>';
+G.gear = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.400" stroke-linecap="round"><path d="M12 3v10M7 8h10"/><circle cx="12" cy="17" r="3.500"/></svg>';
+G.low = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.600" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7 11l5 5 5-5M4 20h16"/></svg>';
+G.sink = G.low;
+
+// A warning or a state, as a pill. 'lit' needs you, 'bad' is urgent, 'quiet' is simply true.
+const mark = (glyph, label, level) => ({ glyph, label, level });
+
+// The dials of whatever you are driving. A car, a boat and an aircraft share this one layout.
+const dials = (d) => `
+  <div class="map in"><div class="me"></div></div>
+  <div class="map-north in" style="--d:120ms">N</div>
+  <div class="car-marks">${d.marks.map((m, i) => `<div class="cmark ${m.level === 'bad' ? 'bad' : m.level === 'quiet' ? 'quiet' : ''} in" style="--d:${160 + i * 90}ms"><span class="c">${G[m.glyph]}</span>${m.label}</div>`).join('')}</div>
+  ${d.alt ? `<div class="alt in" style="--d:120ms"><div class="num">${d.alt}</div><div class="unit">feet</div></div>` : ''}
+  <div class="speed in" style="--d:80ms"><div class="num">${d.speed}</div><div class="unit">${d.unit}</div></div>
+  <div class="fuel ${d.fuelLevel || ''} in" style="--d:160ms"><div class="label"><span>Fuel</span><span>${d.fuel}%</span></div><div class="line"><div class="have" style="width:${d.fuel}%"></div></div></div>`;
+
+// Heading, as a strip of the compass. alone = a passenger, who gets the number and nothing more.
+const CARD = { 0: 'N', 45: 'NE', 90: 'E', 135: 'SE', 180: 'S', 225: 'SW', 270: 'W', 315: 'NW' };
+const heading = (deg, alone) => {
+  let ticks = '';
+  for (let off = -60; off <= 60; off += 5) {
+    const at = ((Math.round(deg / 5) * 5 + off) % 360 + 360) % 360;
+    const x = 50 + ((Math.round(deg / 5) * 5 + off - deg) / 120) * 100;
+    if (at % 15 === 0) ticks += `<i style="left:${x}%"></i>`;
+    if (at % 45 === 0) ticks += `<b class="card" style="left:${x}%">${CARD[at]}</b>`;
+    else if (at % 30 === 0) ticks += `<b style="left:${x}%">${at}</b>`;
+  }
+  const near = CARD[(Math.round(deg / 45) * 45) % 360];
+  return `<div class="heading ${alone ? 'alone' : ''} in"><div class="now">${String(deg).padStart(3, '0')}°<small>${near}</small></div><div class="tape">${ticks}</div><div class="mark"></div></div>`;
+};
+
+// What shows in each state. The rule: empty when fine.
+const STATES = {
+  fine: () => `
+    <div class="place fades"><div class="name">Del Perro Pier</div><div class="street">Sandcastle Way</div></div>
+    ${voice(2, false)}
+    <div class="empty-note fades">Nothing is wrong, so nothing is drawn.<br>Only your voice range stays, bottom left.</div>`,
+  hurt: () => `
+    <div class="cash fades-right"><div><div class="amount">- $250</div><div class="why">Fine paid</div></div><span class="sun">$</span></div>
+    <div class="stats">${stat('health', 34, 'low', 0)}${stat('armour', 60, '', 1)}${stat('hunger', 22, 'low', 2)}${stat('thirst', 8, 'critical', 3)}${stat('stress', 82, 'low', 4)}${bleed(5)}</div>
+    ${voice(3, true)}
+    <div class="ammo in" style="--d:200ms"><span class="clip">12</span> <span class="spare">/ 60</span></div>`,
+  // One driving layout. It swaps its dials for a car, a boat or an aircraft.
+  drive: () => `
+    <div class="place fades"><div class="name">Great Ocean Highway</div><div class="street">Heading north</div></div>
+    ${dials({ speed: 64, unit: 'mph', fuel: 38, marks: [mark('belt', 'Seatbelt off', 'lit'), mark('engine', 'Engine', 'bad')] })}
+    <div class="stats">${stat('health', 71, '', 0)}</div>
+    ${voice(2, false, 'Radio 1')}`,
+  boat: () => `
+    ${heading(214)}
+    ${dials({ speed: 22, unit: 'knots', fuel: 17, fuelLevel: 'low', marks: [mark('anchor', 'Anchor up', 'quiet'), mark('depth', 'Shallow water', 'lit')] })}
+    ${voice(2, false, 'Radio 4')}`,
+  air: () => `
+    ${heading(338)}
+    ${dials({ speed: 96, unit: 'knots', fuel: 9, fuelLevel: 'empty', alt: '420', marks: [mark('belt', 'Harness on', 'quiet'), mark('gear', 'Gear up', 'quiet'), mark('low', 'Too low', 'bad'), mark('sink', 'Sinking fast', 'lit')] })}
+    ${voice(2, true, 'Tower')}`,
+  // A job running. Everything here was sent by a job script as plain values, through the four
+  // slots: one tracker, two readouts, one warning. The dials are the HUD's own, the same slot.
+  job: () => `
+    <div class="tracker in"><div class="line">Tow the Sultan RS to Davis lot</div>
+      <div class="readouts"><div><div class="l">Distance</div><div class="v">0.8 mi</div></div><div><div class="l">Pay</div><div class="v">$180</div></div></div></div>
+    ${dials({ speed: 31, unit: 'mph', fuel: 62, marks: [mark('anchor', 'Hook not attached', 'lit')] })}
+    ${voice(2, false, 'Radio 2')}`,
+  // A passenger gets the heading at most.
+  rider: () => `
+    ${heading(338, true)}
+    <div class="who in">Passenger view</div>
+    ${voice(2, false)}`,
+};
+
+// ---------------------------------------------------------------------------------------------
+// The command bar
+// ---------------------------------------------------------------------------------------------
+// In game the server decides which commands a player is offered, and refuses a hidden one if it
+// is typed anyway. Here the lists are samples. Everything typed is put on the page as plain text.
+
+const COMMANDS = [
+  { name: 'me', args: '[action]', help: 'Show an action over your head' },
+  { name: 'do', args: '[description]', help: 'Describe the scene' },
+  { name: 'try', args: '[action]', help: 'Try something. The server rolls it.' },
+  { name: 'fine', args: '[id] [amount]', help: 'Fine a player', job: true },
+  { name: 'fingerprint', args: '', help: 'Scan the nearest player', job: true },
+  { name: 'report', args: '[what happened]', help: 'Tell staff about a problem' },
+  { name: 'revive', args: '[id]', help: 'Bring a player back', staff: true },
+  { name: 'players', args: '', help: 'List everyone online', staff: true },
+  { name: 'goto', args: '[id]', help: 'Go to a player', staff: true },
+  { name: 'kick', args: '[id] [reason]', help: 'Remove a player', staff: true },
+];
+const HISTORY = ['/fine 12 250', '/me checks his watch'];
+
+const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text !== undefined) n.textContent = text; return n; };
+
+function commandBar(isStaff, startText) {
+  const root = el('div', 'cmd in');
+  const list = el('div', 'list');
+  const field = el('div', 'field');
+  const input = el('input');
+  input.id = 'cmd-input';
+  input.setAttribute('aria-label', 'Command');
+  input.setAttribute('autocomplete', 'off');
+  input.setAttribute('spellcheck', 'false');
+  input.value = startText;
+  const needs = el('span', 'needs');
+  field.append(el('span', 'sun'), input, needs);
+  if (isStaff) { const pin = el('span', 'pin on', 'Pinned open'); field.append(pin); }
+  // Just the box. No key hints under it.
+  root.append(list, field);
+
+  let focus = 0, matches = [], hist = HISTORY.length;
+
+  const draw = () => {
+    const word = input.value.replace(/^\//, '').split(' ')[0].toLowerCase();
+    matches = COMMANDS.filter((c) => (isStaff || !c.staff) && c.name.startsWith(word)).slice(0, 6);
+    focus = Math.min(focus, Math.max(0, matches.length - 1));
+    list.textContent = '';
+    list.hidden = matches.length === 0;
+    matches.forEach((c, i) => {
+      const row = el('div', 'row' + (i === focus ? ' focus' : ''));
+      if (c.staff) { const m = el('span', 'staff'); m.title = 'Staff command'; row.append(m); }
+      row.append(el('span', 'name', '/' + c.name), el('span', 'args', c.args), el('span', 'help', c.help));
+      row.addEventListener('mouseenter', () => { focus = i; draw(); });
+      list.append(row);
+    });
+    const exact = matches[focus];
+    needs.textContent = exact && input.value.trim().split(' ').length === 1 ? exact.args : '';
+  };
+
+  input.addEventListener('input', () => { focus = 0; draw(); });
+  input.addEventListener('keydown', (e) => {
+    e.stopPropagation();
+    if (e.key === 'ArrowDown') { e.preventDefault(); focus = Math.min(matches.length - 1, focus + 1); draw(); }
+    else if (e.key === 'ArrowUp') {
+      e.preventDefault();
+      if (focus > 0) { focus -= 1; draw(); }
+      else if (hist > 0) { hist -= 1; input.value = HISTORY[hist]; draw(); }
+    }
+    else if (e.key === 'Tab') { e.preventDefault(); if (matches[focus]) { input.value = '/' + matches[focus].name + ' '; draw(); } }
+    else if (e.key === 'Escape') { leave(null); }
+    else if (e.key === 'Enter') { leave(input.value.trim()); }
+  });
+
+  const leave = (ran) => {
+    if (isStaff && ran) { input.value = '/'; draw(); answer(ran, isStaff); return; }
+    root.classList.add('leaving');
+    setTimeout(() => { root.remove(); if (ran) answer(ran, isStaff); }, 300);
+  };
+
+  draw();
+  setTimeout(() => { input.focus(); input.setSelectionRange(input.value.length, input.value.length); }, 50);
+  return root;
+}
+
+// The answer to a command is a normal notification. A long one, for staff, opens in a pane.
+function answer(ran, isStaff) {
+  hud.querySelectorAll('.answer, .pane').forEach((n) => n.remove());
+  const name = ran.replace(/^\//, '').split(' ')[0].toLowerCase();
+  const known = COMMANDS.find((c) => c.name === name && (isStaff || !c.staff));
+
+  if (known && known.name === 'players') {
+    const pane = el('div', 'pane in-right');
+    pane.append(el('h3', '', 'Players online'));
+    for (const [n, j] of [['Maria Delgado', 'Police'], ['Tom Reyes', 'Medic'], ['Sam Okafor', 'Mechanic'], ['Ivy Chen', 'Off duty']]) {
+      const r = el('div', 'prow'); r.append(el('span', '', n), el('span', '', j)); pane.append(r);
+    }
+    hud.append(pane);
+    return;
+  }
+
+  const strip = el('div', 'answer fades-right' + (known ? '' : ' bad'));
+  const words = el('div');
+  words.append(el('div', 't', known ? 'Done' : 'No such command'), el('div', 'd', ran));
+  strip.append(words, el('span', 'sun', known ? '✓' : '×'));
+  hud.append(strip);
+}
+
+const stage = document.getElementById('stage');
+const hud = document.getElementById('hud');
+let state = 'fine';
+
+STATES.closed = () => `${voice(2, false)}
+  <div class="empty-note in">The box is closed, so there is nothing to see.<br>Only T opens it. Press T now.</div>`;
+STATES.open = () => `${voice(2, false)}`;
+STATES.staff = () => `${voice(2, false)}`;
+
+function show(next) {
+  state = next;
+  stage.dataset.state = next;
+  hud.innerHTML = STATES[next]();
+  if (next === 'open') hud.append(commandBar(false, '/f'));
+  if (next === 'staff') { hud.append(commandBar(true, '/re')); answer('/players', true); }
+  document.querySelectorAll('.bar button[data-s]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.s === next)));
+}
+
+document.querySelectorAll('.bar button').forEach((b) => b.addEventListener('click', () => show(b.dataset.s || state)));
+window.addEventListener('keydown', (e) => {
+  if (e.key === '1') show('fine'); if (e.key === '2') show('hurt'); if (e.key === '3') show('drive');
+  // Only T opens it.
+  if ((e.key === 't' || e.key === 'T') && !hud.querySelector('.cmd')) { e.preventDefault(); show('open'); }
+});
+
+// The stage is drawn at 1920 by 1080 and scaled to fit the window.
+function fit() {
+  const box = stage.parentElement.getBoundingClientRect();
+  const k = Math.min(box.width / 1920, box.height / 1080);
+  stage.style.transform = `translate(-50%, -50%) scale(${k})`;
+}
+window.addEventListener('resize', fit);
+fit();
+const fromHash = () => { const want = window.location.hash.slice(1); show(STATES[want] ? want : 'fine'); };
+window.addEventListener('hashchange', fromHash);
+fromHash();
+</script>
+</body>
+</html>

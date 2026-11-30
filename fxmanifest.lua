@@ -1,0 +1,28 @@
+fx_version 'cerulean'
+game 'gta5'
+lua54 'yes'
+
+name 'dps_hud'
+author 'DPS Enhanced'
+description 'The DPS HUD. One HUD owns the screen and scripts send it plain values through four slots: dial, readout, tracker, warning. Empty when the player is fine.'
+repository 'https://github.com/DPS-Enhanced/dps_hud'
+version '0.1.0'
+license 'GPL-3.0-or-later'
+
+shared_script '@ox_lib/init.lua'
+
+client_scripts {
+    'client/slots.lua',
+    'client/own.lua',
+}
+
+ui_page 'web/index.html'
+
+files {
+    'web/index.html',
+    'web/hud.css',
+    'web/hud.js',
+    'web/fonts/*',
+}
+
+dependency 'ox_lib'
