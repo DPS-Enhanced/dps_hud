@@ -57,24 +57,67 @@ local function stopDriving()
     clear('altitude')
 end
 
+local BICYCLE <const> = 13
+local WIDE <const> = 16 / 9
+
+---Where the game draws its minimap, as parts of the screen from 0 to 1. Worked out from what
+---the game reports, so it is right on any screen: 1080p, 1440p, 4K or an ultrawide.
+---@return number left, number bottom, number width, number height
+local function minimapBox()
+    local aspect = GetAspectRatio(false)
+    -- The player's safe-zone setting pulls the game's HUD in from the edges by this much.
+    local margin = (1.0 - GetSafeZoneSize()) * 0.5
+
+    local left = margin
+    -- On a screen wider than 16:9 the game keeps its HUD inside the middle 16:9 of the screen.
+    if aspect > WIDE + 0.01 then
+        local band = WIDE / aspect
+        left = (1.0 - band) / 2 + margin * band
+    end
+
+    return left, 1.0 - margin, 1.0 / (4 * aspect), 1.0 / 5.674
+end
+
+---@param n number
+---@return number rounded to four places, so a tiny wobble does not send a new message
+local function round4(n)
+    return math.floor(n * 10000 + 0.5) / 10000
+end
+
+-- Stops another script leaving the minimap in its big mode, and hides the north marker.
+SetRadarBigmapEnabled(false, false)
+SetBlipAlpha(GetNorthRadarBlip(), 0)
+
 CreateThread(function()
     local pageKnows
 
     while true do
         local vehicle = cache.vehicle
-        local atTheWheel = vehicle and cache.seat == -1
+        local isBicycle = vehicle and GetVehicleClass(vehicle) == BICYCLE
+        local atTheWheel = vehicle and cache.seat == -1 and not isBicycle
+
+        -- Before a character is loaded, and while the pause menu is open, the HUD is away.
+        local away = IsPauseMenuActive() or LocalPlayer.state.isLoggedIn ~= true
 
         -- Checked against the game every time, not against what was last asked for. Another
         -- script, or a respawn, can turn the minimap back on behind the HUD's back.
-        local wantRadar = (vehicle and true or false) or settings.minimapOnFoot
-        if IsRadarHidden() == wantRadar then
+        local wantRadar = not away and ((vehicle and not isBicycle and true or false) or settings.minimapOnFoot)
+        if IsRadarHidden() == wantRadar and not IsPauseMenuActive() then
             DisplayRadar(wantRadar)
         end
 
-        -- The page moves the small rings out from under the minimap while it shows.
-        if wantRadar ~= pageKnows then
-            pageKnows = wantRadar
-            SendNUIMessage({ action = 'map', on = wantRadar })
+        -- The page is told where the minimap is, so the small rings sit beside it and never on
+        -- it. Sent only when something changed.
+        local left, bottom, width, height = minimapBox()
+        local packed = ('%s %s %.4f %.4f %.4f %.4f'):format(wantRadar, away, left, bottom, width, height)
+        if packed ~= pageKnows then
+            pageKnows = packed
+            SendNUIMessage({
+                action = 'map', on = wantRadar, away = away,
+                left = round4(left), bottom = round4(bottom), width = round4(width), height = round4(height),
+            })
+            HudLog(('minimap %s, hud %s, box left %.3f bottom %.3f width %.3f height %.3f, screen %dx%d'):format(
+                wantRadar and 'on' or 'off', away and 'away' or 'shown', left, bottom, width, height, GetActiveScreenResolution()))
         end
 
         if atTheWheel then
