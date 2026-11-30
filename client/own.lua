@@ -92,8 +92,8 @@ local ROUND <const> = {
     map  = { -0.0103, -0.024, 0.141, 0.2025 },
     mask = {  0.157,   0.000, 0.051, 0.157 },
     blur = {  0.000,   0.0203, 0.1955, 0.299 },
-    ringLeft = 0.012,
-    ringTop = 0.050,
+    ringLeft = 0.0134,
+    ringTop = 0.0486,
     ringSize = 0.205,
 }
 
@@ -261,6 +261,66 @@ RegisterNetEvent('dps_hud:tune', function(data)
         ROUND.blur[1], ROUND.blur[2], ROUND.blur[3], ROUND.blur[4]))
 end)
 
+-- /hudring: move the ring by hand, for a test server. The ring is nudged with the arrow keys
+-- until it sits on the map, and the numbers are written to the log so they can be made the
+-- default. Like live tuning, it works only while the troubleshooting log is on.
+--
+-- It does not take the keyboard or the mouse. The keys are read through the game, so the
+-- player stays in control the whole time and cannot be trapped by it.
+local UP <const>, DOWN <const>, LEFT <const>, RIGHT <const> = 172, 173, 174, 175
+local BIGGER <const>, SMALLER <const> = 10, 11          -- Page Up, Page Down
+local FASTER <const>, SAVE <const>, CANCEL <const> = 21, 191, 177   -- Shift, Enter, Backspace
+local RING_KEYS <const> = { UP, DOWN, LEFT, RIGHT, BIGGER, SMALLER, SAVE, CANCEL }
+
+local movingRing = false
+-- Set when only the ring moved: the page is told again, and the game's map is left alone.
+local resend = false
+
+RegisterCommand('hudring', function()
+    if movingRing or GetConvarInt('dps:log', 0) ~= 1 then return end
+    movingRing = true
+
+    local before = { ROUND.ringLeft, ROUND.ringTop, ROUND.ringSize }
+    SetSlot(OWN, 'warning', 'ringmove', {
+        text = 'Arrows move the ring. Shift is faster. Page Up and Down size it. Enter keeps. Backspace undoes.',
+        level = 'look',
+    })
+
+    CreateThread(function()
+        while movingRing do
+            for i = 1, #RING_KEYS do DisableControlAction(0, RING_KEYS[i], true) end
+
+            -- One pixel a press. Five with Shift held.
+            local _, screenHeight = GetActiveScreenResolution()
+            local step = (IsControlPressed(0, FASTER) and 5 or 1) / screenHeight
+            local moved = true
+
+            if IsDisabledControlJustPressed(0, UP) then ROUND.ringTop -= step
+            elseif IsDisabledControlJustPressed(0, DOWN) then ROUND.ringTop += step
+            elseif IsDisabledControlJustPressed(0, LEFT) then ROUND.ringLeft -= step
+            elseif IsDisabledControlJustPressed(0, RIGHT) then ROUND.ringLeft += step
+            elseif IsDisabledControlJustPressed(0, BIGGER) then ROUND.ringSize += step
+            elseif IsDisabledControlJustPressed(0, SMALLER) then ROUND.ringSize -= step
+            else moved = false end
+
+            if moved then resend = true end
+
+            if IsDisabledControlJustPressed(0, SAVE) then
+                movingRing = false
+                HudLog(('ring kept by hand: ringLeft %.4f ringTop %.4f ringSize %.4f'):format(ROUND.ringLeft, ROUND.ringTop, ROUND.ringSize), 'warn')
+            elseif IsDisabledControlJustPressed(0, CANCEL) then
+                movingRing = false
+                ROUND.ringLeft, ROUND.ringTop, ROUND.ringSize = before[1], before[2], before[3]
+                resend = true
+            end
+
+            Wait(0)
+        end
+
+        ClearSlot(OWN, 'warning', 'ringmove')
+    end)
+end, false)
+
 CreateThread(function()
     local pageKnows, placedFor
 
@@ -268,6 +328,11 @@ CreateThread(function()
         if retune then
             retune = false
             placedFor, pageKnows = nil, nil
+        end
+
+        if resend then
+            resend = false
+            pageKnows = nil
         end
 
         -- Placed once, and again if the screen size changes. A new size resets the game's HUD.
@@ -336,7 +401,8 @@ CreateThread(function()
             Wait(100)
         else
             stopDriving()
-            Wait(400)
+            -- Quicker while the ring is being moved by hand, so it follows each key press.
+            Wait(movingRing and 50 or 400)
         end
     end
 end)
