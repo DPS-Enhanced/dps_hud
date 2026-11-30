@@ -10,7 +10,9 @@
    This is the 'block' speed style. The older round and plain styles are in hud.css. */
 
 body.speed-block #drive { flex-direction: row-reverse; align-items: flex-end; gap: calc(var(--u) * 2); text-shadow: none; filter: drop-shadow(0 calc(var(--u) * 2) calc(var(--u) * 8) rgba(0, 0, 0, 0.35)); }
-body.speed-block #drive .nums { flex-direction: row-reverse; align-items: flex-end; gap: calc(var(--u) * 2); }
+/* The blocks are built with speed last, so in a plain row speed is the end block on the right,
+   with height and climb to its left. */
+body.speed-block #drive .nums { flex-direction: row; align-items: flex-end; gap: calc(var(--u) * 2); }
 
 /* Speed, height and heading: blocks with a number and a unit. Speed is the tallest, at the end. */
 body.speed-block .big {

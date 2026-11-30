@@ -93,4 +93,12 @@
 body.typing #rings { left: calc(var(--safe-side, 2.5vw) + var(--cmd-w, 0px) + var(--u) * 2); }
 body.typing #rings .seg:first-child { border-top-left-radius: 0; border-bottom-left-radius: 0; }
 
+/* On a narrow screen the command window, a long strip and an aircraft's bar do not all fit on
+   one line. So while the window is open there, the strip tucks in to its icons. The fill still
+   shows each level. The words come back when the window closes. Found by web/zones.html. */
+@media (max-aspect-ratio: 3/2) {
+  body.typing .seg .w { display: none; }
+  body.typing .seg { padding: 0 calc(var(--u) * 12); }
+}
+
 @media (prefers-reduced-motion: reduce) { .seg.now, .seg.hit::after { animation: none; } }
