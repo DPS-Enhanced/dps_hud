@@ -2,6 +2,11 @@
 
 The DPS HUD, for FiveM for GTAV Enhanced. One HUD owns the screen. Scripts send it plain values.
 
+![The four slots filled at once: a tracker and three readouts top left, small rings bottom left, warnings, speed, height and fuel bottom right](docs/hud-slots.png)
+
+*Every slot filled at once, to show them all. In play the HUD is nearly empty. This is the real
+page drawn by the real code, over a drawn backdrop, not a picture taken in game.*
+
 ## What it is for
 
 On most servers every script draws on the screen its own way. One floats text in the air,
@@ -215,6 +220,8 @@ what a command does, who gets a bubble. Only `dps_chat` can use this part of the
 `dps_chat` stops while its box is open, the HUD gives the player their keyboard back.
 
 The page side is `web/chat.js` and `web/chat.css`.
+
+![The command box at the bottom of the screen with two matching commands above it, and two bubbles over heads](docs/command-box.png)
 
 ## Sounds
 
