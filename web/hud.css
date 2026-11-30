@@ -64,9 +64,12 @@ body.away #mapedge, body.down #mapedge { display: none; }
 .spoke { position: absolute; inset: 0; }
 .spoke .tick { position: absolute; left: 50%; top: calc(var(--u) * -7); width: calc(var(--u) * 1.5); height: calc(var(--u) * 5); margin-left: calc(var(--u) * -0.75); border-radius: 999px; background: var(--cream); opacity: 0.6; box-shadow: 0 0 calc(var(--u) * 3) rgba(0, 0, 0, 0.6); }
 .spoke .tick.long { height: calc(var(--u) * 8); top: calc(var(--u) * -10); opacity: 0.85; }
-.spoke .letter { position: absolute; left: 50%; top: 0; transform: translate(-50%, -50%) rotate(calc((var(--north, 0deg) + var(--at, 0deg)) * -1)); width: calc(var(--u) * 20); height: calc(var(--u) * 20); border-radius: 50%; background: var(--haze); color: var(--cream); font: 700 calc(var(--u) * 12) 'Roboto', Arial, sans-serif; display: flex; align-items: center; justify-content: center; }
-/* North is the one that matters, so it is the one that is lit. */
-.spoke .letter.n { background: var(--cream); color: var(--navy); font-weight: 800; }
+.spoke .letter { position: absolute; left: 50%; top: 0; transform: translate(-50%, -50%) rotate(calc((var(--north, 0deg) + var(--at, 0deg)) * -1)); width: calc(var(--u) * 20); height: calc(var(--u) * 20); border-radius: 50%; color: var(--cream); font: 700 calc(var(--u) * 12) 'Roboto', Arial, sans-serif; display: flex; align-items: center; justify-content: center;
+  /* A see-through orange circle with a firmer orange edge. It ties the map's ring to the
+     orange of the status strip and the vehicle's bar. Chosen by the owner. */
+  background: rgba(255, 138, 61, 0.5); box-shadow: inset 0 0 0 calc(var(--u) * 1.5) rgba(255, 138, 61, 0.9); }
+/* North is the one that matters, so it is the solid one. */
+.spoke .letter.n { background: linear-gradient(135deg, #ffc24a, #ff8a3d); color: var(--navy); font-weight: 800; box-shadow: none; }
 
 /* Under the map: the street, then the area and the postal code. Small, quiet, centred on the map. */
 #place { position: fixed; left: var(--map-left, 2.5vw); top: calc(var(--map-top, 2.5vh) + var(--map-size, 20.5vh) + var(--u) * 11); width: var(--map-size, 20.5vh); text-align: center; text-shadow: var(--on-world); display: none; }
