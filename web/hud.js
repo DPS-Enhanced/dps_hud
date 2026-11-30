@@ -203,20 +203,34 @@
     audio.play().catch(() => playing.delete(name));
   }
 
-  // The game says where it draws its minimap, as parts of the screen from 0 to 1. The small
-  // rings are placed from that, so they sit beside the map on any screen and never on it.
-  // While the map is off they take the map's corner. While the HUD is away nothing is drawn.
+  // The game side says where the minimap is, as parts of the screen from 0 to 1. It sits in the
+  // top left corner. The job line and the readouts are placed from that box, so they start
+  // just right of the map on any screen and never on it. The rings keep the bottom left
+  // corner, in line with the map's left edge. While the HUD is away nothing is drawn.
   function placeByMap(d) {
     const part = (n, fallback) => (typeof n === 'number' && n >= 0 && n <= 1 ? n : fallback);
-    const left = part(d.left, 0.025), bottom = part(d.bottom, 0.975), width = part(d.width, 0.14);
+    const left = part(d.left, 0.025), top = part(d.top, 0.025), width = part(d.width, 0.14);
     const root = document.documentElement.style;
 
     root.setProperty('--map-left', (left * 100) + 'vw');
     root.setProperty('--map-right', ((left + width) * 100) + 'vw');
-    root.setProperty('--map-bottom', ((1 - bottom) * 100) + 'vh');
+    root.setProperty('--map-top', (top * 100) + 'vh');
+    root.setProperty('--map-size', (part(d.height, 0.182) * 100) + 'vh');
+    // The safe area: how far the game keeps its own HUD from the sides and from top and bottom.
+    root.setProperty('--safe-side', (part(d.safeSide, 0.025) * 100) + 'vw');
+    root.setProperty('--safe-edge', (part(d.safeTop, 0.025) * 100) + 'vh');
 
     document.body.classList.toggle('map', !!d.on);
     document.body.classList.toggle('away', !!d.away);
+  }
+
+  // North. The angle is kept running past 360, so going from 359 to 1 turns two degrees the
+  // short way and does not spin all the way back round.
+  let north = 0;
+  function turnNorth(degrees) {
+    let step = ((degrees - north) % 360 + 540) % 360 - 180;
+    north += step;
+    document.documentElement.style.setProperty('--north', north + 'deg');
   }
 
   window.addEventListener('message', (e) => {
@@ -224,6 +238,7 @@
     if (d.action === 'state' && d.state) render(d.state);
     else if (d.action === 'sound') playSound(d.name, d.volume);
     else if (d.action === 'map') placeByMap(d);
+    else if (d.action === 'north' && typeof d.degrees === 'number') turnNorth(d.degrees);
   });
 
   // For looking at the page in a browser. It does nothing in game.

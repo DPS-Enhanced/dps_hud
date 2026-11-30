@@ -13,8 +13,8 @@ local ALIVE <const> = 1
 local settings <const> = {
     healthLowBelow = 50,
     fuelLowBelow = 20,
-    -- The minimap. In a vehicle it is always on. On foot it is off.
-    minimapOnFoot = false,
+    -- The minimap stays on, on foot and in a vehicle. Set this to false for a vehicle only.
+    minimapOnFoot = true,
     -- 'mph' or 'kmh'. A boat or an aircraft always shows knots.
     roadUnit = GetConvar('dps_hud:roadUnit', 'mph'),
 }
@@ -60,9 +60,26 @@ end
 local BICYCLE <const> = 13
 local WIDE <const> = 16 / 9
 
----Where the game draws its minimap, as parts of the screen from 0 to 1. Worked out from what
----the game reports, so it is right on any screen: 1080p, 1440p, 4K or an ultrawide.
----@return number left, number bottom, number width, number height
+-- The round minimap in the top left corner. Each layer is { x, y, width, height } as the game
+-- takes them, measured from the top left of the safe zone. The widths and heights are ps-hud's.
+-- The ring is where the page draws its ring and the N: left and top are the gap from the safe
+-- zone's corner, size is the ring's width, all as a share of the screen's height.
+--
+-- These are a first setting and have not been checked in game yet. They are in one place so
+-- they can be tuned by looking.
+local ROUND <const> = {
+    map  = { -0.0100, 0.035, 0.180, 0.258 },
+    mask = {  0.200,  0.063, 0.065, 0.200 },
+    blur = {  0.000,  0.000, 0.252, 0.338 },
+    ringLeft = 0.010,
+    ringTop = 0.045,
+    ringSize = 0.182,
+}
+
+---Where the minimap is drawn, as parts of the screen from 0 to 1. Worked out from what the
+---game reports, so it is right on any screen: 1080p, 1440p, 4K or an ultrawide.
+---The map sits in the top left corner. See placeMinimap.
+---@return number left, number top, number width, number height
 local function minimapBox()
     local aspect = GetAspectRatio(false)
     -- The player's safe-zone setting pulls the game's HUD in from the edges by this much.
@@ -75,7 +92,47 @@ local function minimapBox()
         left = (1.0 - band) / 2 + margin * band
     end
 
-    return left, 1.0 - margin, 1.0 / (4 * aspect), 1.0 / 5.674
+    -- The round map is as wide as it is tall. Its size is a share of the screen's height.
+    -- The last two are the safe area's own side and top gaps. Every part of the HUD keeps
+    -- inside them, on both sides, so the whole HUD moves with the screen and its settings.
+    return left + ROUND.ringLeft / aspect, margin + ROUND.ringTop, ROUND.ringSize / aspect, ROUND.ringSize, left, margin
+end
+
+---Makes the game's minimap round and moves it to the top left corner. The game anchors it
+---bottom left and draws it as a rectangle.
+---
+---The map, its mask and its blur are three layers and move together. The round shape comes
+---from a small texture that replaces the game's rectangular mask. The game then needs a
+---moment in big-map mode to redraw.
+---
+---The round mask texture and the sizes are from ps-hud by Project Sloth (GPL-3.0).
+local function placeMinimap()
+    RequestStreamedTextureDict('circlemap', false)
+
+    local waited = 0
+    while not HasStreamedTextureDictLoaded('circlemap') and waited < 2000 do
+        Wait(50)
+        waited += 50
+    end
+
+    if HasStreamedTextureDictLoaded('circlemap') then
+        SetMinimapClipType(1)
+        AddReplaceTexture('platform:/textures/graphics', 'radarmasksm', 'circlemap', 'radarmasksm')
+        AddReplaceTexture('platform:/textures/graphics', 'radarmask1g', 'circlemap', 'radarmasksm')
+    else
+        HudLog('the round map texture did not load: the map stays rectangular', 'warn')
+    end
+
+    local m, k, b = ROUND.map, ROUND.mask, ROUND.blur
+    SetMinimapComponentPosition('minimap', 'L', 'T', m[1], m[2], m[3], m[4])
+    SetMinimapComponentPosition('minimap_mask', 'L', 'T', k[1], k[2], k[3], k[4])
+    SetMinimapComponentPosition('minimap_blur', 'L', 'T', b[1], b[2], b[3], b[4])
+
+    SetRadarBigmapEnabled(true, false)
+    Wait(50)
+    SetRadarBigmapEnabled(false, false)
+
+    HudLog('minimap set round, top left')
 end
 
 ---@param n number
@@ -84,14 +141,43 @@ local function round4(n)
     return math.floor(n * 10000 + 0.5) / 10000
 end
 
--- Stops another script leaving the minimap in its big mode, and hides the north marker.
-SetRadarBigmapEnabled(false, false)
+-- The game's own north marker is hidden. The page draws an N on the ring.
 SetBlipAlpha(GetNorthRadarBlip(), 0)
 
+local mapShown = false
+
+-- North. The map turns with the camera, so the N travels round the ring. Looked at ten times a
+-- second while the map shows, and sent only when it has moved by two degrees or more.
 CreateThread(function()
-    local pageKnows
+    local sent
 
     while true do
+        if mapShown then
+            local degrees = math.floor(GetGameplayCamRot(2).z + 0.5) % 360
+            if not sent or math.abs(degrees - sent) >= 2 then
+                sent = degrees
+                SendNUIMessage({ action = 'north', degrees = degrees })
+            end
+            Wait(100)
+        else
+            sent = nil
+            Wait(500)
+        end
+    end
+end)
+
+CreateThread(function()
+    local pageKnows, placedFor
+
+    while true do
+        -- Placed once, and again if the screen size changes. A new size resets the game's HUD.
+        local screenWidth, screenHeight = GetActiveScreenResolution()
+        local screen = screenWidth .. 'x' .. screenHeight
+        if screen ~= placedFor then
+            placedFor = screen
+            placeMinimap()
+        end
+
         local vehicle = cache.vehicle
         local isBicycle = vehicle and GetVehicleClass(vehicle) == BICYCLE
         local atTheWheel = vehicle and cache.seat == -1 and not isBicycle
@@ -108,16 +194,19 @@ CreateThread(function()
 
         -- The page is told where the minimap is, so the small rings sit beside it and never on
         -- it. Sent only when something changed.
-        local left, bottom, width, height = minimapBox()
-        local packed = ('%s %s %.4f %.4f %.4f %.4f'):format(wantRadar, away, left, bottom, width, height)
+        mapShown = wantRadar
+
+        local left, top, width, height, safeSide, safeTop = minimapBox()
+        local packed = ('%s %s %.4f %.4f %.4f %.4f %.4f %.4f'):format(wantRadar, away, left, top, width, height, safeSide, safeTop)
         if packed ~= pageKnows then
             pageKnows = packed
             SendNUIMessage({
                 action = 'map', on = wantRadar, away = away,
-                left = round4(left), bottom = round4(bottom), width = round4(width), height = round4(height),
+                left = round4(left), top = round4(top), width = round4(width), height = round4(height),
+                safeSide = round4(safeSide), safeTop = round4(safeTop),
             })
-            HudLog(('minimap %s, hud %s, box left %.3f bottom %.3f width %.3f height %.3f, screen %dx%d'):format(
-                wantRadar and 'on' or 'off', away and 'away' or 'shown', left, bottom, width, height, GetActiveScreenResolution()))
+            HudLog(('minimap %s, hud %s, box left %.3f top %.3f width %.3f height %.3f, screen %s'):format(
+                wantRadar and 'on' or 'off', away and 'away' or 'shown', left, top, width, height, screen))
         end
 
         if atTheWheel then

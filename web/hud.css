@@ -39,7 +39,10 @@ html, body { margin: 0; height: 100%; background: transparent; overflow: hidden;
 body.down #top, body.down #rings, body.down #drive, body.down #warnings .warn:not(.now) { display: none; }
 
 /* Tracker and readouts: top left. Words on the world. */
-#top { position: fixed; left: calc(var(--u) * 44); top: calc(var(--u) * 40); max-width: calc(var(--u) * 900); text-shadow: var(--on-world); }
+/* The job line and the readouts. The minimap has the top left corner, so these start just right
+   of it and level with its top. With the map off they take the corner itself. */
+#top { position: fixed; left: var(--map-left, 2.5vw); top: var(--map-top, 2.5vh); max-width: calc(var(--u) * 900); text-shadow: var(--on-world); }
+body.map #top { left: calc(var(--map-right, 16.5vw) + var(--u) * 20); }
 .tracker { display: flex; align-items: center; gap: calc(var(--u) * 14); font-family: var(--voice); font-weight: 600; font-size: calc(var(--u) * 26); line-height: 1.2; letter-spacing: -0.01em; }
 .tracker::before { content: ''; flex: none; width: calc(var(--u) * 16); height: calc(var(--u) * 16); border-radius: 50%; background: var(--sun); box-shadow: var(--sun-glow); }
 #readouts { display: flex; gap: calc(var(--u) * 34); margin: calc(var(--u) * 14) 0 0 calc(var(--u) * 30); }
@@ -49,11 +52,19 @@ body.down #top, body.down #rings, body.down #drive, body.down #warnings .warn:no
 .readout.urgent .v { color: #ffc24a; }
 
 /* Small dials: bottom left. Each is the sun ring. They whisper. */
-/* The rings are placed from where the game draws its minimap. The game side sends that box, so
-   this is right on any screen. With the map off they take the map's corner. With it on they sit
-   just to the right of it, on the same baseline, and never on it. */
-#rings { position: fixed; left: var(--map-left, 2.5vw); bottom: var(--map-bottom, 2.5vh); display: flex; gap: calc(var(--u) * 9); align-items: flex-end; transition: left 300ms ease-out; }
-body.map #rings { left: calc(var(--map-right, 16.5vw) + var(--u) * 16); }
+/* The ring round the minimap. The game draws the map. This is only its edge: a thin cream ring,
+   and an N that travels round it as the camera turns. Placed and sized from the box the game
+   side sends, so it fits any screen. */
+#mapedge { position: fixed; left: var(--map-left, 2.5vw); top: var(--map-top, 2.5vh); width: var(--map-size, 18.2vh); height: var(--map-size, 18.2vh); box-sizing: border-box; border: calc(var(--u) * 2.5) solid var(--cream); border-radius: 50%; box-shadow: 0 0 calc(var(--u) * 12) calc(var(--u) * 2) rgba(8, 16, 28, 0.45); display: none; }
+body.map #mapedge { display: block; }
+body.away #mapedge, body.down #mapedge { display: none; }
+#north { position: absolute; inset: calc(var(--u) * -2.5); transform: rotate(var(--north, 0deg)); transition: transform 120ms linear; }
+#north span { position: absolute; left: 50%; top: 0; transform: translate(-50%, -50%) rotate(calc(var(--north, 0deg) * -1)); width: calc(var(--u) * 22); height: calc(var(--u) * 22); border-radius: 50%; background: var(--cream); color: var(--navy); font: 800 calc(var(--u) * 13) 'Roboto', Arial, sans-serif; display: flex; align-items: center; justify-content: center; }
+
+/* The rings keep the bottom left corner. Their left edge lines up with the minimap's, and they
+   sit as far from the bottom as the map sits from the top. The game side sends both, so this
+   is right on any screen. */
+#rings { position: fixed; left: var(--safe-side, 2.5vw); bottom: var(--safe-edge, 2.5vh); display: flex; gap: calc(var(--u) * 9); align-items: flex-end; }
 
 /* Before a character is loaded, and while the pause menu is open, the HUD is away. */
 body.away #top, body.away #rings, body.away #drive, body.away #warnings { display: none; }
@@ -75,7 +86,7 @@ body.away #top, body.away #rings, body.away #drive, body.away #warnings { displa
 @keyframes breathe { 50% { box-shadow: 0 0 calc(var(--u) * 18) calc(var(--u) * 7) rgba(229, 56, 59, 0.45); } }
 
 /* What you are driving: bottom right. Speed, height, and fuel as a horizon. */
-#drive { position: fixed; right: calc(var(--u) * 56); bottom: calc(var(--u) * 56); display: flex; flex-direction: column; align-items: flex-end; text-shadow: var(--on-world); }
+#drive { position: fixed; right: var(--safe-side, 2.5vw); bottom: var(--safe-edge, 2.5vh); display: flex; flex-direction: column; align-items: flex-end; text-shadow: var(--on-world); }
 #drive .nums { display: flex; align-items: flex-end; gap: calc(var(--u) * 46); }
 .big { text-align: right; }
 .big .n { font-family: var(--voice); font-weight: 800; line-height: 0.95; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
@@ -92,7 +103,7 @@ body.away #top, body.away #rings, body.away #drive, body.away #warnings { displa
 .fuel.now .label span:last-child { background: var(--bad); color: var(--cream); }
 
 /* Warnings: pills, to the left of the dials. Quiet is simply true. Look is lit. Now is red. */
-#warnings { position: fixed; right: calc(var(--u) * 360); bottom: calc(var(--u) * 44); display: flex; flex-wrap: wrap-reverse; justify-content: flex-end; gap: calc(var(--u) * 10); max-width: calc(var(--u) * 700); }
+#warnings { position: fixed; right: calc(var(--safe-side, 2.5vw) + var(--u) * 304); bottom: var(--safe-edge, 2.5vh); display: flex; flex-wrap: wrap-reverse; justify-content: flex-end; gap: calc(var(--u) * 10); max-width: calc(var(--u) * 700); }
 .warn { display: flex; align-items: center; gap: calc(var(--u) * 8); height: calc(var(--u) * 34); padding: 0 calc(var(--u) * 14) 0 calc(var(--u) * 6); border-radius: 999px; font-size: calc(var(--u) * 15); font-weight: 700; background: var(--cream); color: var(--navy); box-shadow: 0 calc(var(--u) * 2) calc(var(--u) * 10) rgba(0, 0, 0, 0.4); }
 .warn .c { flex: none; width: calc(var(--u) * 24); height: calc(var(--u) * 24); border-radius: 50%; background: var(--navy); color: var(--cream); display: flex; align-items: center; justify-content: center; }
 .warn .c svg { width: calc(var(--u) * 14); height: calc(var(--u) * 14); }
