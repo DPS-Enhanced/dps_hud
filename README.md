@@ -181,8 +181,8 @@ No blur. Nothing is loaded from the internet: the two fonts ship in `web/fonts`.
 
 ## What it costs
 
-- **One screen layer.** The plan is for the command box and the sounds to move onto this same
-  page, so the city has fewer layers, not more.
+- **One screen layer.** The sounds already play from this page, which took one layer away from
+  the city. The command box is planned to move here too.
 - **One loop runs every frame.** It hides the game's own cash, job, area, street and vehicle
   text. The game only offers "hide this for one frame", so it has to.
 - Health is read twice a second. The vehicle dials ten times a second, and only while you drive.
@@ -197,12 +197,23 @@ No blur. Nothing is loaded from the internet: the two fonts ship in `web/fonts`.
 
 ## Install
 
-It comes with the pack. In `server.cfg` it starts before `dps_core`:
+It comes with the pack. In `server.cfg` it starts before `dps_lib` and `dps_core`:
 
 ```
 ensure dps_hud
+ensure dps_lib
 ensure dps_core
 ```
+
+## Sounds
+
+The HUD's page also plays the city's short sounds, such as the click of handcuffs, so no second
+hidden page is needed only for sound.
+
+[dps_lib](https://github.com/DPS-Enhanced/dps_lib) decides who hears what, on the server. Only
+`dps_lib` can ask this page to play one. The files are in `web/sounds`. They come from
+[interact-sound](https://github.com/qbcore-framework/interact-sound), MIT licence, copyright
+2017 Scott Plunkett. His licence text is beside them.
 
 ## Settings
 
@@ -250,6 +261,8 @@ GPL-3.0-or-later. See `LICENSE`.
 
 ## Recent changes
 
+- **29 November 2026, v0.2.0.** The city's short sounds play from this page. `dps_lib` no longer
+  needs a page of its own.
 - **29 November 2026, v0.1.0.** First version: the four slots, the clocks, ownership by script,
   fairness between scripts, and the HUD's own health, armour, speed, fuel and height. The game's
   own cash and job text are hidden. Starts clean. Not yet tried in game.
