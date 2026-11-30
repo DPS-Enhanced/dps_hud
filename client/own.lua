@@ -64,16 +64,21 @@ local BICYCLE <const> = 13
 local WIDE <const> = 16 / 9
 
 -- The round minimap in the top left corner. Each layer is { x, y, width, height } as the game
--- takes them, measured from the top left of the safe zone. The widths and heights are ps-hud's.
+-- takes them, measured from the bottom left of the safe zone.
 -- The ring is where the page draws its ring and the N: left and top are the gap from the safe
 -- zone's corner, size is the ring's width, all as a share of the screen's height.
 --
 -- These are a first setting and have not been checked in game yet. They are in one place so
 -- they can be tuned by looking.
 local ROUND <const> = {
-    map  = { -0.0110, 0.039, 0.203, 0.290 },
-    mask = {  0.225,  0.071, 0.073, 0.225 },
-    blur = {  0.000,  0.000, 0.284, 0.381 },
+    -- How far the map is slid up from the bottom of the safe zone to reach the top corner, as
+    -- a share of the screen's height. The game anchors the map to the bottom, and ps-hud does
+    -- the same, so the three layers below are ps-hud's bottom-anchored numbers, a little
+    -- bigger, each moved up by this much.
+    lift = 0.680,
+    map  = { -0.0110, -0.034, 0.203, 0.290 },
+    mask = {  0.225,   0.000, 0.073, 0.225 },
+    blur = {  0.000,   0.017, 0.284, 0.381 },
     ringLeft = 0.012,
     ringTop = 0.050,
     ringSize = 0.205,
@@ -126,10 +131,12 @@ local function placeMinimap()
         HudLog('the round map texture did not load: the map stays rectangular', 'warn')
     end
 
-    local m, k, b = ROUND.map, ROUND.mask, ROUND.blur
-    SetMinimapComponentPosition('minimap', 'L', 'T', m[1], m[2], m[3], m[4])
-    SetMinimapComponentPosition('minimap_mask', 'L', 'T', k[1], k[2], k[3], k[4])
-    SetMinimapComponentPosition('minimap_blur', 'L', 'T', b[1], b[2], b[3], b[4])
+    -- Anchored to the bottom left, as the game and ps-hud do, then slid up. A smaller number
+    -- is higher on the screen.
+    local m, k, b, lift = ROUND.map, ROUND.mask, ROUND.blur, ROUND.lift
+    SetMinimapComponentPosition('minimap', 'L', 'B', m[1], m[2] - lift, m[3], m[4])
+    SetMinimapComponentPosition('minimap_mask', 'L', 'B', k[1], k[2] - lift, k[3], k[4])
+    SetMinimapComponentPosition('minimap_blur', 'L', 'B', b[1], b[2] - lift, b[3], b[4])
 
     SetRadarBigmapEnabled(true, false)
     Wait(50)
@@ -223,7 +230,8 @@ CreateThread(function()
         local atTheWheel = vehicle and cache.seat == -1 and not isBicycle
 
         -- Before a character is loaded, and while the pause menu is open, the HUD is away.
-        local away = IsPauseMenuActive() or LocalPlayer.state.isLoggedIn ~= true
+        -- The same while the inventory is open, so the HUD does not show through behind it.
+        local away = IsPauseMenuActive() or LocalPlayer.state.isLoggedIn ~= true or LocalPlayer.state.invOpen == true
 
         -- Checked against the game every time, not against what was last asked for. Another
         -- script, or a respawn, can turn the minimap back on behind the HUD's back.
