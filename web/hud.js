@@ -359,6 +359,20 @@
       // Nose up moves the line down. A degree of pitch is a fraction of the window's height.
       horizon.setProperty('--pitch', `calc(var(--u) * ${(limit(d.pitch, 25) * 0.9).toFixed(2)})`);
     }
+
+    // Hover, for a helicopter that has slowed right down. The game side sends how fast it is
+    // sliding, in metres a second: right, and forward. The dot sits that far from the cross.
+    // Under half a metre a second each way counts as holding still.
+    const hover = d.mode === 'air' && d.hover && typeof d.hover.right === 'number' && typeof d.hover.forward === 'number';
+    document.body.classList.toggle('hovering', !!hover);
+    if (hover) {
+      const MOST = 6, REACH = 26, STILL = 0.5;
+      const along = (n) => (Math.max(-MOST, Math.min(MOST, n)) / MOST) * REACH;
+      const dot = $('hover').style;
+      dot.setProperty('--dx', `calc(var(--u) * ${along(d.hover.right).toFixed(2)})`);
+      dot.setProperty('--dy', `calc(var(--u) * ${(-along(d.hover.forward)).toFixed(2)})`);
+      $('hover').classList.toggle('still', Math.abs(d.hover.right) < STILL && Math.abs(d.hover.forward) < STILL);
+    }
   }
 
   // The street, the area and the postal code, under the map.

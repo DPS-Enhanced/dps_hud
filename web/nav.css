@@ -65,6 +65,24 @@ body.arc.flying #horizon, body.arc.flying #wings { display: block; }
 #wings i { position: absolute; top: calc(var(--u) * 2); width: calc(var(--u) * 28); height: calc(var(--u) * 3); border-radius: 999px; background: #ffc24a; box-shadow: 0 0 calc(var(--u) * 4) rgba(0, 0, 0, 0.8); }
 #wings i:first-child { left: 0; } #wings i:nth-child(2) { right: 0; }
 #wings b { position: absolute; left: 50%; top: 0; width: calc(var(--u) * 7); height: calc(var(--u) * 7); margin-left: calc(var(--u) * -3.5); border-radius: 50%; background: #ffc24a; box-shadow: 0 0 calc(var(--u) * 4) rgba(0, 0, 0, 0.8); }
+/* Hover, for a helicopter that has slowed right down. It takes the horizon's place. A cross is
+   "still". A dot slides the way the helicopter is drifting: up is forward, left is left. On
+   the cross and steady, it turns cream. */
+#hover { display: none; position: absolute; left: 50%; top: calc(var(--u) * 36); width: calc(var(--u) * 64); height: calc(var(--u) * 64); margin-left: calc(var(--u) * -32);
+  border-radius: 50%; box-shadow: inset 0 0 0 calc(var(--u) * 1.5) rgba(242, 234, 217, 0.35); }
+body.arc.hovering #hover { display: block; }
+body.arc.hovering #horizon, body.arc.hovering #wings { display: none; }
+#hover i { position: absolute; background: rgba(242, 234, 217, 0.55); border-radius: 999px; }
+#hover i:first-child { left: 50%; top: calc(var(--u) * 8); bottom: calc(var(--u) * 8); width: calc(var(--u) * 1.5); margin-left: calc(var(--u) * -0.75); }
+#hover i:nth-child(2) { top: 50%; left: calc(var(--u) * 8); right: calc(var(--u) * 8); height: calc(var(--u) * 1.5); margin-top: calc(var(--u) * -0.75); }
+#hover b { position: absolute; left: 50%; top: 50%; width: calc(var(--u) * 12); height: calc(var(--u) * 12); margin: calc(var(--u) * -6) 0 0 calc(var(--u) * -6); border-radius: 50%;
+  background: #ff8a3d; box-shadow: 0 0 calc(var(--u) * 8) rgba(255, 138, 61, 0.9);
+  transform: translate(var(--dx, 0px), var(--dy, 0px)); transition: transform 180ms linear, background 300ms linear; }
+#hover.still b { background: var(--cream); box-shadow: 0 0 calc(var(--u) * 10) rgba(242, 234, 217, 0.95); }
+#hover span { position: absolute; left: calc(var(--u) * -44); top: 50%; margin-top: calc(var(--u) * -8); font: italic 700 calc(var(--u) * 13) var(--label); text-transform: uppercase; letter-spacing: 0.06em; color: var(--cream-quiet); }
+#hover.still span { color: var(--cream); }
+body.arc.hovering #arcnum { font-size: calc(var(--u) * 16); bottom: calc(var(--u) * 2); left: auto; right: calc(var(--u) * 34); text-align: right; }
+
 /* In an aircraft the heading number moves down a touch to clear the symbol. */
 body.arc.flying #arcnum { font-size: calc(var(--u) * 19); bottom: calc(var(--u) * 4); }
 

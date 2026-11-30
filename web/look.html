@@ -76,7 +76,7 @@
     // with the vehicle join the bar as blocks. Only while the player is in it.
     const nav = car.nav || { mode: 'foot' };
     for (const r of nav.bar || []) dials.unshift({ key: r[0], kind: r[0], value: r[1], unit: r[2] });
-    hud.postMessage({ action: 'nav', mode: nav.mode, heading: nav.heading, bearing: nav.bearing, roll: nav.roll, pitch: nav.pitch }, '*');
+    hud.postMessage({ action: 'nav', mode: nav.mode, heading: nav.heading, bearing: nav.bearing, roll: nav.roll, pitch: nav.pitch, hover: nav.hover }, '*');
 
     const warnings = (car.warns || []).map((w) => ({ key: w[0], text: w[0], level: w[1], glyph: w[2] }));
     hud.dpsHudPreview({ dials, tracker: { key: 'job', text: 'Tow the Sultan RS to Davis lot' }, readouts: [{ key: 'pay', label: 'Pay', value: '$180' }, { key: 'time', label: 'Time', value: '04:12' }], warnings, down: false });
@@ -122,8 +122,14 @@
       { speed: 133, unit: 'knots', fuel: 70, nav: { mode: 'air', heading: 268, bearing: 268, roll: 0, pitch: 0, bar: [['altitude', 1620, 'ft'], ['climb', 0, 'fpm']] } }],
     [3.6, 'Diving, too low', 'The horizon rises as the nose drops. A flight warning joins the cluster and pulses.', H, false,
       { speed: 152, unit: 'knots', fuel: 70, warns: [['Too low', 'now', 'low']], nav: { mode: 'air', heading: 270, bearing: 268, roll: -8, pitch: -16, bar: [['altitude', 180, 'ft'], ['climb', -1400, 'fpm']] } }],
-    [4.2, 'You get in a helicopter', 'The same half moon. Height is above the ground, which is what matters in a helicopter.', H, false,
+    [4.0, 'You get in a helicopter', 'The same half moon. Height is above the ground, which is what matters in a helicopter.', H, false,
       { speed: 62, unit: 'knots', fuel: 58, nav: { mode: 'air', heading: 35, bearing: 80, roll: 6, pitch: -5, bar: [['altitude', 220, 'ft agl'], ['climb', 80, 'fpm']] } }],
+    [3.6, 'Slowing to a hover', 'Under a few knots the window switches to hover. The cross is "still". The dot shows you sliding forward and to the right.', H, false,
+      { speed: 6, unit: 'knots', fuel: 58, nav: { mode: 'air', heading: 78, bearing: 80, hover: { right: 2.6, forward: 3.4 }, bar: [['altitude', 140, 'ft agl'], ['climb', -60, 'fpm']] } }],
+    [3.0, 'Correcting', 'You ease back and left. The dot comes toward the cross.', H, false,
+      { speed: 2, unit: 'knots', fuel: 58, nav: { mode: 'air', heading: 80, bearing: 80, hover: { right: -1.1, forward: 0.9 }, bar: [['altitude', 122, 'ft agl'], ['climb', -20, 'fpm']] } }],
+    [3.6, 'Holding a hover', 'Dot on the cross, and it turns cream. You are still.', H, false,
+      { speed: 0, unit: 'knots', fuel: 57, nav: { mode: 'air', heading: 80, bearing: 80, hover: { right: 0.1, forward: -0.2 }, bar: [['altitude', 120, 'ft agl'], ['climb', 0, 'fpm']] } }],
     [4.4, 'You get in a boat', 'The half moon again, with no horizon. Depth joins the bar. Anchor shows while it is down.', H, false,
       { speed: 0, unit: 'knots', fuel: 48, warns: [['Anchor down', 'look', 'anchor']], nav: { mode: 'sea', heading: 118, bearing: 150, bar: [['depth', 14, 'm deep']] } }],
     [3.2, 'Under way', 'Steer until the pink mark is under the marker.', H, false,
