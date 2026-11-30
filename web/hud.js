@@ -93,15 +93,31 @@
     requestAnimationFrame(step);
   }
 
+  // The small speedometer: an arc that fills, with the number inside it. The arc is three
+  // quarters of a circle, open at the bottom. Its top speed depends on the unit.
+  const ARC = 2 * Math.PI * 42 * 0.75;
+  const TOP_SPEED = { 'mph': 160, 'km/h': 260, 'knots': 140 };
+  const GAUGE = `<svg class="arc" viewBox="0 0 100 100" aria-hidden="true">
+    <circle class="track" cx="50" cy="50" r="42" stroke-dasharray="${ARC} 999" transform="rotate(135 50 50)"/>
+    <circle class="fill" cx="50" cy="50" r="42" stroke-dasharray="0 999" transform="rotate(135 50 50)"/></svg>`;
+
   function makeBig(d) {
     const node = el('div', 'big ' + (d.kind === 'speed' ? 'speed' : 'other'));
+    if (d.kind === 'speed') node.insertAdjacentHTML('beforeend', GAUGE);
     node.append(el('div', 'n'), el('div', 'u'));
     return node;
   }
 
   function updateBig(node, d) {
     glide(node.querySelector('.n'), Math.round(d.value));
-    node.querySelector('.u').textContent = (d.kind === 'speed' ? d.label : d.unit) || '';
+    const unit = (d.kind === 'speed' ? d.label : d.unit) || '';
+    node.querySelector('.u').textContent = unit;
+
+    const fill = node.querySelector('.fill');
+    if (fill) {
+      const share = Math.max(0, Math.min(1, d.value / (TOP_SPEED[unit] || 160)));
+      fill.setAttribute('stroke-dasharray', `${ARC * share} 999`);
+    }
   }
 
   function makeFuel() {
@@ -203,10 +219,90 @@
     audio.play().catch(() => playing.delete(name));
   }
 
+  // The game side says where the minimap is, as parts of the screen from 0 to 1. It sits in the
+  // top left corner. The job line and the readouts are placed from that box, so they start
+  // just right of the map on any screen and never on it. The rings keep the bottom left
+  // corner, in line with the map's left edge. While the HUD is away nothing is drawn.
+  function placeByMap(d) {
+    const part = (n, fallback) => (typeof n === 'number' && n >= 0 && n <= 1 ? n : fallback);
+    const left = part(d.left, 0.025), top = part(d.top, 0.025), width = part(d.width, 0.14);
+    const root = document.documentElement.style;
+
+    root.setProperty('--map-left', (left * 100) + 'vw');
+    root.setProperty('--map-right', ((left + width) * 100) + 'vw');
+    root.setProperty('--map-top', (top * 100) + 'vh');
+    root.setProperty('--map-size', (part(d.height, 0.182) * 100) + 'vh');
+    // The safe area: how far the game keeps its own HUD from the sides and from top and bottom.
+    root.setProperty('--safe-side', (part(d.safeSide, 0.025) * 100) + 'vw');
+    root.setProperty('--safe-edge', (part(d.safeTop, 0.025) * 100) + 'vh');
+
+    document.body.classList.toggle('map', !!d.on);
+    // 'ring' is the small speedometer. 'number' is the large plain number.
+    document.body.classList.toggle('speed-ring', d.speedStyle !== 'number');
+    document.body.classList.toggle('away', !!d.away);
+  }
+
+  // The compass on the ring: N, E, S and W, and a small tick every 15 degrees between them.
+  // Built once. The whole thing turns with the camera. Each letter turns back the other way,
+  // so it always reads upright.
+  (() => {
+    const holder = $('north');
+    holder.textContent = '';
+    for (let degrees = 0; degrees < 360; degrees += 15) {
+      const spoke = el('div', 'spoke');
+      spoke.style.transform = `rotate(${degrees}deg)`;
+      const letter = { 0: 'N', 90: 'E', 180: 'S', 270: 'W' }[degrees];
+      if (letter) {
+        const mark = el('span', letter === 'N' ? 'letter n' : 'letter', letter);
+        mark.style.setProperty('--at', degrees + 'deg');
+        spoke.append(mark);
+      } else {
+        spoke.append(el('i', degrees % 45 === 0 ? 'tick long' : 'tick'));
+      }
+      holder.append(spoke);
+    }
+  })();
+
+  // The street, the area and the postal code, under the map.
+  function showPlace(d) {
+    const clean = (s) => (typeof s === 'string' ? s.slice(0, 48) : '');
+    $('street').textContent = clean(d.street);
+    $('area').textContent = [clean(d.area), clean(d.postal)].filter(Boolean).join('  ·  ');
+  }
+
+  // The layout: how far an admin moved each part from its own place, as a share of the
+  // screen's height. The map and its ring are moved by the game side, through the map's box,
+  // so they are not moved again here. The part being moved now gets an outline.
+  const MOVED_HERE = ['top', 'rings', 'drive', 'warnings'];
+  function useLayout(d) {
+    const root = document.documentElement.style, layout = d.layout || {};
+    for (const part of MOVED_HERE) {
+      const move = layout[part] || {};
+      const share = (n) => (typeof n === 'number' && n >= -1 && n <= 1 ? n : 0);
+      root.setProperty(`--${part}-x`, (share(move.x) * 100) + 'vh');
+      root.setProperty(`--${part}-y`, (share(move.y) * 100) + 'vh');
+    }
+    if (typeof d.editing === 'string') document.body.dataset.edit = d.editing;
+    else delete document.body.dataset.edit;
+  }
+
+  // North. The angle is kept running past 360, so going from 359 to 1 turns two degrees the
+  // short way and does not spin all the way back round.
+  let north = 0;
+  function turnNorth(degrees) {
+    let step = ((degrees - north) % 360 + 540) % 360 - 180;
+    north += step;
+    document.documentElement.style.setProperty('--north', north + 'deg');
+  }
+
   window.addEventListener('message', (e) => {
     const d = e.data || {};
     if (d.action === 'state' && d.state) render(d.state);
     else if (d.action === 'sound') playSound(d.name, d.volume);
+    else if (d.action === 'map') placeByMap(d);
+    else if (d.action === 'north' && typeof d.degrees === 'number') turnNorth(d.degrees);
+    else if (d.action === 'place') showPlace(d);
+    else if (d.action === 'layout') useLayout(d);
   });
 
   // For looking at the page in a browser. It does nothing in game.

@@ -13,10 +13,13 @@ local ALIVE <const> = 1
 local settings <const> = {
     healthLowBelow = 50,
     fuelLowBelow = 20,
-    -- The minimap. In a vehicle it is always on. On foot it is off.
-    minimapOnFoot = false,
+    -- The minimap stays on, on foot and in a vehicle. Set this to false for a vehicle only.
+    minimapOnFoot = true,
     -- 'mph' or 'kmh'. A boat or an aircraft always shows knots.
     roadUnit = GetConvar('dps_hud:roadUnit', 'mph'),
+    -- 'ring' is the small speedometer: an arc with the number inside. 'number' is the large
+    -- plain number.
+    speedStyle = 'ring',
 }
 
 local BOAT <const>, HELI <const>, PLANE <const> = 14, 15, 16
@@ -57,17 +60,336 @@ local function stopDriving()
     clear('altitude')
 end
 
+local BICYCLE <const> = 13
+local WIDE <const> = 16 / 9
+
+-- The round minimap in the top left corner. Each layer is { x, y, width, height } as the game
+-- takes them, measured from the bottom left of the safe zone.
+-- The ring is where the page draws its ring and the N: left and top are the gap from the safe
+-- zone's corner, size is the ring's width, all as a share of the screen's height.
+--
+-- These are a first setting and have not been checked in game yet. They are in one place so
+-- they can be tuned by looking.
+local ROUND <const> = {
+    -- The game hangs the map from the bottom of the safe zone, and ps-hud does the same. The
+    -- three layers below are ps-hud's bottom-anchored numbers, resized, then slid up to the
+    -- top corner.
+    --
+    -- drop is how far below the top of the safe zone the layers' base line sits, as a share of
+    -- the screen's height. The ring is measured from the top of the safe zone and the map from
+    -- the bottom, so the slide up is worked out from the player's own safe zone each time.
+    -- With a fixed slide the map and the ring drifted apart when that setting changed. Seen in
+    -- game.
+    drop = 0.288,
+    --
+    -- Fitted in game with live tuning (server/tune.lua) on a 2560x1440 screen, until the map
+    -- filled the ring on all four sides. What each layer turned out to be on Enhanced:
+    --   map   the icons and the player's arrow. Changing its height stretches the icons and
+    --         does not change the circle.
+    --   mask  the round cut-out.
+    --   blur  the window the map's tiles show through. Its width and height ARE the circle's
+    --         width and height. Moving it off screen takes the whole map away.
+    map  = { -0.0099, -0.024, 0.141, 0.2025 },
+    mask = {  0.1574,  0.000, 0.051, 0.157 },
+    blur = {  0.0004,  0.0203, 0.19225, 0.299 },
+    -- Placed by hand in game by the owner with /hudring, on a 2560x1440 screen.
+    ringLeft = 0.0113,
+    ringTop = 0.0437,
+    ringSize = 0.205,
+}
+
+---Where the minimap is drawn, as parts of the screen from 0 to 1. Worked out from what the
+---game reports, so it is right on any screen: 1080p, 1440p, 4K or an ultrawide.
+---The map sits in the top left corner. See placeMinimap.
+---@return number left, number top, number width, number height
+local function minimapBox()
+    local aspect = GetAspectRatio(false)
+    -- The player's safe-zone setting pulls the game's HUD in from the edges by this much.
+    local margin = (1.0 - GetSafeZoneSize()) * 0.5
+
+    local left = margin
+    -- On a screen wider than 16:9 the game keeps its HUD inside the middle 16:9 of the screen.
+    if aspect > WIDE + 0.01 then
+        local band = WIDE / aspect
+        left = (1.0 - band) / 2 + margin * band
+    end
+
+    -- The round map is as wide as it is tall. Its size is a share of the screen's height.
+    -- The last two are the safe area's own side and top gaps. Every part of the HUD keeps
+    -- inside them, on both sides, so the whole HUD moves with the screen and its settings.
+    -- An admin can move the map and its ring together. See client/layout.lua.
+    local moved = Layout.map
+    return left + (ROUND.ringLeft + moved.x) / aspect, margin + ROUND.ringTop + moved.y, ROUND.ringSize / aspect, ROUND.ringSize, left, margin
+end
+
+---Makes the game's minimap round and moves it to the top left corner. The game anchors it
+---bottom left and draws it as a rectangle.
+---
+---The map, its mask and its blur are three layers and move together. The round shape comes
+---from a small texture that replaces the game's rectangular mask. The game then needs a
+---moment in big-map mode to redraw.
+---
+---The round mask texture and the sizes are from ps-hud by Project Sloth (GPL-3.0).
+local function placeMinimap()
+    RequestStreamedTextureDict('circlemap', false)
+
+    local waited = 0
+    while not HasStreamedTextureDictLoaded('circlemap') and waited < 2000 do
+        Wait(50)
+        waited += 50
+    end
+
+    if HasStreamedTextureDictLoaded('circlemap') then
+        SetMinimapClipType(1)
+        -- Only the map's own mask. ps-hud also replaces 'radarmask1g', the blur layer's mask.
+        -- That texture does not exist on Enhanced and asking for it is an error.
+        AddReplaceTexture('platform:/textures/graphics', 'radarmasksm', 'circlemap', 'radarmasksm')
+    else
+        HudLog('the round map texture did not load: the map stays rectangular', 'warn')
+    end
+
+    -- Anchored to the bottom left, as the game and ps-hud do, then slid up. A smaller number
+    -- is higher on the screen.
+    local margin = (1.0 - GetSafeZoneSize()) * 0.5
+    local lift = 1.0 - 2 * margin - ROUND.drop
+    local m, k, b = ROUND.map, ROUND.mask, ROUND.blur
+    -- An admin's move of the map, as the game takes it: across as a share of the screen's
+    -- width, down as a share of its height.
+    local across, down = Layout.map.x / GetAspectRatio(false), Layout.map.y
+    SetMinimapComponentPosition('minimap', 'L', 'B', m[1] + across, m[2] - lift + down, m[3], m[4])
+    SetMinimapComponentPosition('minimap_mask', 'L', 'B', k[1] + across, k[2] - lift + down, k[3], k[4])
+    SetMinimapComponentPosition('minimap_blur', 'L', 'B', b[1] + across, b[2] - lift + down, b[3], b[4])
+
+    SetRadarBigmapEnabled(true, false)
+    Wait(50)
+    SetRadarBigmapEnabled(false, false)
+
+    HudLog('minimap set round, top left')
+end
+
+---@param n number
+---@return number rounded to four places, so a tiny wobble does not send a new message
+local function round4(n)
+    return math.floor(n * 10000 + 0.5) / 10000
+end
+
+-- The game's own north marker is hidden. The page draws an N on the ring.
+SetBlipAlpha(GetNorthRadarBlip(), 0)
+
+local mapShown = false
+
+-- North. The map turns with the camera, so the N travels round the ring. Looked at ten times a
+-- second while the map shows, and sent only when it has moved by two degrees or more.
 CreateThread(function()
-    local radarShown
+    local sent
 
     while true do
-        local vehicle = cache.vehicle
-        local atTheWheel = vehicle and cache.seat == -1
+        if mapShown then
+            local degrees = math.floor(GetGameplayCamRot(2).z + 0.5) % 360
+            if not sent or math.abs(degrees - sent) >= 2 then
+                sent = degrees
+                SendNUIMessage({ action = 'north', degrees = degrees })
+            end
+            Wait(100)
+        else
+            sent = nil
+            Wait(500)
+        end
+    end
+end)
 
-        local wantRadar = (vehicle and true or false) or settings.minimapOnFoot
-        if wantRadar ~= radarShown then
-            radarShown = wantRadar
+---The postal code here, when a postal script is running. The HUD holds no postal data itself.
+---@return string? postal
+local function postalHere()
+    if GetResourceState('nearest-postal') ~= 'started' then return nil end
+
+    local ok, code = pcall(function()
+        return exports['nearest-postal']:getPostal()
+    end)
+
+    return ok and code and tostring(code) or nil
+end
+
+-- The street, the area and the postal code under the map. Looked at once a second while the
+-- map shows, and sent only when one of them changed.
+CreateThread(function()
+    local sent
+
+    while true do
+        if mapShown then
+            local coords = GetEntityCoords(cache.ped)
+            local street = GetStreetNameFromHashKey((GetStreetNameAtCoord(coords.x, coords.y, coords.z)))
+            local area = GetLabelText(GetNameOfZone(coords.x, coords.y, coords.z))
+            local postal = postalHere()
+
+            local packed = ('%s|%s|%s'):format(street, area, postal)
+            if packed ~= sent then
+                sent = packed
+                SendNUIMessage({ action = 'place', street = street, area = area, postal = postal })
+            end
+        else
+            sent = nil
+        end
+
+        Wait(1000)
+    end
+end)
+
+-- Live tuning, for a test server. The server sends new numbers for the map's place and size
+-- and the map moves at once. See server/tune.lua. It only ever arrives while the server has
+-- the troubleshooting log on.
+local retune = false
+
+---@param value any
+---@return boolean
+local function isNumber(value)
+    return type(value) == 'number' and value == value and value > -5 and value < 5
+end
+
+RegisterNetEvent('dps_hud:tune', function(data)
+    if type(data) ~= 'table' then return end
+
+    for _, name in ipairs({ 'drop', 'ringLeft', 'ringTop', 'ringSize' }) do
+        if isNumber(data[name]) then ROUND[name] = data[name] end
+    end
+
+    for _, name in ipairs({ 'map', 'mask', 'blur' }) do
+        local four = data[name]
+        if type(four) == 'table' and isNumber(four[1]) and isNumber(four[2]) and isNumber(four[3]) and isNumber(four[4]) then
+            ROUND[name] = { four[1], four[2], four[3], four[4] }
+        end
+    end
+
+    retune = true
+    HudLog(('tuned: drop %.4f map %.4f %.4f %.4f %.4f mask %.4f %.4f %.4f %.4f blur %.4f %.4f %.4f %.4f'):format(
+        ROUND.drop, ROUND.map[1], ROUND.map[2], ROUND.map[3], ROUND.map[4],
+        ROUND.mask[1], ROUND.mask[2], ROUND.mask[3], ROUND.mask[4],
+        ROUND.blur[1], ROUND.blur[2], ROUND.blur[3], ROUND.blur[4]))
+end)
+
+-- /hudring: move the ring by hand, for a test server. The ring is nudged with the arrow keys
+-- until it sits on the map, and the numbers are written to the log so they can be made the
+-- default. Like live tuning, it works only while the troubleshooting log is on.
+--
+-- It does not take the keyboard or the mouse. The keys are read through the game, so the
+-- player stays in control the whole time and cannot be trapped by it.
+local UP <const>, DOWN <const>, LEFT <const>, RIGHT <const> = 172, 173, 174, 175
+local BIGGER <const>, SMALLER <const> = 10, 11          -- Page Up, Page Down
+local FASTER <const>, SAVE <const>, CANCEL <const> = 21, 191, 177   -- Shift, Enter, Backspace
+local RING_KEYS <const> = { UP, DOWN, LEFT, RIGHT, BIGGER, SMALLER, SAVE, CANCEL }
+
+local movingRing = false
+-- Set when only the ring moved: the page is told again, and the game's map is left alone.
+local resend = false
+
+RegisterCommand('hudring', function()
+    if movingRing or GetConvarInt('dps:log', 0) ~= 1 then return end
+    movingRing = true
+
+    local before = { ROUND.ringLeft, ROUND.ringTop, ROUND.ringSize }
+    SetSlot(OWN, 'warning', 'ringmove', {
+        text = 'Arrows move the ring. Shift is faster. Page Up and Down size it. Enter keeps. Backspace undoes.',
+        level = 'look',
+    })
+
+    CreateThread(function()
+        while movingRing do
+            for i = 1, #RING_KEYS do DisableControlAction(0, RING_KEYS[i], true) end
+
+            -- One pixel a press. Five with Shift held.
+            local _, screenHeight = GetActiveScreenResolution()
+            local step = (IsControlPressed(0, FASTER) and 5 or 1) / screenHeight
+            local moved = true
+
+            if IsDisabledControlJustPressed(0, UP) then ROUND.ringTop -= step
+            elseif IsDisabledControlJustPressed(0, DOWN) then ROUND.ringTop += step
+            elseif IsDisabledControlJustPressed(0, LEFT) then ROUND.ringLeft -= step
+            elseif IsDisabledControlJustPressed(0, RIGHT) then ROUND.ringLeft += step
+            elseif IsDisabledControlJustPressed(0, BIGGER) then ROUND.ringSize += step
+            elseif IsDisabledControlJustPressed(0, SMALLER) then ROUND.ringSize -= step
+            else moved = false end
+
+            if moved then resend = true end
+
+            if IsDisabledControlJustPressed(0, SAVE) then
+                movingRing = false
+                HudLog(('ring kept by hand: ringLeft %.4f ringTop %.4f ringSize %.4f'):format(ROUND.ringLeft, ROUND.ringTop, ROUND.ringSize), 'warn')
+            elseif IsDisabledControlJustPressed(0, CANCEL) then
+                movingRing = false
+                ROUND.ringLeft, ROUND.ringTop, ROUND.ringSize = before[1], before[2], before[3]
+                resend = true
+            end
+
+            Wait(0)
+        end
+
+        ClearSlot(OWN, 'warning', 'ringmove')
+    end)
+end, false)
+
+CreateThread(function()
+    local pageKnows, placedFor
+
+    while true do
+        if retune then
+            retune = false
+            placedFor, pageKnows = nil, nil
+        end
+
+        if resend then
+            resend = false
+            pageKnows = nil
+        end
+
+        -- The layout changed: an admin moved a part, or the city's layout arrived. The map is
+        -- placed again and the page is told where every part now sits.
+        if LayoutChanged then
+            LayoutChanged = false
+            placedFor, pageKnows = nil, nil
+            SendNUIMessage({ action = 'layout', layout = Layout, editing = LayoutEditing or false })
+        end
+
+        -- Placed once, and again if the screen size changes. A new size resets the game's HUD.
+        local screenWidth, screenHeight = GetActiveScreenResolution()
+        local screen = screenWidth .. 'x' .. screenHeight
+        -- The safe zone is part of it: a player can change that in the game's settings.
+        screen = ('%s safe %.3f'):format(screen, GetSafeZoneSize())
+        if screen ~= placedFor then
+            placedFor = screen
+            placeMinimap()
+        end
+
+        local vehicle = cache.vehicle
+        local isBicycle = vehicle and GetVehicleClass(vehicle) == BICYCLE
+        local atTheWheel = vehicle and cache.seat == -1 and not isBicycle
+
+        -- Before a character is loaded, and while the pause menu is open, the HUD is away.
+        -- The same while the inventory is open, so the HUD does not show through behind it.
+        local away = IsPauseMenuActive() or LocalPlayer.state.isLoggedIn ~= true or LocalPlayer.state.invOpen == true
+
+        -- Checked against the game every time, not against what was last asked for. Another
+        -- script, or a respawn, can turn the minimap back on behind the HUD's back.
+        local wantRadar = not away and ((vehicle and not isBicycle and true or false) or settings.minimapOnFoot)
+        if IsRadarHidden() == wantRadar and not IsPauseMenuActive() then
             DisplayRadar(wantRadar)
+        end
+
+        -- The page is told where the minimap is, so the small rings sit beside it and never on
+        -- it. Sent only when something changed.
+        mapShown = wantRadar
+
+        local left, top, width, height, safeSide, safeTop = minimapBox()
+        local packed = ('%s %s %.4f %.4f %.4f %.4f %.4f %.4f'):format(wantRadar, away, left, top, width, height, safeSide, safeTop)
+        if packed ~= pageKnows then
+            pageKnows = packed
+            SendNUIMessage({
+                action = 'map', on = wantRadar, away = away,
+                left = round4(left), top = round4(top), width = round4(width), height = round4(height),
+                safeSide = round4(safeSide), safeTop = round4(safeTop),
+                speedStyle = settings.speedStyle,
+            })
+            HudLog(('minimap %s, hud %s, box left %.3f top %.3f width %.3f height %.3f, screen %s'):format(
+                wantRadar and 'on' or 'off', away and 'away' or 'shown', left, top, width, height, screen))
         end
 
         if atTheWheel then
@@ -93,7 +415,8 @@ CreateThread(function()
             Wait(100)
         else
             stopDriving()
-            Wait(400)
+            -- Quicker while the ring is being moved by hand, so it follows each key press.
+            Wait((movingRing or LayoutEditing) and 50 or 400)
         end
     end
 end)
@@ -103,11 +426,23 @@ end)
 -- frame: the game only offers "hide this for one frame".
 local HIDE <const> = { 1, 3, 4, 6, 7, 8, 9, 13 }
 
+-- The game also draws its own health and armour bars under the minimap. The HUD shows both as
+-- rings, so the game's bars are told to hide. Like the text above, the game only offers this
+-- for one frame at a time. 3 means "no bars".
+local NO_BARS <const> = 3
+
 CreateThread(function()
+    local minimap = RequestScaleformMovie('minimap')
+
     while true do
         for i = 1, #HIDE do
             HideHudComponentThisFrame(HIDE[i])
         end
+
+        BeginScaleformMovieMethod(minimap, 'SETUP_HEALTH_ARMOUR')
+        ScaleformMovieMethodAddParamInt(NO_BARS)
+        EndScaleformMovieMethod()
+
         Wait(0)
     end
 end)
