@@ -75,10 +75,15 @@ local ROUND <const> = {
     -- a share of the screen's height. The game anchors the map to the bottom, and ps-hud does
     -- the same, so the three layers below are ps-hud's bottom-anchored numbers, a little
     -- bigger, each moved up by this much.
-    lift = 0.680,
-    map  = { -0.0110, -0.034, 0.203, 0.290 },
-    mask = {  0.225,   0.000, 0.073, 0.225 },
-    blur = {  0.000,   0.017, 0.284, 0.381 },
+    --
+    -- Measured in game on a 2560x1440 screen: the round map is as wide as the map layer is
+    -- tall, its middle is the layer's middle, and its bottom is a little above the layer's.
+    lift = 0.662,
+    map  = { -0.0103, -0.024, 0.141, 0.2025 },
+    mask = {  0.157,   0.000, 0.051, 0.157 },
+    -- The blur layer is a grey rectangle behind the map. Its round mask does not exist on
+    -- Enhanced, so it cannot be made round. It is put off screen.
+    blur = { -1.000,   0.000, 0.010, 0.010 },
     ringLeft = 0.012,
     ringTop = 0.050,
     ringSize = 0.205,
@@ -125,8 +130,9 @@ local function placeMinimap()
 
     if HasStreamedTextureDictLoaded('circlemap') then
         SetMinimapClipType(1)
+        -- Only the map's own mask. ps-hud also replaces 'radarmask1g', the blur layer's mask.
+        -- That texture does not exist on Enhanced and asking for it is an error.
         AddReplaceTexture('platform:/textures/graphics', 'radarmasksm', 'circlemap', 'radarmasksm')
-        AddReplaceTexture('platform:/textures/graphics', 'radarmask1g', 'circlemap', 'radarmasksm')
     else
         HudLog('the round map texture did not load: the map stays rectangular', 'warn')
     end
@@ -291,11 +297,23 @@ end)
 -- frame: the game only offers "hide this for one frame".
 local HIDE <const> = { 1, 3, 4, 6, 7, 8, 9, 13 }
 
+-- The game also draws its own health and armour bars under the minimap. The HUD shows both as
+-- rings, so the game's bars are told to hide. Like the text above, the game only offers this
+-- for one frame at a time. 3 means "no bars".
+local NO_BARS <const> = 3
+
 CreateThread(function()
+    local minimap = RequestScaleformMovie('minimap')
+
     while true do
         for i = 1, #HIDE do
             HideHudComponentThisFrame(HIDE[i])
         end
+
+        BeginScaleformMovieMethod(minimap, 'SETUP_HEALTH_ARMOUR')
+        ScaleformMovieMethodAddParamInt(NO_BARS)
+        EndScaleformMovieMethod()
+
         Wait(0)
     end
 end)
