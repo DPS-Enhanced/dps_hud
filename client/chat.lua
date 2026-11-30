@@ -26,8 +26,10 @@ exports('ChatFocus', function(keyboard, cursor)
     SetNuiFocus(keyboard == true, cursor == true)
 end)
 
--- What the page reports: a command to run, the box closed, the box or the ring was moved.
-for _, name in ipairs({ 'run', 'close', 'editDone', 'ringDone' }) do
+-- What the page reports: a command to run, the box closed, the box or the ring was moved, and
+-- "ready", which says the text field really has the keyboard. dps_chat waits for "ready" and
+-- takes the keyboard back if it does not come.
+for _, name in ipairs({ 'run', 'close', 'editDone', 'ringDone', 'ready' }) do
     RegisterNUICallback('chat_' .. name, function(data, cb)
         cb({ ok = true })
         TriggerEvent('dps_hud:chat', name, type(data) == 'table' and data or {})

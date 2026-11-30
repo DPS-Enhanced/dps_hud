@@ -38,13 +38,21 @@
       if (box.hidden) { clearInterval(focusTimer); return; }
       tries++;
       if (document.activeElement === input && document.hasFocus()) {
-        if (++held > 2) clearInterval(focusTimer);
+        // The text field has the keyboard, and has held it for three looks. Tell the game side,
+        // which is waiting for this before it trusts the box with the keyboard.
+        if (++held > 2) { clearInterval(focusTimer); post('ready'); }
         return;
       }
       held = 0;
       window.focus(); input.focus();
       const end = input.value.length; input.setSelectionRange(end, end);
-      if (tries > 30) { clearInterval(focusTimer); post('close'); closeBox(); }
+      if (tries > 30) {
+        clearInterval(focusTimer);
+        // Say what had the focus instead, so the cause can be read in the log and not guessed.
+        const has = document.activeElement;
+        if (window.dpsLog) window.dpsLog(`command box could not take the keyboard: focus is on ${has ? has.tagName + (has.id ? '#' + has.id : '') : 'nothing'}, the page ${document.hasFocus() ? 'has' : 'does not have'} focus`, 'warn');
+        post('close'); closeBox();
+      }
     }, 50);
   }
   // A click anywhere on the page puts the typing back in the field.
