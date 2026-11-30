@@ -18,7 +18,8 @@ there. Everything else joins when it matters and leaves when it does not.
 ## What it shows by itself
 
 **Top left: where.** The round minimap, always on, in a ring with N, E, S and W and small
-ticks. The street and the area sit under it. A job line and up to three readouts sit beside it.
+ticks. The street sits under it, then the area and the postal code. The postal comes from
+`dps_core`. A job line and up to three readouts sit beside it.
 
 **Bottom left: me.** The status strip, one joined bar. Each status is a segment: an icon and a
 word. The fill is the level.
@@ -348,7 +349,6 @@ Pages in `web` for looking at the HUD in a browser. They are not loaded in game.
 
 ## What is planned
 
-- The postal code under the street.
 - Race mode for race cars: a half dial with speed, revs and boost.
 - Additions for police, fire and EMS, sent by their job scripts.
 - A harness, with race mode.

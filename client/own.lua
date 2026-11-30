@@ -278,13 +278,13 @@ CreateThread(function()
     end
 end)
 
----The postal code here, when a postal script is running. The HUD holds no postal data itself.
+---The postal code here, from dps_core. The HUD holds no postal data itself.
 ---@return string? postal
 local function postalHere()
-    if GetResourceState('nearest-postal') ~= 'started' then return nil end
+    if GetResourceState('dps_core') ~= 'started' then return nil end
 
     local ok, code = pcall(function()
-        return exports['nearest-postal']:getPostal()
+        return exports.dps_core:GetPostal()
     end)
 
     return ok and code and tostring(code) or nil
