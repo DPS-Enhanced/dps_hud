@@ -21,6 +21,8 @@ client_scripts {
     'client/seatbelt.lua',
     'client/carry.lua',
     'client/race.lua',
+    -- For a test server: writes what the game says about its minimap to the troubleshooting log.
+    'client/mapcheck.lua',
     'client/sound.lua',
     'client/chat.lua',
 }
