@@ -1,0 +1,105 @@
+/* dps_hud: on duty.
+
+   When a player goes on duty for a department, the HUD shifts and stays that way until they
+   go off duty. The changes are small on purpose. The layout, the shapes and the type do not
+   move, so it is still the same city and nobody relearns the screen. What changes:
+
+     The colour    the fills and the edge take the department's colour in place of orange.
+     The echo      a faint outline of the department's badge sits behind the status strip's
+                   first block, with the callsign in it. Not a badge. The memory of one.
+     The corners   a touch squarer for police, which reads harder. Unchanged for the rest.
+     The tools     a small panel over the vehicle's bar: lights and siren, radar, plate
+                   reader, and whatever else that department's scripts send.
+
+   One attribute on the body, data-svc, carries the department. With none, nothing here applies
+   and the HUD is the civilian one. */
+
+/* The department colours. Two for the fill, left to right, and one for the edge. */
+body[data-svc] { --svc-a: #ffc24a; --svc-b: #ff8a3d; --svc-ink: var(--navy); }
+/* City police: cold blue. */
+body[data-svc='police'] { --svc-a: #7fb2ff; --svc-b: #2f6fe0; --edge: #2f6fe0; --seg-r: calc(var(--u) * 4); }
+/* County sheriff: green, the colour of the uniform. */
+body[data-svc='sheriff'] { --svc-a: #9fd08a; --svc-b: #3f8f4f; --edge: #3f8f4f; --seg-r: calc(var(--u) * 4); }
+/* Highway patrol: tan and gold. */
+body[data-svc='highway'] { --svc-a: #f0d79a; --svc-b: #c2983f; --edge: #c2983f; --seg-r: calc(var(--u) * 4); }
+/* EMS: clean, pale, calm. */
+body[data-svc='ems'] { --svc-a: #d9f3ee; --svc-b: #56c3b0; --edge: #56c3b0; }
+/* Fire: red into amber. */
+body[data-svc='fire'] { --svc-a: #ffb347; --svc-b: #e0452f; --edge: #e0452f; }
+
+/* The fills that were orange take the department's colour. A low or critical level keeps its
+   own pink and red in every department: a warning must look the same to everyone. */
+body[data-svc] .seg:not(.look):not(.now):not(.voice):not(.state):not(.reload) .fill,
+body[data-svc].speed-block .fuel:not(.look):not(.now) .have,
+body[data-svc].speed-block .big.speed::after,
+body[data-svc] .racebtn.on { background: linear-gradient(90deg, var(--svc-a) 0%, var(--svc-b) 100%); }
+body[data-svc] .tracker::before { background: linear-gradient(135deg, var(--svc-a), var(--svc-b)); box-shadow: 0 0 calc(var(--u) * 10) calc(var(--u) * 1) color-mix(in srgb, var(--svc-b) 55%, transparent); }
+/* The compass: north is the solid one, the other three are see-through. */
+body[data-svc] .spoke .letter { background: color-mix(in srgb, var(--svc-b) 50%, transparent); }
+body[data-svc] .spoke .letter.n { background: linear-gradient(135deg, var(--svc-a), var(--svc-b)); }
+
+/* The duty block: the first thing on the strip while on duty. The callsign, on an echo of the
+   department's badge. The badge is drawn as a faint outline behind the words. */
+.seg.duty { padding-left: calc(var(--u) * 34); padding-right: calc(var(--u) * 14); box-shadow: inset 0 calc(var(--u) * -2) 0 0 var(--edge); }
+.seg.duty .fill { display: none; }
+.seg.duty .g { position: absolute; left: calc(var(--u) * 5); top: 50%; width: calc(var(--u) * 26); height: calc(var(--u) * 26); margin-top: calc(var(--u) * -13); color: var(--svc-a); opacity: 0.55; }
+.seg.duty .g svg { width: 100%; height: 100%; }
+.seg.duty .w { color: var(--cream); text-shadow: 0 0 calc(var(--u) * 5) rgba(8, 16, 28, 0.9); }
+.seg.duty .n { display: block; margin-left: calc(var(--u) * 2); font: 800 calc(var(--u) * 12) 'Unbounded', 'Roboto', sans-serif; color: var(--svc-a); white-space: nowrap; }
+
+/* A larger echo of the same badge, very faint, behind the map's lower right. It is the one
+   purely decorative thing on the HUD, and it is there to say whose city this is tonight. */
+#echo {
+  position: fixed; display: none; pointer-events: none; color: var(--svc-a); opacity: 0.16;
+  width: calc(var(--u) * 150); height: calc(var(--u) * 150);
+  left: calc(var(--map-left, 3vw) + var(--map-size, 20vh) - var(--u) * 66); top: calc(var(--map-top, 7vh) + var(--map-size, 20vh) - var(--u) * 70);
+}
+body[data-svc] #echo { display: block; }
+body.away #echo, body.down #echo { display: none; }
+#echo svg { width: 100%; height: 100%; }
+
+/* The tools panel: a short stack of blocks over the vehicle's bar. Each row is one tool. */
+#tools {
+  position: fixed; right: var(--safe-side, 2.5vw); bottom: calc(var(--safe-edge, 2.5vh) + var(--u) * 60);
+  width: calc(var(--u) * 300); display: none; flex-direction: column; gap: calc(var(--u) * 2);
+  transform: translate(var(--drive-x, 0px), var(--drive-y, 0px));
+  filter: drop-shadow(0 calc(var(--u) * 2) calc(var(--u) * 8) rgba(0, 0, 0, 0.35));
+}
+body[data-svc] #tools:not(:empty) { display: flex; }
+body.away #tools, body.down #tools { display: none !important; }
+#tools .row {
+  display: flex; align-items: center; gap: calc(var(--u) * 10); min-height: calc(var(--u) * 30); padding: 0 calc(var(--u) * 12);
+  background: var(--haze); box-shadow: inset 0 calc(var(--u) * -2) 0 0 var(--edge); color: var(--cream);
+}
+#tools .row:first-child { border-radius: var(--seg-r) var(--seg-r) 0 0; }
+#tools .l { font: italic 600 calc(var(--u) * 13) var(--label); letter-spacing: 0.06em; text-transform: uppercase; color: var(--cream-quiet); }
+#tools .v { font: 800 calc(var(--u) * 14) 'Unbounded', 'Roboto', sans-serif; font-variant-numeric: tabular-nums; white-space: nowrap; }
+#tools .u { font: italic 600 calc(var(--u) * 11) var(--label); letter-spacing: 0.06em; text-transform: uppercase; color: var(--cream-quiet); margin-left: calc(var(--u) * -6); }
+#tools .push { margin-left: auto; }
+/* A row that needs a look now: a plate that came back wanted, a locked speed. */
+#tools .row.hit { background: rgba(229, 56, 59, 0.82); box-shadow: inset 0 calc(var(--u) * -2) 0 0 var(--cream); animation: seg-pulse 1100ms ease-in-out 3; }
+#tools .row.hit .l, #tools .row.hit .u { color: var(--cream); }
+
+/* A number plate, drawn as a plate: a pale block with dark letters. */
+#tools .plate { padding: calc(var(--u) * 1) calc(var(--u) * 8); border-radius: calc(var(--u) * 3); background: var(--cream); color: var(--navy); font: 800 calc(var(--u) * 13) 'Unbounded', 'Roboto', sans-serif; letter-spacing: 0.06em; }
+
+/* The light bar: six cells. Off, they are dim. With the lights on they flash in two groups,
+   in the service's own two colours. The siren adds its tone as a word. */
+#tools .bar6 { display: flex; gap: calc(var(--u) * 3); }
+#tools .bar6 i { width: calc(var(--u) * 16); height: calc(var(--u) * 10); border-radius: calc(var(--u) * 2); background: rgba(242, 234, 217, 0.16); }
+#tools .lights.on .bar6 i:nth-child(-n+3) { background: var(--light-a, #e5383b); animation: light-a 520ms steps(1) infinite; }
+#tools .lights.on .bar6 i:nth-child(n+4) { background: var(--light-b, #2f6fe0); animation: light-b 520ms steps(1) infinite; }
+@keyframes light-a { 0%, 49% { opacity: 1; box-shadow: 0 0 calc(var(--u) * 8) var(--light-a, #e5383b); } 50%, 100% { opacity: 0.18; box-shadow: none; } }
+@keyframes light-b { 0%, 49% { opacity: 0.18; box-shadow: none; } 50%, 100% { opacity: 1; box-shadow: 0 0 calc(var(--u) * 8) var(--light-b, #2f6fe0); } }
+body[data-svc='ems'] #tools, body[data-svc='fire'] #tools { --light-b: #f2ead9; }
+/* Recording: a red dot that breathes, and the time. */
+#tools .rec { width: calc(var(--u) * 9); height: calc(var(--u) * 9); border-radius: 50%; background: var(--bad); animation: rec 1400ms ease-in-out infinite; }
+@keyframes rec { 50% { opacity: 0.3; } }
+
+/* Warnings step left of the tools, as they do for the heading dial. */
+body[data-svc].speed-block #warnings { right: calc(var(--safe-side, 2.5vw) + var(--u) * 308); bottom: calc(var(--safe-edge, 2.5vh) + var(--u) * 60); }
+
+@media (prefers-reduced-motion: reduce) {
+  #tools .lights.on .bar6 i { animation: none; opacity: 1; }
+  #tools .rec, #tools .row.hit { animation: none; }
+}

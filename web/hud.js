@@ -18,6 +18,12 @@
     fuel: line('M5 21V5a2 2 0 012-2h6a2 2 0 012 2v16M4 21h12M15 9h2a2 2 0 012 2v6a1.500 1.500 0 003 0V8l-3-3M8 7h4'),
     engine: line('M4 10h3l2-3h6v3h3l2 3v5h-4l-2 2H9l-2-3H4z'),
     belt: line('M6 3l12 18M18 3v6M6 21v-6'),
+    // The echo of a badge, one for each kind of department. Outlines only.
+    badge_police: line('M12 2.500l7.500 2.500v6.500c0 4.800-3.200 8.300-7.500 10-4.300-1.700-7.500-5.200-7.500-10V5l7.500-2.500z'),
+    badge_sheriff: line('M12 2l2.300 5.100 5.500-.600-3.200 4.500 3.200 4.500-5.500-.600L12 20l-2.300-5.100-5.500.600 3.200-4.500L4.200 6.500l5.500.600L12 2z'),
+    badge_highway: line('M12 3l8 3-2 12-6 3-6-3L4 6l8-3zM8 11h8M9 14.500h6'),
+    badge_ems: line('M10.500 3h3v5.400l4.700-2.700 1.500 2.600L15 11l4.700 2.700-1.500 2.600-4.700-2.700V19h-3v-5.400l-4.700 2.700-1.500-2.600L9 11 4.300 8.300l1.500-2.600 4.700 2.700V3z'),
+    badge_fire: line('M12 2.500c1 3.500 5.500 5.500 5.500 10.500a5.500 5.500 0 01-11 0c0-2.200 1-3.600 2.200-4.800.300 1.800 1.200 2.800 2.300 3.300C10.500 8.500 11 5 12 2.500z'),
     // Handcuffs: two rings and the chain between them.
     cuffs: line('M7 15a4 4 0 100-8 4 4 0 000 8zM17 21a4 4 0 100-8 4 4 0 000 8zM10 13.500l4 2'),
     anchor: line('M12 7.2V21M5 13c0 4 3 8 7 8s7-4 7-8M8.500 11h7M12 7.200a2.200 2.200 0 100-4.400 2.200 2.200 0 000 4.400z'),
@@ -129,8 +135,11 @@
     node.classList.toggle('weapon', d.kind === 'weapon');
     node.classList.toggle('reload', d.kind === 'weapon' && !!d.reloading);
     node.classList.toggle('plain', d.kind === 'weapon' && !!d.plain);
+    // The duty block, first on the strip while on duty: the department, with the callsign
+    // beside it, on an echo of the badge.
+    node.classList.toggle('duty', d.kind === 'duty');
     const n = node.querySelector('.n');
-    const count = d.kind === 'weapon' && typeof d.count === 'string' ? d.count : '';
+    const count = (d.kind === 'weapon' || d.kind === 'duty') && typeof d.count === 'string' ? d.count : '';
     if (n.textContent !== count) n.textContent = count;
   }
 
@@ -293,6 +302,50 @@
     render(lastState);
   }
 
+  // On duty. The game side says which department the player is on duty for, and the HUD shifts
+  // until they go off duty: the department's colour, an echo of its badge, and its tools.
+  // With no department the HUD is the civilian one.
+  const SERVICES = new Set(['police', 'sheriff', 'highway', 'ems', 'fire']);
+  let duty = null;
+
+  // One row of the tools panel, from what the game side sent. Every word goes in as text.
+  function toolRow(t) {
+    const row = el('div', 'row' + (t.hit ? ' hit' : ''));
+
+    if (t.tool === 'lights') {
+      // Off, lights only, or lights and siren. The siren's tone is the word at the end.
+      row.classList.add('lights');
+      row.classList.toggle('on', t.state === 'lights' || t.state === 'siren');
+      const bar = el('div', 'bar6');
+      for (let i = 0; i < 6; i++) bar.append(el('i'));
+      row.append(el('span', 'l', 'Lights'), bar, el('span', 'v push', t.state === 'siren' ? String(t.tone || 'Siren').slice(0, 10) : (t.state === 'lights' ? 'Silent' : 'Off')));
+    } else if (t.tool === 'radar') {
+      // The speed of the car ahead and the car behind, and a speed that has been locked.
+      row.append(el('span', 'l', 'Front'), el('span', 'v', String(t.front ?? '--')), el('span', 'l', 'Rear'), el('span', 'v', String(t.rear ?? '--')));
+      if (t.lock != null) row.append(el('span', 'l push', 'Lock'), el('span', 'v', String(t.lock)), el('span', 'u', 'mph'));
+    } else if (t.tool === 'plate') {
+      // The plate reader: a plate, and what came back for it.
+      row.append(el('span', 'l', String(t.side || 'Plate').slice(0, 6)), el('span', 'plate', String(t.plate || '').slice(0, 9)), el('span', 'v push', String(t.note || 'Clear').slice(0, 14)));
+    } else if (t.tool === 'rec') {
+      row.append(el('span', 'rec'), el('span', 'l', 'Body cam'), el('span', 'v push', String(t.time || '').slice(0, 9)));
+    } else {
+      row.append(el('span', 'l', String(t.label || '').slice(0, 14)), el('span', 'v push', String(t.value || '').slice(0, 14)));
+      if (t.unit) row.append(el('span', 'u', String(t.unit).slice(0, 6)));
+    }
+
+    return row;
+  }
+
+  function useService(d) {
+    const svc = SERVICES.has(d.dept) ? d.dept : null;
+    if (svc) document.body.dataset.svc = svc; else delete document.body.dataset.svc;
+
+    duty = svc ? { key: '#duty', kind: 'duty', glyph: 'badge_' + svc, label: String(d.name || svc).slice(0, 10), count: String(d.callsign || '').slice(0, 10), value: 1, max: 1 } : null;
+    $('echo').innerHTML = svc ? GLYPH['badge_' + svc] : '';
+    $('tools').replaceChildren(...(svc && Array.isArray(d.tools) ? d.tools.slice(0, 6).map(toolRow) : []));
+    render(lastState);
+  }
+
   // The crosshair: our own small mark, shown only while the player aims. `spread` runs from 0,
   // still and steady, to 1, moving or firing, and opens the mark a little.
   function useAim(d) {
@@ -431,6 +484,8 @@
     const dials = state.dials || [];
     const strip = dials.filter((d) => SMALL.has(d.kind) || !d.kind);
     if (voice) strip.unshift(voice);
+    // On duty, the duty block is the very first thing on the strip.
+    if (duty) strip.unshift(duty);
     if (weapon) strip.push(weapon);
     sync($('rings'), strip, makeRing, updateRing);
     // Height first, then speed, so speed always sits in the same corner.
@@ -644,6 +699,7 @@
     else if (d.action === 'weapon') useWeapon(d);
     else if (d.action === 'aim') useAim(d);
     else if (d.action === 'race') useRace(d);
+    else if (d.action === 'service') useService(d);
   });
 
   // For looking at the page in a browser. It does nothing in game.

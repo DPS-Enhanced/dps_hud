@@ -42,6 +42,7 @@ files {
     'web/nav.css',
     'web/weapon.css',
     'web/race.css',
+    'web/service.css',
     'web/log.js',
     'web/hud.js',
     'web/chat.css',
