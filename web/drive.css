@@ -1,0 +1,66 @@
+/* dps_hud: the car bar.
+
+   The mirror of the status strip, along the bottom right. One joined bar. Speed is its end
+   block. Fuel is a segment whose fill is the level. A trouble with the vehicle, such as a
+   seatbelt off or a damaged engine, joins the bar only while it matters.
+
+   Same rules as the status strip: the fill is the level, the thin edge stays, low deepens to
+   red, nearly empty pulses.
+
+   This is the 'block' speed style. The older round and plain styles are in hud.css. */
+
+body.speed-block #drive { flex-direction: row-reverse; align-items: flex-end; gap: calc(var(--u) * 2); text-shadow: none; filter: drop-shadow(0 calc(var(--u) * 2) calc(var(--u) * 8) rgba(0, 0, 0, 0.35)); }
+/* The blocks are built with speed last, so in a plain row speed is the end block on the right,
+   with height and climb to its left. */
+body.speed-block #drive .nums { flex-direction: row; align-items: flex-end; gap: calc(var(--u) * 2); }
+
+/* Speed, height and heading: blocks with a number and a unit. Speed is the tallest, at the end. */
+body.speed-block .big {
+  position: relative; display: flex; align-items: baseline; gap: calc(var(--u) * 7);
+  height: var(--seg-h); padding: 0 calc(var(--u) * 14); box-sizing: border-box;
+  background: var(--haze); overflow: hidden; text-align: left;
+  box-shadow: inset 0 calc(var(--u) * -2) 0 0 rgba(242, 234, 217, 0.22);
+}
+body.speed-block .big .arc { display: none; }
+body.speed-block .big .n { font-family: var(--voice); font-weight: 800; font-size: calc(var(--u) * 20); line-height: var(--seg-h); letter-spacing: -0.02em; color: var(--cream); }
+body.speed-block .big .u { font: italic 600 calc(var(--u) * 14) var(--label); text-transform: uppercase; letter-spacing: 0.05em; color: var(--cream-quiet); }
+
+body.speed-block .big.speed { height: calc(var(--u) * 56); padding: 0 calc(var(--u) * 18) 0 calc(var(--u) * 16); border-top-left-radius: var(--seg-r); border-top-right-radius: var(--seg-r); border-bottom-right-radius: var(--seg-r); min-width: calc(var(--u) * 118); justify-content: flex-end; }
+body.speed-block .big.speed .n { font-size: calc(var(--u) * 38); line-height: calc(var(--u) * 54); font-variant-numeric: tabular-nums; }
+/* The line under the speed grows with it. */
+body.speed-block .big.speed::after { content: ''; position: absolute; left: 0; bottom: 0; height: calc(var(--u) * 3); width: var(--lvl, 0%); background: linear-gradient(90deg, #ffc24a, #ff8a3d 60%, #ff5c8a); transition: width 180ms linear; }
+
+/* Fuel: a segment whose fill is the level. */
+body.speed-block .fuel {
+  position: relative; display: flex; align-items: center; width: auto; min-width: calc(var(--u) * 132); margin: 0;
+  height: var(--seg-h); box-sizing: border-box; background: var(--haze); overflow: hidden;
+  border-top-left-radius: var(--seg-r); border-bottom-left-radius: var(--seg-r);
+  box-shadow: inset 0 calc(var(--u) * -2) 0 0 var(--edge);
+}
+body.speed-block .fuel .line { position: absolute; inset: 0; height: auto; border-radius: 0; background: none; box-shadow: none; }
+body.speed-block .fuel .have { height: 100%; border-radius: 0; background: linear-gradient(90deg, #ffc24a 0%, #ff8a3d 100%); opacity: 0.92; transition: width 700ms var(--tide), background 500ms linear; }
+body.speed-block .fuel .have::after { content: none; }
+body.speed-block .fuel .label {
+  position: relative; z-index: 1; display: flex; align-items: center; justify-content: space-between; gap: calc(var(--u) * 14);
+  width: 100%; margin: 0; padding: 0 calc(var(--u) * 14) 0 calc(var(--u) * 12);
+  font: italic 700 calc(var(--u) * 19) var(--label); text-transform: uppercase; letter-spacing: 0.03em;
+  color: var(--navy); text-shadow: 0 0 calc(var(--u) * 5) rgba(242, 234, 217, 0.9), 0 0 calc(var(--u) * 2) rgba(242, 234, 217, 0.9);
+}
+body.speed-block .fuel .label span:last-child { font-size: calc(var(--u) * 16); background: none; padding: 0; border-radius: 0; color: inherit; }
+body.speed-block .fuel.look .have { background: linear-gradient(90deg, #ff8a3d 0%, #ff5c8a 100%); }
+body.speed-block .fuel.look { box-shadow: inset 0 calc(var(--u) * -2) 0 0 #ff5c8a; }
+body.speed-block .fuel.now .have { background: var(--bad); }
+body.speed-block .fuel.now { box-shadow: inset 0 calc(var(--u) * -2) 0 0 var(--bad); animation: seg-pulse 1100ms ease-in-out 3; }
+body.speed-block .fuel.now .label, body.speed-block .fuel.now .label span:last-child { color: var(--cream); background: none; text-shadow: 0 0 calc(var(--u) * 5) rgba(8, 16, 28, 0.9); }
+
+/* Troubles with the vehicle, and any other warning: blocky, joined in a row just above the
+   car bar, so they read as part of it. */
+body.speed-block #warnings { right: var(--safe-side, 2.5vw); bottom: calc(var(--safe-edge, 2.5vh) + var(--u) * 64); gap: calc(var(--u) * 2); max-width: calc(var(--u) * 560); filter: drop-shadow(0 calc(var(--u) * 2) calc(var(--u) * 8) rgba(0, 0, 0, 0.35)); }
+body.speed-block .warn { height: var(--seg-h); border-radius: 0; padding: 0 calc(var(--u) * 14) 0 calc(var(--u) * 10); gap: calc(var(--u) * 8); font: italic 700 calc(var(--u) * 18) var(--label); text-transform: uppercase; letter-spacing: 0.03em; box-shadow: none; }
+body.speed-block .warn:first-child { border-top-right-radius: var(--seg-r); border-bottom-right-radius: var(--seg-r); }
+body.speed-block .warn:last-child { border-top-left-radius: var(--seg-r); border-bottom-left-radius: var(--seg-r); }
+body.speed-block .warn .c { width: calc(var(--u) * 20); height: calc(var(--u) * 20); border-radius: calc(var(--u) * 5); }
+body.speed-block .warn.noglyph { padding-left: calc(var(--u) * 14); }
+body.speed-block .warn.now { animation: seg-pulse 1100ms ease-in-out 3; }
+
+@media (prefers-reduced-motion: reduce) { body.speed-block .fuel.now, body.speed-block .warn.now { animation: none; } }

@@ -64,9 +64,12 @@ body.away #mapedge, body.down #mapedge { display: none; }
 .spoke { position: absolute; inset: 0; }
 .spoke .tick { position: absolute; left: 50%; top: calc(var(--u) * -7); width: calc(var(--u) * 1.5); height: calc(var(--u) * 5); margin-left: calc(var(--u) * -0.75); border-radius: 999px; background: var(--cream); opacity: 0.6; box-shadow: 0 0 calc(var(--u) * 3) rgba(0, 0, 0, 0.6); }
 .spoke .tick.long { height: calc(var(--u) * 8); top: calc(var(--u) * -10); opacity: 0.85; }
-.spoke .letter { position: absolute; left: 50%; top: 0; transform: translate(-50%, -50%) rotate(calc((var(--north, 0deg) + var(--at, 0deg)) * -1)); width: calc(var(--u) * 20); height: calc(var(--u) * 20); border-radius: 50%; background: var(--haze); color: var(--cream); font: 700 calc(var(--u) * 12) 'Roboto', Arial, sans-serif; display: flex; align-items: center; justify-content: center; }
-/* North is the one that matters, so it is the one that is lit. */
-.spoke .letter.n { background: var(--cream); color: var(--navy); font-weight: 800; }
+.spoke .letter { position: absolute; left: 50%; top: 0; transform: translate(-50%, -50%) rotate(calc((var(--north, 0deg) + var(--at, 0deg)) * -1)); width: calc(var(--u) * 20); height: calc(var(--u) * 20); border-radius: 50%; color: var(--cream); font: 700 calc(var(--u) * 12) 'Roboto', Arial, sans-serif; display: flex; align-items: center; justify-content: center;
+  /* A see-through orange circle with a firmer orange edge. It ties the map's ring to the
+     orange of the status strip and the vehicle's bar. Chosen by the owner. */
+  background: rgba(255, 138, 61, 0.5); box-shadow: inset 0 0 0 calc(var(--u) * 1.5) rgba(255, 138, 61, 0.9); }
+/* North is the one that matters, so it is the solid one. */
+.spoke .letter.n { background: linear-gradient(135deg, #ffc24a, #ff8a3d); color: var(--navy); font-weight: 800; box-shadow: none; }
 
 /* Under the map: the street, then the area and the postal code. Small, quiet, centred on the map. */
 #place { position: fixed; left: var(--map-left, 2.5vw); top: calc(var(--map-top, 2.5vh) + var(--map-size, 20.5vh) + var(--u) * 11); width: var(--map-size, 20.5vh); text-align: center; text-shadow: var(--on-world); display: none; }
@@ -79,7 +82,7 @@ body.away #place, body.down #place { display: none; }
 /* The rings keep the bottom left corner. Their left edge lines up with the minimap's, and they
    sit as far from the bottom as the map sits from the top. The game side sends both, so this
    is right on any screen. */
-#rings { position: fixed; left: var(--safe-side, 2.5vw); bottom: var(--safe-edge, 2.5vh); display: flex; gap: calc(var(--u) * 9); align-items: flex-end; }
+#rings { position: fixed; left: var(--safe-side, 2.5vw); bottom: var(--safe-edge, 2.5vh); display: flex; align-items: flex-end; }
 
 /* The layout. An admin can move each part from its own place. The move is a share of the
    screen's height, so one layout fits every screen. The map and its ring are moved by the game
@@ -98,22 +101,9 @@ body[data-edit='top'] #top, body[data-edit='rings'] #rings, body[data-edit='driv
 
 /* Before a character is loaded, and while the pause menu is open, the HUD is away. */
 body.away #top, body.away #rings, body.away #drive, body.away #warnings { display: none; }
-.ring { position: relative; width: calc(var(--u) * 40); height: calc(var(--u) * 40); border-radius: 50%; background: var(--haze); box-shadow: 0 0 calc(var(--u) * 12) calc(var(--u) * 4) rgba(8, 16, 28, 0.22); transition: background-color 400ms var(--tide); }
-.ring svg.r { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg); }
-.ring .track { fill: none; stroke: var(--cream-faint); stroke-width: 3; }
-.ring .fill { fill: none; stroke: url(#sun); stroke-width: 3; stroke-linecap: round; transition: stroke-dashoffset 700ms var(--tide); }
-.ring .g { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: var(--cream); font: 700 calc(var(--u) * 12) 'Roboto', Arial, sans-serif; }
-.ring .g svg { width: calc(var(--u) * 15); height: calc(var(--u) * 15); }
-/* Lit, not tinted: a dial that needs you lights up like a window at dusk. */
-.ring.look { background: var(--cream); }
-.ring.look .g { color: var(--navy); }
-.ring.look .track { stroke: rgba(14, 26, 43, 0.18); }
-.ring.look .fill { stroke: var(--navy); }
-/* Far past the mark: red, breathing slowly. */
-.ring.now { background: var(--bad); animation: breathe 1800ms ease-in-out infinite; }
-.ring.now .track { stroke: rgba(242, 234, 217, 0.3); }
-.ring.now .fill { stroke: var(--cream); }
-@keyframes breathe { 50% { box-shadow: 0 0 calc(var(--u) * 18) calc(var(--u) * 7) rgba(229, 56, 59, 0.45); } }
+/* The status strip is in strip.css. */
+.seg .g { filter: drop-shadow(0 0 calc(var(--u) * 2) rgba(242, 234, 217, 0.9)); }
+.seg.now .g { filter: none; }
 
 /* What you are driving: bottom right. Speed, height, and fuel as a horizon. */
 #drive { position: fixed; right: var(--safe-side, 2.5vw); bottom: var(--safe-edge, 2.5vh); display: flex; flex-direction: column; align-items: flex-end; text-shadow: var(--on-world); }

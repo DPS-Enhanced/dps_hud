@@ -17,32 +17,42 @@
   user-select: text;
 }
 
-/* The box: bottom middle, unless an admin has placed it elsewhere with /chatbox. */
-.box { position: fixed; left: 50%; bottom: calc(var(--u) * 56); width: calc(var(--u) * 720); transform: translateX(-50%); display: flex; flex-direction: column; animation: rise 300ms var(--tide) both; }
-.box.placed { transform: none; animation: none; }
+/* The box opens on the status strip, in the strip's own spot, with the strip's height and
+   edge. Its right end is straight, because the strip is joined onto it. The strip slides
+   over by the box's width: see strip.css. It follows the strip when an admin has moved the
+   strip with /hudlayout. */
+.box { position: fixed; left: var(--safe-side, 2.5vw); bottom: var(--safe-edge, 2.5vh); width: calc(var(--u) * 440); display: flex; flex-direction: column;
+  transform: translate(var(--rings-x, 0px), var(--rings-y, 0px)); animation: slide 320ms var(--tide) both; }
 .box[hidden] { display: none; }
-@keyframes rise { from { opacity: 0; transform: translate(-50%, calc(var(--u) * 16)); } to { opacity: 1; transform: translate(-50%, 0); } }
+@keyframes slide { from { opacity: 0; margin-left: calc(var(--u) * -30); } to { opacity: 1; margin-left: 0; } }
 
-/* One pill of haze, with a small sun. */
-.bar { display: flex; align-items: center; gap: calc(var(--u) * 14); height: calc(var(--u) * 58); padding: 0 calc(var(--u) * 20); border-radius: 999px; background: var(--haze); box-shadow: var(--haze-edge); }
-.sun { flex: none; width: calc(var(--u) * 18); height: calc(var(--u) * 18); border-radius: 50%; background: var(--sun); box-shadow: 0 0 calc(var(--u) * 12) calc(var(--u) * 2) rgba(255, 170, 80, 0.45); }
-#in { flex: 1; min-width: 0; background: transparent; border: 0; outline: 0; color: var(--cream); caret-color: #ffc24a; font: 500 calc(var(--u) * 19) Roboto, Arial, sans-serif; }
+/* A box an admin has placed somewhere else with /chatbox stands alone: both ends rounded,
+   and it does not follow the strip. */
+.box.placed { transform: none; animation: none; }
+.box.placed .bar, .box.edit .bar { border-radius: var(--seg-r); }
+
+.bar { display: flex; align-items: center; gap: calc(var(--u) * 10); height: var(--seg-h); padding: 0 calc(var(--u) * 12); border-radius: var(--seg-r) 0 0 var(--seg-r); background: var(--haze);
+  box-shadow: inset 0 calc(var(--u) * -2) 0 0 var(--edge); }
+/* The small mark at the front: a block, like the strip, not a round sun. */
+.sun { flex: none; width: calc(var(--u) * 10); height: calc(var(--u) * 10); border-radius: calc(var(--u) * 3); background: var(--sun); }
+#in { flex: 1; min-width: 0; background: transparent; border: 0; outline: 0; color: var(--cream); caret-color: #ffc24a; font: 500 calc(var(--u) * 16) Roboto, Arial, sans-serif; }
 #in::placeholder { color: rgba(242, 234, 217, 0.5); }
 
 /* Matching commands list above the box and grow upward. The box itself never moves. */
-.sug { position: absolute; left: 0; right: 0; bottom: calc(100% + var(--u) * 10); list-style: none; margin: 0; padding: calc(var(--u) * 10); display: flex; flex-direction: column; gap: calc(var(--u) * 2);
-  border-radius: calc(var(--u) * 28); background: var(--haze); box-shadow: var(--haze-edge); max-height: calc(var(--u) * 420); overflow: hidden; }
+.sug { position: absolute; left: 0; right: 0; bottom: calc(100% + var(--u) * 8); list-style: none; margin: 0; padding: calc(var(--u) * 6); display: flex; flex-direction: column; gap: calc(var(--u) * 2);
+  border-radius: var(--seg-r); background: var(--haze); max-height: calc(var(--u) * 320); overflow: hidden; }
 .sug:empty { display: none; }
-.sug li { display: flex; align-items: center; gap: calc(var(--u) * 12); min-height: calc(var(--u) * 44); padding: 0 calc(var(--u) * 18); border-radius: 999px; color: var(--cream); font-size: calc(var(--u) * 16); }
-.sug li .n { font-weight: 700; }
+.sug li { display: flex; align-items: center; gap: calc(var(--u) * 10); min-height: calc(var(--u) * 32); padding: 0 calc(var(--u) * 10); border-radius: calc(var(--u) * 7); color: var(--cream); font-size: calc(var(--u) * 14); }
+/* The command's name is in the strip's label face: slanted capitals. */
+.sug li .n { font: italic 700 calc(var(--u) * 17) var(--label); text-transform: uppercase; letter-spacing: 0.03em; }
 .sug li .p { color: var(--cream-quiet); }
-.sug li .h { margin-left: auto; color: var(--cream-quiet); font-size: calc(var(--u) * 15); text-align: right; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 55%; }
+.sug li .h { margin-left: auto; color: var(--cream-quiet); font-size: calc(var(--u) * 13); text-align: right; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 55%; }
 /* Lit, not tinted: the row in focus. */
 .sug li.on { background: var(--cream); color: var(--navy); }
 .sug li.on .p, .sug li.on .h { color: rgba(14, 26, 43, 0.7); }
 
 /* Move mode (/chatbox): an admin drags the box. The spot is kept for every player. */
-.box.edit { cursor: move; outline: calc(var(--u) * 2) dashed var(--cream); outline-offset: calc(var(--u) * 6); border-radius: 999px; }
+.box.edit { cursor: move; outline: calc(var(--u) * 2) dashed var(--cream); outline-offset: calc(var(--u) * 6); border-radius: var(--seg-r); }
 .box.edit #in { pointer-events: none; }
 
 /* /me, /do and /try over a head: a small pill of haze with cream words. A cream chip says which. */

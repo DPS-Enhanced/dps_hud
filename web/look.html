@@ -1,0 +1,303 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>DPS HUD: the status strip, moving</title>
+<!-- A preview for a browser. It is not loaded in game.
+
+     It shows the real HUD page in a frame and drives it the way the game does, through a
+     scripted loop: healthy, hit, low, critical, a medical condition, healed, hungry, and the
+     command window opening. The caption says what is happening.
+
+     Two things here are stand-ins and not the real thing:
+       the background and the dark circle where the game's map goes
+       the command window, which shows the idea of it joining the strip. The real one is
+       built separately.
+     The label font is loaded from the internet here. In game it would ship in the resource. -->
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #333338; font-family: Arial, sans-serif; }
+  #world { position: fixed; inset: 0; background: linear-gradient(#5d7fa3, #c9a78a 60%, #4a4a4f 60%, #333338); }
+  #map { position: fixed; border-radius: 50%; background: radial-gradient(#3c4f5e, #1c2630); }
+  iframe { position: fixed; inset: 0; width: 100%; height: 100%; border: 0; background: transparent; }
+  #caption { position: fixed; left: 50%; top: 30vh; transform: translateX(-50%); padding: 1.1vh 2.4vh; border-radius: 1.2vh; background: rgba(8, 16, 28, 0.78); color: #f2ead9; font-size: 2.1vh; font-weight: 600; text-align: center; max-width: 60vw; }
+  #caption small { display: block; margin-top: 0.4vh; font-weight: 400; font-size: 1.6vh; color: #b9c4d0; }
+
+  /* The switch between the three skins. Not part of the HUD. */
+  #skins { position: fixed; left: 50%; bottom: 3vh; transform: translateX(-50%); display: flex; gap: 0.6vh; padding: 0.6vh; border-radius: 1.4vh; background: rgba(8, 16, 28, 0.82); }
+  #skins button { border: 0; cursor: pointer; padding: 1vh 1.8vh; border-radius: 1vh; background: transparent; color: #b9c4d0; font: 600 1.7vh Arial, sans-serif; text-align: left; }
+  #skins button b { display: block; color: #f2ead9; font-size: 1.9vh; }
+  #skins button.on { background: #f2ead9; color: #44566b; } #skins button.on b { color: #0e1a2b; }
+
+  /* Two prompts in the version 1 look, drawn here as stand-ins so the HUD can be judged next
+     to them: a notification, and a key hint. In game these come from the DPS build of ox_lib. */
+  @font-face { font-family: 'Unbounded'; src: url('fonts/Unbounded-Variable.woff2') format('woff2'); font-weight: 200 900; }
+  @font-face { font-family: 'Roboto'; src: url('fonts/Roboto-Medium.ttf') format('truetype'); font-weight: 500; }
+  @font-face { font-family: 'Roboto'; src: url('fonts/Roboto-Bold.ttf') format('truetype'); font-weight: 700; }
+  @font-face { font-family: 'Barlow Condensed'; src: url('fonts/BarlowCondensed-SemiBoldItalic.woff2') format('woff2'); font-weight: 600; font-style: italic; }
+  @font-face { font-family: 'Barlow Condensed'; src: url('fonts/BarlowCondensed-BoldItalic.woff2') format('woff2'); font-weight: 700; font-style: italic; }
+
+  #tag { position: fixed; right: 4vh; top: 12.6vh; color: #b9c4d0; font: 400 1.4vh Arial, sans-serif; }
+
+  /* The prompts as locked today, version 1: round, cream, the sun. */
+  #note { position: fixed; right: 0; top: 16vh; display: flex; align-items: center; gap: 1.3vh; padding: 1.1vh 1.4vh 1.1vh 2.6vh; border-radius: 99vh 0 0 99vh; background: rgba(8, 16, 28, 0.6); box-shadow: 0 0 2.6vh 1vh rgba(8, 16, 28, 0.22); color: #f2ead9; }
+  #note .t { font: 600 1.75vh 'Unbounded', sans-serif; letter-spacing: -0.01em; } #note .d { font: 500 1.5vh 'Roboto', Arial, sans-serif; color: rgba(242, 234, 217, 0.72); margin-top: 0.2vh; }
+  #note .sun { width: 3.4vh; height: 3.4vh; border-radius: 50%; background: linear-gradient(135deg, #ffc24a 0%, #ff8a3d 48%, #ff5c8a 100%); box-shadow: 0 0 1.2vh 0.2vh rgba(255, 170, 80, 0.45); }
+  #hint { position: fixed; right: 4vh; top: 46vh; display: flex; align-items: center; gap: 1.1vh; color: #f2ead9; font: 500 1.75vh 'Roboto', Arial, sans-serif; text-shadow: 0 0.2vh 0.8vh rgba(0, 0, 0, 0.65); }
+  #hint .k { width: 3.2vh; height: 3.2vh; border-radius: 50%; background: #f2ead9; color: #0e1a2b; font: 700 1.6vh 'Roboto', Arial, sans-serif; display: flex; align-items: center; justify-content: center; text-shadow: none; }
+
+  /* The same two prompts in the look the owner chose for the HUD, skin 1, so they share its
+     voice: a block joined to the screen's edge with soft outer corners, the orange edge under
+     it, the title in the narrow slanted label face, and a square key. Shown while skin 1 is
+     the one being worn. */
+  body.match #note { top: 16vh; gap: 1.2vh; padding: 0 1.6vh 0 1.4vh; height: 5.4vh; border-radius: 1.05vh 0 0 1.05vh; background: rgba(8, 16, 28, 0.62); box-shadow: inset 0 -0.2vh 0 0 #ff8a3d, 0 0.2vh 0.8vh rgba(0, 0, 0, 0.35); flex-direction: row-reverse; }
+  body.match #note .t { font: italic 700 2.05vh 'Barlow Condensed', sans-serif; text-transform: uppercase; letter-spacing: 0.03em; }
+  body.match #note .d { font: italic 600 1.5vh 'Barlow Condensed', sans-serif; text-transform: uppercase; letter-spacing: 0.05em; margin-top: 0; }
+  body.match #note .sun { width: 1.3vh; height: 1.3vh; border-radius: 0.35vh; box-shadow: none; background: linear-gradient(90deg, #ffc24a, #ff8a3d); }
+  body.match #hint { gap: 0; height: 3.3vh; border-radius: 1.05vh; background: rgba(8, 16, 28, 0.62); box-shadow: inset 0 -0.2vh 0 0 #ff8a3d, 0 0.2vh 0.8vh rgba(0, 0, 0, 0.35); overflow: hidden; text-shadow: none; font: italic 700 1.85vh 'Barlow Condensed', sans-serif; text-transform: uppercase; letter-spacing: 0.03em; padding-right: 1.4vh; }
+  body.match #hint .k { width: 3.3vh; height: 3.3vh; border-radius: 0; margin-right: 1.1vh; background: linear-gradient(90deg, #ffc24a, #ff8a3d); font: 700 1.6vh 'Roboto', Arial, sans-serif; }
+</style>
+</head>
+<body>
+<div id="world"></div>
+<div id="map"></div>
+<iframe id="hud" src="index.html" title="The HUD page"></iframe>
+<div id="caption">Loading</div>
+
+<div id="tag">The prompts, in the look that is locked today:</div>
+<div id="note"><div><div class="t">Paid</div><div class="d">$180 for the tow job</div></div><div class="sun"></div></div>
+<div id="hint"><span class="k">E</span><span>Open the door</span></div>
+
+<div id="skins">
+  <button data-skin="" class="on"><b>1. As drawn</b>Slanted capitals, orange fill</button>
+  <button data-skin="own"><b>2. Own face</b>Upright labels, orange fill</button>
+  <button data-skin="family"><b>3. Version 1</b>Upright labels, cream fill, the sun rides the end</button>
+</div>
+
+<script>
+(() => {
+  const frame = document.getElementById('hud'), caption = document.getElementById('caption'), map = document.getElementById('map');
+  const MARGIN = 0.025, SIZE = 0.205, RING_LEFT = 0.0113, RING_TOP = 0.0437;
+
+  const CMD_CSS = `
+    #cmd { position: fixed; left: var(--safe-side, 2.5vw); bottom: var(--safe-edge, 2.5vh); width: calc(var(--u) * 440); display: flex; flex-direction: column; gap: calc(var(--u) * 8); font-family: Roboto, Arial, sans-serif; opacity: 0; transform: translateX(calc(var(--u) * -30)); transition: opacity 260ms ease-out, transform 320ms var(--tide); pointer-events: none; }
+    body.typing #cmd { opacity: 1; transform: none; }
+    #cmd .list { border-radius: var(--seg-r); background: rgba(8,16,28,.68); padding: calc(var(--u) * 6); display: flex; flex-direction: column; gap: calc(var(--u) * 2); }
+    #cmd .row { display: flex; align-items: center; gap: calc(var(--u) * 10); height: calc(var(--u) * 32); padding: 0 calc(var(--u) * 10); border-radius: calc(var(--u) * 7); color: var(--cream); font-size: calc(var(--u) * 14); }
+    #cmd .row b { font: italic 700 calc(var(--u) * 17) var(--label); letter-spacing: .03em; text-transform: uppercase; }
+    #cmd .row span { color: var(--cream-quiet); } #cmd .row i { margin-left: auto; font-style: normal; color: var(--cream-quiet); font-size: calc(var(--u) * 13); }
+    #cmd .row.on { background: var(--cream); color: var(--navy); } #cmd .row.on span, #cmd .row.on i { color: rgba(14,26,43,.65); }
+    #cmd .bar { display: flex; align-items: center; gap: calc(var(--u) * 10); height: var(--seg-h); padding: 0 calc(var(--u) * 12); border-radius: var(--seg-r) 0 0 var(--seg-r); background: rgba(8,16,28,.68); color: var(--cream); font-size: calc(var(--u) * 16); font-weight: 500; box-shadow: inset 0 calc(var(--u) * -2) 0 0 var(--edge); }
+    #cmd .dot { width: calc(var(--u) * 10); height: calc(var(--u) * 10); border-radius: calc(var(--u) * 3); background: var(--sun); }
+    #cmd .caret { width: calc(var(--u) * 2); height: calc(var(--u) * 18); background: #ffc24a; margin-left: calc(var(--u) * -6); animation: blink 900ms steps(1) infinite; }
+    @keyframes blink { 50% { opacity: 0; } }`;
+
+  // The three skins. Skin 1 is the HUD's own styles, as drawn. Skins 2 and 3 are laid over it
+  // here, in the preview only, so they can be compared before one is built.
+  //   own      labels upright, in the HUD's own two faces, sentence case. Fill stays orange.
+  //   family   the same labels, and the fills go cream with the sun riding the end, as the
+  //            progress bar does in version 1 of the look.
+  const SKIN_CSS = `
+    body.skin-own, body.skin-family { --label: 'Roboto', Arial, sans-serif; }
+    body[class*='skin-'] .seg .w, body[class*='skin-'] .fuel .label, body[class*='skin-'] .warn, body[class*='skin-'] .big .u,
+    body[class*='skin-'] .readout .l, body[class*='skin-'] .readout .v, body[class*='skin-'] #street, body[class*='skin-'] #area,
+    body[class*='skin-'] #cmd .row b, body[class*='skin-'] .ray .pt { font-style: normal; text-transform: none; letter-spacing: 0; }
+    body[class*='skin-'] .seg .w, body[class*='skin-'] .fuel .label { font-size: calc(var(--u) * 16); font-weight: 700; }
+    body[class*='skin-'] .warn { font-size: calc(var(--u) * 15); }
+    body[class*='skin-'] .tracker { font: 600 calc(var(--u) * 15) var(--voice); text-transform: none; letter-spacing: -0.01em; }
+    body[class*='skin-'] .readout .l { font-size: calc(var(--u) * 12); font-weight: 500; }
+    body[class*='skin-'] .readout .v { font: 600 calc(var(--u) * 15) var(--voice); }
+    body[class*='skin-'] #street { font-size: calc(var(--u) * 15); font-weight: 700; }
+    body[class*='skin-'] #area { font-size: calc(var(--u) * 12); font-weight: 500; }
+    body[class*='skin-'] .big .u { font-size: calc(var(--u) * 12); font-weight: 500; }
+    body[class*='skin-'] .ray .pt { font-size: calc(var(--u) * 12); font-weight: 500; } body[class*='skin-'] .ray .pt.main { font-size: calc(var(--u) * 15); font-weight: 700; }
+
+    body.skin-family { --edge: rgba(242, 234, 217, 0.42); }
+    body.skin-family .seg .fill, body.skin-family .fuel .have { background: var(--cream); opacity: 0.94; }
+    body.skin-family .seg .fill::after, body.skin-family .fuel .have::after { content: ''; position: absolute; right: calc(var(--u) * -7); top: 50%; width: calc(var(--u) * 14); height: calc(var(--u) * 14); margin-top: calc(var(--u) * -7); border-radius: 50%; background: var(--sun); box-shadow: var(--sun-glow); }
+    body.skin-family .seg .fill, body.skin-family .fuel .have { overflow: visible; }
+    body.skin-family .seg.look .fill, body.skin-family .fuel.look .have { background: var(--cream); }
+    body.skin-family .seg.look, body.skin-family .fuel.look { box-shadow: inset 0 calc(var(--u) * -2) 0 0 var(--bad); }
+    body.skin-family .seg.now .fill, body.skin-family .fuel.now .have { background: var(--bad); }
+    body.skin-family .seg.now .fill::after, body.skin-family .fuel.now .have::after { content: none; }
+    body.skin-family .big.speed::after { background: var(--cream); }
+    body.skin-family #cmd .bar { box-shadow: inset 0 calc(var(--u) * -2) 0 0 var(--edge); }
+    body.skin-family #arcmark { border-top-color: var(--cream); }`;
+
+  const CMD_HTML ='<div class="list"><div class="row on"><b>/me</b><span>[action]</span><i>Show an action over your head</i></div><div class="row"><b>/mechanic</b><span></span><i>Call a mechanic</i></div><div class="row"><b>/medic</b><span></span><i>Call EMS</i></div></div><div class="bar"><span class="dot"></span><span>/me</span><span class="caret"></span></div>';
+
+  let hud, doc, driving = true;
+  // The heading of the aircraft or boat in this moment of the loop, or null on foot and in a car.
+  let navHeading = null;
+
+  function placeMap() {
+    const aspect = innerWidth / innerHeight;
+    const left = MARGIN + RING_LEFT / aspect, top = MARGIN + RING_TOP;
+    map.style.cssText = `left:${left * 100}vw;top:${top * 100}vh;width:${SIZE * 100}vh;height:${SIZE * 100}vh`;
+    hud.postMessage({ action: 'map', on: true, away: false, left, top, width: SIZE / aspect, height: SIZE, safeSide: MARGIN, safeTop: MARGIN, speedStyle: 'block' }, '*');
+    hud.postMessage({ action: 'place', street: 'Vespucci Blvd', area: 'Del Perro', postal: '8094' }, '*');
+  }
+
+  // One moment of the loop: a caption, and what the status strip holds.
+  function show(text, note, segs, typing, car) {
+    car = car || { speed: 47, fuel: 62 };
+    caption.innerHTML = '';
+    caption.append(text);
+    if (note) { const small = document.createElement('small'); small.textContent = note; caption.append(small); }
+
+    // A segment with no kind, such as ammo or a condition, is named by its word.
+    const dials = segs.map((s) => ({ key: s[0] || s[3], kind: s[0] || undefined, glyph: s[4] || s[0], label: s[3], value: s[1], max: s[5] || 100, level: s[2] }));
+
+    // Voice is the first segment: how far the voice carries, lit while talking.
+    const voice = car.voice || { mode: 'Normal', share: 0.47 };
+    hud.postMessage({ action: 'voice', mode: voice.mode, share: voice.share, talking: voice.talking, radio: voice.radio }, '*');
+    // The weapon in hand is the last segment, and the crosshair shows only while aiming.
+    hud.postMessage(Object.assign({ action: 'weapon' }, car.weapon || {}), '*');
+    hud.postMessage(Object.assign({ action: 'aim', on: false, spread: 0 }, car.aim || {}), '*');
+    // Race mode: the half dial for revs, gear and boost, only on a car that has it on.
+    hud.postMessage(Object.assign({ action: 'race', on: false }, car.race || {}), '*');
+    // The bar is the same in everything: speed and fuel. A boat or an aircraft shows knots.
+    if (driving) dials.push({ key: 'speed', kind: 'speed', value: car.speed, label: car.unit || 'mph' }, { key: 'fuel', kind: 'fuel', value: car.fuel, max: 100, level: car.fuelLevel });
+
+    // In a boat or an aircraft the cluster gains the heading arc, and the readings that go
+    // with the vehicle join the bar as blocks. Only while the player is in it.
+    const nav = car.nav || { mode: 'foot' };
+    for (const r of nav.bar || []) dials.unshift({ key: r[0], kind: r[0], value: r[1], unit: r[2] });
+    hud.postMessage({ action: 'nav', mode: nav.mode, heading: nav.heading, bearing: nav.bearing, roll: nav.roll, pitch: nav.pitch, hover: nav.hover }, '*');
+
+    const warnings = (car.warns || []).map((w) => ({ key: w[0], text: w[0], level: w[1], glyph: w[2] }));
+    const readouts = [{ key: 'pay', label: 'Pay', value: '$180' }, { key: 'time', label: 'Time', value: '04:12' }];
+    // Money shows for a few seconds when it changes, beside the map.
+    if (car.money) readouts.push({ key: 'money', label: car.money[0], value: car.money[1] });
+    hud.dpsHudPreview({ dials, tracker: { key: 'job', text: 'Tow the Sultan RS to Davis lot' }, readouts, warnings, down: false });
+
+    doc.body.classList.toggle('typing', !!typing);
+    doc.documentElement.style.setProperty('--cmd-w', typing ? 'calc(var(--u) * 440)' : '0px');
+  }
+
+  // [ seconds to hold, caption, note, segments: [kind, value, level, word, glyph], typing ]
+  const A = (v, l) => ['armour', v, l];
+  const H = [['health', 96], ['armour', 60]];
+  const LOOP = [
+    [3.0, 'Fine', 'Health and armour are always there. Full means fine.', [['health', 100], A(60)]],
+    [1.6, 'Hit', 'It flashes twice. The orange drains.', [['health', 82], A(38)]],
+    [1.6, 'Hit again', '', [['health', 63], A(12)]],
+    [2.6, 'Low', 'Past the mark the fill deepens to red. Armour is gone, so it leaves.', [['health', 44, 'look']]],
+    [4.6, 'Critical', 'It pulses three times to be noticed, then holds steady red. It flashes again only if it gets worse.', [['health', 17, 'now']]],
+    [4.4, 'A medical condition', 'It arrives as its own segment, pulses three times, then holds.', [['health', 17, 'now'], ['stress', 100, 'now', 'Bleeding', 'low']]],
+    [3.0, 'Treated', 'The condition leaves. Health climbs back.', [['health', 58]]],
+    [2.4, 'Healed', '', [['health', 96]]],
+    [3.4, 'Hungry', 'Food was not on screen at all. It joins the strip only now.', [['health', 96], ['hunger', 14, 'look']]],
+    [2.2, 'Eaten', 'It fills, then leaves.', [['health', 96], ['hunger', 85]]],
+    [1.6, 'Fine again', '', [['health', 96]]],
+    // Air, stamina, and a state.
+    [3.0, 'Sprinting', 'Stamina joins the strip only while it is being used, and drains as you run.', H.concat([['stamina', 46]]), false, { speed: 0, fuel: 62 }],
+    [2.8, 'Out of breath', 'Low, it deepens like any other level.', H.concat([['stamina', 12, 'look']]), false, { speed: 0, fuel: 62 }],
+    [3.0, 'Underwater', 'Air joins the strip the moment you go under.', H.concat([['air', 70]]), false, { speed: 0, fuel: 62 }],
+    [3.6, 'Running out of air', 'It pulses three times, then holds red.', H.concat([['air', 9, 'now']]), false, { speed: 0, fuel: 62 }],
+    [3.2, 'Cuffed', 'A state is a fact, not a level. A word on the strip with no fill, there only while it is true.', H.concat([['state', 100, undefined, 'Cuffed', 'cuffs']]), false, { speed: 0, fuel: 62 }],
+    // Voice, the weapon in hand, and money.
+    [3.0, 'You talk', 'The first segment is your voice: how far it carries. It lights up while you speak.', H, false, { speed: 0, fuel: 62, voice: { mode: 'Normal', share: 0.47, talking: true } }],
+    [2.6, 'You shout', 'F11 changes how far your voice carries. The fill follows.', H, false, { speed: 0, fuel: 62, voice: { mode: 'Shout', share: 1 } }],
+    [3.0, 'On the radio', 'It names the channel, and the edge turns pink so radio and voice are told apart.', H, false, { speed: 0, fuel: 62, voice: { mode: 'Radio 3', share: 0.47, talking: true, radio: true } }],
+    [3.2, 'Weapon out', 'The weapon joins the end of the strip only while it is in your hand: its type, its name, rounds in the clip, then rounds left to load.', H, false, { speed: 0, fuel: 62, weapon: { name: 'Pistol', type: 'pistol', clip: 12, max: 12, left: 48 } }],
+    [3.0, 'Aiming', 'Our own crosshair, only while you aim. Tight when you are still.', H, false, { speed: 0, fuel: 62, weapon: { name: 'Pistol', type: 'pistol', clip: 12, max: 12, left: 48 }, aim: { on: true, spread: 0 } }],
+    [2.6, 'Firing', 'The clip drains with each shot. The crosshair opens while you fire or move.', H, false, { speed: 0, fuel: 62, weapon: { name: 'Pistol', type: 'pistol', clip: 7, max: 12, left: 48 }, aim: { on: true, spread: 1 } }],
+    [2.8, 'Clip low', 'Under a quarter of a clip, the fill deepens.', H, false, { speed: 0, fuel: 62, weapon: { name: 'Pistol', type: 'pistol', clip: 2, max: 12, left: 48 }, aim: { on: true, spread: 0.3 } }],
+    [3.0, 'Reloading', 'A band sweeps across until the reload is done.', H, false, { speed: 0, fuel: 62, weapon: { name: 'Pistol', type: 'pistol', clip: 0, max: 12, left: 48, reloading: true } }],
+    [3.0, 'A rifle', 'Each type has its own outline.', H, false, { speed: 0, fuel: 62, weapon: { name: 'Carbine Rifle', type: 'rifle', clip: 30, max: 30, left: 120 }, aim: { on: true, spread: 0 } }],
+    [3.6, 'Out of ammo', 'Empty with nothing left to load. It pulses three times, then holds red.', H, false, { speed: 0, fuel: 62, weapon: { name: 'Pump Shotgun', type: 'shotgun', clip: 0, max: 8, left: 0 } }],
+    [2.8, 'A knife', 'A weapon that takes no ammunition shows its name alone.', H, false, { speed: 0, fuel: 62, weapon: { name: 'Knife', type: 'melee', clip: 0, max: 0, left: 0 } }],
+    [3.4, 'You get paid', 'Money shows beside the map for a few seconds when it changes, then leaves.', H, false, { speed: 0, fuel: 62, money: ['Cash', '+$180'] }],
+
+    [5.0, 'You press T', 'The command window joins the front of the strip. The strip slides over. No feed.', [['health', 96]], true],
+    [2.0, 'Closed', 'The strip slides back.', [['health', 96]]],
+
+    // The car bar, bottom right.
+    [2.2, 'Driving', 'Bottom right: speed is the end block. Fuel is a segment that drains.', H, false, { speed: 12, fuel: 62 }],
+    [1.6, 'Faster', 'The line under the speed grows with it.', H, false, { speed: 58, fuel: 61 }],
+    [2.4, 'Fast', '', H, false, { speed: 104, fuel: 60 }],
+    [3.2, 'Seatbelt off', 'A trouble with the car joins the bar only while it matters.', H, false, { speed: 71, fuel: 44, warns: [['Seatbelt off', 'look', 'belt']] }],
+    [3.2, 'Low fuel', 'Past the mark the fill deepens to red.', H, false, { speed: 64, fuel: 17, fuelLevel: 'look' }],
+    [3.6, 'Nearly empty, engine damaged', 'Each pulses three times, then holds steady red.', H, false, { speed: 38, fuel: 5, fuelLevel: 'now', warns: [['Engine damaged', 'now', 'engine']] }],
+    [2.4, 'Refuelled and repaired', '', H, false, { speed: 47, fuel: 96 }],
+
+    // The heading arc. The cluster bottom right gains it only in a boat or an aircraft. The
+    // map's ring, top left, is the same plain compass throughout.
+    [4.6, 'You get in a plane', 'Bottom right: a half moon rises over the speed and fuel. It is the front half of a compass. The number is your heading. The pink mark is your waypoint. Height and climb join the bar.', H, false,
+      { speed: 124, unit: 'knots', fuel: 71, nav: { mode: 'air', heading: 240, bearing: 268, roll: 0, pitch: 4, bar: [['altitude', 1450, 'ft'], ['climb', 600, 'fpm']] } }],
+    [3.4, 'Banking toward the waypoint', 'The card slides. The horizon line tilts with your bank, behind the small aircraft.', H, false,
+      { speed: 131, unit: 'knots', fuel: 70, nav: { mode: 'air', heading: 255, bearing: 268, roll: 28, pitch: 2, bar: [['altitude', 1560, 'ft'], ['climb', 240, 'fpm']] } }],
+    [3.0, 'On course, level', 'The pink mark is under the marker. The horizon is flat.', H, false,
+      { speed: 133, unit: 'knots', fuel: 70, nav: { mode: 'air', heading: 268, bearing: 268, roll: 0, pitch: 0, bar: [['altitude', 1620, 'ft'], ['climb', 0, 'fpm']] } }],
+    [3.6, 'Diving, too low', 'The horizon rises as the nose drops. A flight warning joins the cluster and pulses.', H, false,
+      { speed: 152, unit: 'knots', fuel: 70, warns: [['Too low', 'now', 'low']], nav: { mode: 'air', heading: 270, bearing: 268, roll: -8, pitch: -16, bar: [['altitude', 180, 'ft'], ['climb', -1400, 'fpm']] } }],
+    [4.0, 'You get in a helicopter', 'The same half moon. Height is above the ground, which is what matters in a helicopter.', H, false,
+      { speed: 62, unit: 'knots', fuel: 58, nav: { mode: 'air', heading: 35, bearing: 80, roll: 6, pitch: -5, bar: [['altitude', 220, 'ft agl'], ['climb', 80, 'fpm']] } }],
+    [3.6, 'Slowing to a hover', 'Under a few knots the window switches to hover. The cross is "still". The dot shows you sliding forward and to the right.', H, false,
+      { speed: 6, unit: 'knots', fuel: 58, nav: { mode: 'air', heading: 78, bearing: 80, hover: { right: 2.6, forward: 3.4 }, bar: [['altitude', 140, 'ft agl'], ['climb', -60, 'fpm']] } }],
+    [3.0, 'Correcting', 'You ease back and left. The dot comes toward the cross.', H, false,
+      { speed: 2, unit: 'knots', fuel: 58, nav: { mode: 'air', heading: 80, bearing: 80, hover: { right: -1.1, forward: 0.9 }, bar: [['altitude', 122, 'ft agl'], ['climb', -20, 'fpm']] } }],
+    [3.6, 'Holding a hover', 'Dot on the cross, and it turns cream. You are still.', H, false,
+      { speed: 0, unit: 'knots', fuel: 57, nav: { mode: 'air', heading: 80, bearing: 80, hover: { right: 0.1, forward: -0.2 }, bar: [['altitude', 120, 'ft agl'], ['climb', 0, 'fpm']] } }],
+    [4.4, 'You get in a boat', 'The half moon again, with no horizon. Depth joins the bar. Anchor shows while it is down.', H, false,
+      { speed: 0, unit: 'knots', fuel: 48, warns: [['Anchor down', 'look', 'anchor']], nav: { mode: 'sea', heading: 118, bearing: 150, bar: [['depth', 14, 'm deep']] } }],
+    [3.2, 'Under way', 'Steer until the pink mark is under the marker.', H, false,
+      { speed: 22, unit: 'knots', fuel: 47, nav: { mode: 'sea', heading: 148, bearing: 150, bar: [['depth', 31, 'm deep']] } }],
+    [3.0, 'Back in a car', 'The half moon goes. Fuel and speed, as before.', H, false, { speed: 34, fuel: 47 }],
+    // Race mode.
+    [3.2, 'Race mode on', 'A half dial joins the bar: revs round the arc, the gear in the middle. Speed and fuel stay where they are.', H, false, { speed: 62, fuel: 81, race: { on: true, revs: 0.46, gear: 3 } }],
+    [2.8, 'Pulling hard', 'The arc fills orange toward the pink red line.', H, false, { speed: 97, fuel: 80, race: { on: true, revs: 0.78, gear: 3 } }],
+    [2.6, 'Change up', 'Past the red line the top edge lights up and the gear turns pink.', H, false, { speed: 108, fuel: 80, race: { on: true, revs: 0.96, gear: 3 } }],
+    [3.0, 'A car with boost', 'The inner arc is boost: turbo or nitrous. A car without it does not show it.', H, false, { speed: 131, fuel: 74, race: { on: true, revs: 0.7, gear: 5, boost: 0.65 } }],
+    [2.6, 'Race mode off', 'The dial goes. An ordinary car never shows it.', H, false, { speed: 41, fuel: 74 }],
+  ];
+
+  function run(i) {
+    const step = LOOP[i % LOOP.length];
+    show(step[1], step[2], step[3], step[4], step[5]);
+    setTimeout(() => run(i + 1), step[0] * 1000);
+  }
+
+  frame.addEventListener('load', () => {
+    hud = frame.contentWindow; doc = frame.contentDocument;
+
+
+    const style = doc.createElement('style');
+    style.textContent = CMD_CSS + SKIN_CSS;
+    doc.head.append(style);
+
+    // The switch. It only changes which skin the frame wears. The loop carries on.
+    const buttons = [...document.querySelectorAll('#skins button')];
+    const tag = document.getElementById('tag');
+    const wear = (skin) => {
+      doc.body.classList.remove('skin-own', 'skin-family');
+      if (skin) doc.body.classList.add('skin-' + skin);
+      for (const b of buttons) b.classList.toggle('on', b.dataset.skin === skin);
+
+      // In skin 1, the chosen look, the two prompts are drawn to match it. In the other two
+      // they stay as locked today, to compare.
+      document.body.classList.toggle('match', !skin);
+      tag.textContent = skin ? 'The prompts, in the look that is locked today:' : 'The prompts, restyled to match the HUD:';
+    };
+    wear('');
+    for (const b of buttons) b.addEventListener('click', () => wear(b.dataset.skin));
+    addEventListener('keydown', (e) => { const b = buttons[Number(e.key) - 1]; if (b) wear(b.dataset.skin); });
+
+    const cmd = doc.createElement('div');
+    cmd.id = 'cmd';
+    cmd.innerHTML = CMD_HTML;
+    doc.body.append(cmd);
+
+    placeMap();
+    addEventListener('resize', placeMap);
+
+    // The compass turns slowly, as if the camera is.
+    let degrees = 20;
+    setInterval(() => { degrees = (degrees + 1) % 360; hud.postMessage({ action: 'north', degrees }, '*'); }, 120);
+
+    setTimeout(() => run(0), 600);
+  });
+})();
+</script>
+</body>
+</html>

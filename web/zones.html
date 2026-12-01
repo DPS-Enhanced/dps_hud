@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>DPS HUD: does anything sit on anything</title>
+<!-- A check for a browser. It is not loaded in game.
+
+     It puts everything on screen at once, at its worst case, and measures whether any two
+     things touch: the real HUD page with every part full, and stand-ins for the prompts that
+     come from the DPS build of ox_lib (notifications, a key hint, a progress bar). Each thing is
+     outlined and named. The panel lists every pair that overlaps, or says there are none.
+
+     Change the window's size and it measures again. Add ?notes=5 to the address to try a
+     different number of stacked notifications. -->
+<style>
+  @font-face { font-family: 'Barlow Condensed'; src: url('fonts/BarlowCondensed-SemiBoldItalic.woff2') format('woff2'); font-weight: 600; font-style: italic; }
+  @font-face { font-family: 'Barlow Condensed'; src: url('fonts/BarlowCondensed-BoldItalic.woff2') format('woff2'); font-weight: 700; font-style: italic; }
+  @font-face { font-family: 'Roboto'; src: url('fonts/Roboto-Bold.ttf') format('truetype'); font-weight: 700; }
+
+  :root { --u: calc(100vh / 1080); }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #333338; font-family: Arial, sans-serif; }
+  #world { position: fixed; inset: 0; background: linear-gradient(#5d7fa3, #c9a78a 60%, #4a4a4f 60%, #333338); }
+  #map { position: fixed; border-radius: 50%; background: radial-gradient(#3c4f5e, #1c2630); }
+  iframe { position: fixed; inset: 0; width: 100%; height: 100%; border: 0; background: transparent; }
+
+  /* Stand-ins for the prompts, in the look chosen for the HUD. Sizes are in the same unit as
+     the HUD, a 1080th of the screen's height, so they scale with it. */
+  .block { background: rgba(8, 16, 28, 0.62); box-shadow: inset 0 calc(var(--u) * -2) 0 0 #ff8a3d; color: #f2ead9; font: italic 700 calc(var(--u) * 19) 'Barlow Condensed', sans-serif; text-transform: uppercase; letter-spacing: 0.03em; }
+
+  /* Notifications: a stack down the right edge, from the top. */
+  #notes { position: fixed; right: 0; top: calc(var(--u) * 172); display: flex; flex-direction: column; align-items: flex-end; gap: calc(var(--u) * 8); }
+  #notes .block { display: flex; align-items: center; gap: calc(var(--u) * 12); height: calc(var(--u) * 58); padding: 0 calc(var(--u) * 18) 0 calc(var(--u) * 14); border-radius: calc(var(--u) * 11) 0 0 calc(var(--u) * 11); }
+  #notes .block i { width: calc(var(--u) * 13); height: calc(var(--u) * 13); border-radius: calc(var(--u) * 3); background: linear-gradient(90deg, #ffc24a, #ff8a3d); }
+  #notes .block small { display: block; font: italic 600 calc(var(--u) * 15) 'Barlow Condensed', sans-serif; letter-spacing: 0.05em; color: rgba(242, 234, 217, 0.72); }
+
+  /* A key hint: right side, at the middle of the screen's height. */
+  #hint { position: fixed; right: calc(var(--u) * 44); top: 50%; transform: translateY(-50%); display: flex; align-items: center; height: calc(var(--u) * 36); padding-right: calc(var(--u) * 14); border-radius: calc(var(--u) * 11); overflow: hidden; }
+  #hint b { width: calc(var(--u) * 36); height: calc(var(--u) * 36); margin-right: calc(var(--u) * 12); background: linear-gradient(90deg, #ffc24a, #ff8a3d); color: #0e1a2b; font: 700 calc(var(--u) * 17) 'Roboto', Arial, sans-serif; display: flex; align-items: center; justify-content: center; }
+
+  /* A progress bar: bottom middle, in a lane of its own above the warnings' lane, so the two
+     can never meet at any width. The warnings' lane ends 121 units up. This starts at 134. */
+  #progress { position: fixed; left: 50%; bottom: calc(var(--u) * 134); transform: translateX(-50%); width: calc(var(--u) * 380); height: calc(var(--u) * 36); border-radius: calc(var(--u) * 11); overflow: hidden; display: flex; align-items: center; justify-content: space-between; padding: 0 calc(var(--u) * 14); box-sizing: border-box; }
+  #progress::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 62%; background: linear-gradient(90deg, #ffc24a, #ff8a3d); opacity: 0.92; }
+  #progress span { position: relative; color: #0e1a2b; text-shadow: 0 0 calc(var(--u) * 5) rgba(242, 234, 217, 0.9); }
+
+  /* The outlines and names the check draws over each thing. */
+  .zone { position: fixed; box-sizing: border-box; border: 1px dashed rgba(255, 255, 255, 0.55); pointer-events: none; z-index: 20; }
+  .zone.hit { border: 2px solid #ff3b4e; background: rgba(255, 59, 78, 0.18); }
+  .zone span { position: absolute; left: 0; top: -1.7vh; padding: 0 0.5vh; background: rgba(8, 16, 28, 0.85); color: #f2ead9; font: 400 1.25vh Arial, sans-serif; white-space: nowrap; }
+  .zone.hit span { background: #ff3b4e; }
+
+  #panel { position: fixed; left: 50%; top: 34vh; transform: translateX(-50%); min-width: 44vh; max-width: 70vh; padding: 1.6vh 2.2vh; border-radius: 1.2vh; background: rgba(8, 16, 28, 0.9); color: #f2ead9; font: 400 1.7vh Arial, sans-serif; z-index: 30; }
+  #panel h1 { margin: 0 0 0.8vh; font-size: 2.3vh; } #panel .ok { color: #8fe3a0; } #panel .bad { color: #ff8a94; }
+  #panel ul { margin: 0.6vh 0 0; padding-left: 2.2vh; } #panel li { margin: 0.3vh 0; } #panel p { margin: 0.8vh 0 0; color: #b9c4d0; font-size: 1.45vh; }
+</style>
+</head>
+<body>
+<div id="world"></div>
+<div id="map"></div>
+<iframe id="hud" src="index.html" title="The HUD page"></iframe>
+
+<div id="notes"></div>
+<div id="hint" class="block"><b>E</b>Open the door</div>
+<div id="progress" class="block"><span>Repairing the engine</span><span>62%</span></div>
+
+<div id="panel">Measuring</div>
+
+<script>
+(() => {
+  const frame = document.getElementById('hud'), map = document.getElementById('map'), panel = document.getElementById('panel');
+  const MARGIN = 0.025, SIZE = 0.205, RING_LEFT = 0.0113, RING_TOP = 0.0437;
+  const NOTES = Math.max(1, Math.min(8, Number(new URLSearchParams(location.search).get('notes')) || 4));
+
+  const SAMPLES = [['Paid', '$180 for the tow job'], ['New dispatch call', 'Vehicle theft, Vespucci Blvd'], ['Vehicle impounded', 'Sultan RS, Davis lot'], ['Fine issued', '$250, running a red light'],
+    ['Radio', 'Joined channel 2'], ['Bank', 'Transfer received'], ['Phone', 'New message'], ['Job', 'Shift started']];
+
+  const notes = document.getElementById('notes');
+  for (let i = 0; i < NOTES; i++) {
+    const n = document.createElement('div');
+    n.className = 'block';
+    n.innerHTML = '<i></i><div></div>';
+    n.lastChild.append(SAMPLES[i][0]);
+    const small = document.createElement('small'); small.textContent = SAMPLES[i][1]; n.lastChild.append(small);
+    notes.append(n);
+  }
+
+  let hud, doc;
+
+  // Everything the HUD can hold, all at once: an aircraft, hurt, hungry, bleeding, three
+  // warnings, a job with three readouts, the command window open.
+  function worstCase() {
+    const aspect = innerWidth / innerHeight;
+    let safeSide = MARGIN;
+    if (aspect > 16 / 9 + 0.01) { const band = (16 / 9) / aspect; safeSide = (1 - band) / 2 + MARGIN * band; }
+    const left = safeSide + RING_LEFT / aspect, top = MARGIN + RING_TOP;
+    map.style.cssText = `left:${left * 100}vw;top:${top * 100}vh;width:${SIZE * 100}vh;height:${SIZE * 100}vh`;
+
+    hud.postMessage({ action: 'map', on: true, away: false, left, top, width: SIZE / aspect, height: SIZE, safeSide, safeTop: MARGIN, speedStyle: 'block' }, '*');
+    hud.postMessage({ action: 'place', street: 'North Calafia Way', area: 'Grand Senora Desert', postal: '8094' }, '*');
+    hud.postMessage({ action: 'north', degrees: 30 }, '*');
+    hud.postMessage({ action: 'nav', mode: 'air', heading: 240, bearing: 268, roll: 12, pitch: 3 }, '*');
+
+    const seg = (kind, value, level, label, glyph) => ({ key: label || kind, kind, value, max: 100, level, label, glyph: glyph || kind });
+    hud.dpsHudPreview({
+      dials: [seg('health', 38, 'look'), seg('armour', 60), seg('hunger', 14, 'look'), seg('thirst', 9, 'now'), seg('stress', 80, 'look'), seg('stress', 100, 'now', 'Bleeding', 'low'),
+        { key: 'climb', kind: 'climb', value: -1400, unit: 'fpm' }, { key: 'altitude', kind: 'altitude', value: 12450, unit: 'ft' },
+        { key: 'speed', kind: 'speed', value: 138, label: 'knots' }, { key: 'fuel', kind: 'fuel', value: 9, max: 100, level: 'now' }],
+      tracker: { key: 'job', text: 'Deliver the medical supplies to Sandy Shores airfield' },
+      readouts: [{ key: 'a', label: 'Pay', value: '$1,250' }, { key: 'b', label: 'Time left', value: '12:45' }, { key: 'c', label: 'Distance', value: '4.2 mi' }],
+      warnings: [{ key: 'w1', text: 'Too low', level: 'now', glyph: 'low' }, { key: 'w2', text: 'Gear down', level: 'look', glyph: 'gear' }, { key: 'w3', text: 'Engine damaged', level: 'now', glyph: 'engine' }],
+      down: false,
+    });
+
+    doc.body.classList.add('typing');
+    doc.documentElement.style.setProperty('--cmd-w', 'calc(var(--u) * 440)');
+  }
+
+  // Every thing on screen, with its name and its box. A thing made of several pieces, like
+  // the stack of notifications, is measured as the box round all of them.
+  function boxes() {
+    const from = (root, selector, name) => {
+      const nodes = [...root.querySelectorAll(selector)].filter((n) => getComputedStyle(n).display !== 'none' && n.getBoundingClientRect().width > 0);
+      if (!nodes.length) return null;
+      const r = nodes.map((n) => n.getBoundingClientRect());
+      return { name, left: Math.min(...r.map((b) => b.left)), top: Math.min(...r.map((b) => b.top)), right: Math.max(...r.map((b) => b.right)), bottom: Math.max(...r.map((b) => b.bottom)) };
+    };
+
+    return [
+      from(doc, '#mapedge', 'Map and ring'), from(doc, '#place', 'Street'), from(doc, '#top', 'Job line and readouts'),
+      from(doc, '#rings', 'Status strip'), from(doc, '#cmd .list, #cmd .bar', 'Command window'),
+      from(doc, '#drive', 'Vehicle bar'), from(doc, '#arc', 'Heading arc'), from(doc, '#warnings .warn', 'Warnings'),
+      from(document, '#notes .block', `Notifications (${NOTES})`), from(document, '#hint', 'Key hint'), from(document, '#progress', 'Progress bar'),
+    ].filter(Boolean);
+  }
+
+  // Things that are joined on purpose, so touching is right.
+  const JOINED = [['Status strip', 'Command window'], ['Map and ring', 'Street']];
+  const joined = (a, b) => JOINED.some((p) => (p[0] === a && p[1] === b) || (p[0] === b && p[1] === a));
+
+  function measure() {
+    for (const old of document.querySelectorAll('.zone')) old.remove();
+
+    const list = boxes(), hits = [], GAP = 2;
+    for (let i = 0; i < list.length; i++) for (let j = i + 1; j < list.length; j++) {
+      const a = list[i], b = list[j];
+      if (joined(a.name, b.name)) continue;
+      if (a.left < b.right - GAP && b.left < a.right - GAP && a.top < b.bottom - GAP && b.top < a.bottom - GAP) hits.push([a, b]);
+    }
+
+    const bad = new Set(hits.flat().map((h) => h.name));
+    for (const box of list) {
+      const zone = document.createElement('div');
+      zone.className = 'zone' + (bad.has(box.name) ? ' hit' : '');
+      zone.style.cssText = `left:${box.left}px;top:${box.top}px;width:${box.right - box.left}px;height:${box.bottom - box.top}px`;
+      const name = document.createElement('span'); name.textContent = box.name; zone.append(name);
+      document.body.append(zone);
+    }
+
+    panel.textContent = '';
+    const title = document.createElement('h1');
+    title.className = hits.length ? 'bad' : 'ok';
+    title.textContent = hits.length ? `${hits.length} overlap${hits.length > 1 ? 's' : ''} at ${innerWidth} x ${innerHeight}` : `Nothing sits on anything at ${innerWidth} x ${innerHeight}`;
+    panel.append(title);
+
+    if (hits.length) {
+      const ul = document.createElement('ul');
+      for (const [a, b] of hits) { const li = document.createElement('li'); li.textContent = `${a.name}  on  ${b.name}`; ul.append(li); }
+      panel.append(ul);
+    }
+
+    const note = document.createElement('p');
+    note.textContent = `${list.length} things measured, all at their fullest. The notifications, the key hint and the progress bar are stand-ins for the prompts.`;
+    panel.append(note);
+
+    // For a script that runs this check at several sizes.
+    window.zonesResult = { size: `${innerWidth}x${innerHeight}`, things: list.length, overlaps: hits.map(([a, b]) => `${a.name} on ${b.name}`) };
+  }
+
+  const CMD_CSS = `
+    #cmd { position: fixed; left: var(--safe-side, 2.5vw); bottom: var(--safe-edge, 2.5vh); width: calc(var(--u) * 440); display: flex; flex-direction: column; gap: calc(var(--u) * 8); font-family: Roboto, Arial, sans-serif; }
+    #cmd .list { border-radius: var(--seg-r); background: rgba(8,16,28,.68); padding: calc(var(--u) * 6); display: flex; flex-direction: column; gap: calc(var(--u) * 2); }
+    #cmd .row { display: flex; align-items: center; height: calc(var(--u) * 32); padding: 0 calc(var(--u) * 10); color: var(--cream); font: italic 700 calc(var(--u) * 17) var(--label); text-transform: uppercase; }
+    #cmd .bar { height: var(--seg-h); border-radius: var(--seg-r) 0 0 var(--seg-r); background: rgba(8,16,28,.68); box-shadow: inset 0 calc(var(--u) * -2) 0 0 var(--edge); }`;
+
+  frame.addEventListener('load', () => {
+    hud = frame.contentWindow; doc = frame.contentDocument;
+
+    const style = doc.createElement('style'); style.textContent = CMD_CSS; doc.head.append(style);
+    const cmd = doc.createElement('div'); cmd.id = 'cmd';
+    // The longest list the command window shows is eight rows.
+    cmd.innerHTML = '<div class="list">' + '<div class="row">/command</div>'.repeat(8) + '</div><div class="bar"></div>';
+    doc.body.append(cmd);
+
+    const again = () => { worstCase(); setTimeout(measure, 1400); };
+    again();
+    addEventListener('resize', again);
+  });
+})();
+</script>
+</body>
+</html>

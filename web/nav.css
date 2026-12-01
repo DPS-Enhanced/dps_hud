@@ -1,0 +1,90 @@
+/* dps_hud: the heading arc.
+
+   A half moon that sits on top of the speed and fuel, bottom right, only while the player is
+   in a boat or an aircraft. It is part of the vehicle's cluster: in a car the cluster is fuel
+   and speed, and in a boat or an aircraft it gains this.
+
+   It is the front half of a compass. The card turns under a fixed marker at the top, so the
+   slice of horizon ahead slides sideways as the player turns. Plain letters for the eight
+   points, ticks between, and no numbers on the card. The heading is one number in the middle.
+   A small mark rides the card to show where the waypoint is.
+
+   In an aircraft the middle also holds a small aircraft symbol with a horizon line behind it.
+   The line tilts with the bank and moves with the climb or dive, to show if it is level.
+
+   The map's ring is not touched by any of this. It is the same plain compass in everything. */
+
+:root { --arc-w: calc(var(--u) * 236); --arc-h: calc(var(--u) * 118); }
+
+#arc {
+  position: fixed; right: var(--safe-side, 2.5vw); bottom: calc(var(--safe-edge, 2.5vh) + var(--u) * 60);
+  width: var(--arc-w); height: var(--arc-h); overflow: hidden; display: none;
+  border-radius: var(--arc-w) var(--arc-w) 0 0; background: var(--haze);
+  box-shadow: inset 0 calc(var(--u) * 2) 0 0 rgba(242, 234, 217, 0.5);
+  filter: drop-shadow(0 calc(var(--u) * 2) calc(var(--u) * 8) rgba(0, 0, 0, 0.35));
+  transform: translate(var(--drive-x, 0px), var(--drive-y, 0px));
+}
+body.arc #arc { display: block; animation: arc-in 360ms var(--tide) both; }
+body.away #arc, body.down #arc { display: none; }
+@keyframes arc-in { from { opacity: 0; transform: translate(var(--drive-x, 0px), calc(var(--drive-y, 0px) + var(--u) * 18)); } }
+
+/* The card: a full circle, of which only the top half shows. It turns with the heading. */
+#card { position: absolute; left: 0; top: 0; width: var(--arc-w); height: var(--arc-w); transform: rotate(var(--turn, 0deg)); transition: transform 160ms linear; }
+.ray { position: absolute; inset: 0; }
+.ray .tk { position: absolute; left: 50%; top: calc(var(--u) * 5); width: calc(var(--u) * 2); height: calc(var(--u) * 9); margin-left: calc(var(--u) * -1); border-radius: 999px; background: var(--cream); opacity: 0.75; }
+.ray .tk.small { height: calc(var(--u) * 5); width: calc(var(--u) * 1.5); opacity: 0.45; }
+/* Plain letters. Each turns back the other way, so it reads upright wherever it is on the arc. */
+.ray .pt { position: absolute; left: 50%; top: calc(var(--u) * 16); transform: translateX(-50%) rotate(calc((var(--turn, 0deg) + var(--at, 0deg)) * -1));
+  font: italic 600 calc(var(--u) * 13) var(--label); letter-spacing: 0.03em; color: var(--cream-quiet); }
+.ray .pt.main { font-weight: 700; font-size: calc(var(--u) * 17); color: var(--cream); }
+.ray .pt.n { color: #ffc24a; }
+/* The waypoint's mark. */
+.ray.bug .mark { position: absolute; left: 50%; top: calc(var(--u) * -3); width: calc(var(--u) * 12); height: calc(var(--u) * 12); margin-left: calc(var(--u) * -6);
+  background: #ff5c8a; transform: rotate(45deg); border-radius: calc(var(--u) * 2); box-shadow: 0 0 calc(var(--u) * 6) rgba(255, 92, 138, 0.9); }
+
+/* The fixed marker at the top: the nose, or the bow. */
+#arcmark { position: absolute; left: 50%; top: 0; width: 0; height: 0; margin-left: calc(var(--u) * -7);
+  border-left: calc(var(--u) * 7) solid transparent; border-right: calc(var(--u) * 7) solid transparent; border-top: calc(var(--u) * 11) solid #ff8a3d; }
+
+/* The heading, one number, in the middle at the bottom of the half moon. */
+#arcnum { position: absolute; left: 0; right: 0; bottom: calc(var(--u) * 6); text-align: center;
+  font: 800 calc(var(--u) * 24) var(--voice); letter-spacing: -0.02em; color: var(--cream); font-variant-numeric: tabular-nums;
+  text-shadow: 0 0 calc(var(--u) * 6) rgba(8, 16, 28, 0.9); }
+
+/* The horizon, for an aircraft. A line through the middle that tilts with the bank and moves
+   up and down with the climb or dive. Below it is a little darker, like ground. */
+#horizon, #wings { display: none; }
+body.arc.flying #horizon, body.arc.flying #wings { display: block; }
+#horizon { position: absolute; left: calc(var(--u) * 46); right: calc(var(--u) * 46); top: calc(var(--u) * 44); bottom: calc(var(--u) * 34); overflow: hidden; border-radius: calc(var(--u) * 8); }
+#horizon i { position: absolute; left: -50%; right: -50%; top: 50%; height: 200%;
+  background: linear-gradient(rgba(255, 138, 61, 0.34), rgba(255, 138, 61, 0.12));
+  border-top: calc(var(--u) * 2) solid var(--cream);
+  transform: translateY(var(--pitch, 0px)) rotate(var(--roll, 0deg)); transform-origin: 50% 0; transition: transform 140ms linear; }
+/* The small aircraft symbol, fixed: two wings and a dot. */
+#wings { position: absolute; left: 50%; top: calc(var(--u) * 62); width: calc(var(--u) * 78); height: calc(var(--u) * 6); margin-left: calc(var(--u) * -39); }
+#wings i { position: absolute; top: calc(var(--u) * 2); width: calc(var(--u) * 28); height: calc(var(--u) * 3); border-radius: 999px; background: #ffc24a; box-shadow: 0 0 calc(var(--u) * 4) rgba(0, 0, 0, 0.8); }
+#wings i:first-child { left: 0; } #wings i:nth-child(2) { right: 0; }
+#wings b { position: absolute; left: 50%; top: 0; width: calc(var(--u) * 7); height: calc(var(--u) * 7); margin-left: calc(var(--u) * -3.5); border-radius: 50%; background: #ffc24a; box-shadow: 0 0 calc(var(--u) * 4) rgba(0, 0, 0, 0.8); }
+/* Hover, for a helicopter that has slowed right down. It takes the horizon's place. A cross is
+   "still". A dot slides the way the helicopter is drifting: up is forward, left is left. On
+   the cross and steady, it turns cream. */
+#hover { display: none; position: absolute; left: 50%; top: calc(var(--u) * 36); width: calc(var(--u) * 64); height: calc(var(--u) * 64); margin-left: calc(var(--u) * -32);
+  border-radius: 50%; box-shadow: inset 0 0 0 calc(var(--u) * 1.5) rgba(242, 234, 217, 0.35); }
+body.arc.hovering #hover { display: block; }
+body.arc.hovering #horizon, body.arc.hovering #wings { display: none; }
+#hover i { position: absolute; background: rgba(242, 234, 217, 0.55); border-radius: 999px; }
+#hover i:first-child { left: 50%; top: calc(var(--u) * 8); bottom: calc(var(--u) * 8); width: calc(var(--u) * 1.5); margin-left: calc(var(--u) * -0.75); }
+#hover i:nth-child(2) { top: 50%; left: calc(var(--u) * 8); right: calc(var(--u) * 8); height: calc(var(--u) * 1.5); margin-top: calc(var(--u) * -0.75); }
+#hover b { position: absolute; left: 50%; top: 50%; width: calc(var(--u) * 12); height: calc(var(--u) * 12); margin: calc(var(--u) * -6) 0 0 calc(var(--u) * -6); border-radius: 50%;
+  background: #ff8a3d; box-shadow: 0 0 calc(var(--u) * 8) rgba(255, 138, 61, 0.9);
+  transform: translate(var(--dx, 0px), var(--dy, 0px)); transition: transform 180ms linear, background 300ms linear; }
+#hover.still b { background: var(--cream); box-shadow: 0 0 calc(var(--u) * 10) rgba(242, 234, 217, 0.95); }
+#hover span { position: absolute; left: calc(var(--u) * -44); top: 50%; margin-top: calc(var(--u) * -8); font: italic 700 calc(var(--u) * 13) var(--label); text-transform: uppercase; letter-spacing: 0.06em; color: var(--cream-quiet); }
+#hover.still span { color: var(--cream); }
+body.arc.hovering #arcnum { font-size: calc(var(--u) * 16); bottom: calc(var(--u) * 2); left: auto; right: calc(var(--u) * 34); text-align: right; }
+
+/* In an aircraft the heading number moves down a touch to clear the symbol. */
+body.arc.flying #arcnum { font-size: calc(var(--u) * 19); bottom: calc(var(--u) * 4); }
+
+/* While the arc is up, warnings sit to the left of the cluster, so they do not cover it. */
+body.arc.speed-block #warnings { right: calc(var(--safe-side, 2.5vw) + var(--arc-w) + var(--u) * 8); bottom: calc(var(--safe-edge, 2.5vh) + var(--u) * 60); }

@@ -6,7 +6,7 @@ name 'dps_hud'
 author 'DPS Enhanced'
 description 'The DPS HUD. One HUD owns the screen and scripts send it plain values through four slots: dial, readout, tracker, warning. Empty when the player is fine.'
 repository 'https://github.com/DPS-Enhanced/dps_hud'
-version '0.5.0'
+version '0.9.0'
 license 'GPL-3.0-or-later'
 
 shared_script '@ox_lib/init.lua'
@@ -17,6 +17,12 @@ client_scripts {
     'client/layout.lua',
     'client/demo.lua',
     'client/own.lua',
+    'client/body.lua',
+    'client/seatbelt.lua',
+    'client/carry.lua',
+    'client/race.lua',
+    -- For a test server: writes what the game says about its minimap to the troubleshooting log.
+    'client/mapcheck.lua',
     'client/sound.lua',
     'client/chat.lua',
 }
@@ -33,6 +39,12 @@ ui_page 'web/index.html'
 files {
     'web/index.html',
     'web/hud.css',
+    'web/strip.css',
+    'web/drive.css',
+    'web/nav.css',
+    'web/weapon.css',
+    'web/race.css',
+    'web/service.css',
     'web/log.js',
     'web/hud.js',
     'web/chat.css',

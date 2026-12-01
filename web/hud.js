@@ -18,6 +18,14 @@
     fuel: line('M5 21V5a2 2 0 012-2h6a2 2 0 012 2v16M4 21h12M15 9h2a2 2 0 012 2v6a1.500 1.500 0 003 0V8l-3-3M8 7h4'),
     engine: line('M4 10h3l2-3h6v3h3l2 3v5h-4l-2 2H9l-2-3H4z'),
     belt: line('M6 3l12 18M18 3v6M6 21v-6'),
+    // The echo of a badge, one for each kind of department. Outlines only.
+    badge_police: line('M12 2.500l7.500 2.500v6.500c0 4.800-3.200 8.300-7.500 10-4.300-1.700-7.500-5.200-7.500-10V5l7.500-2.500z'),
+    badge_sheriff: line('M12 2l2.300 5.100 5.500-.600-3.200 4.500 3.200 4.500-5.500-.600L12 20l-2.300-5.100-5.500.600 3.200-4.500L4.200 6.500l5.500.600L12 2z'),
+    badge_highway: line('M12 3l8 3-2 12-6 3-6-3L4 6l8-3zM8 11h8M9 14.500h6'),
+    badge_ems: line('M10.500 3h3v5.400l4.700-2.700 1.500 2.600L15 11l4.700 2.700-1.500 2.600-4.700-2.700V19h-3v-5.400l-4.700 2.700-1.500-2.600L9 11 4.300 8.300l1.500-2.600 4.700 2.700V3z'),
+    badge_fire: line('M12 2.500c1 3.500 5.500 5.500 5.500 10.500a5.500 5.500 0 01-11 0c0-2.200 1-3.600 2.200-4.800.300 1.800 1.200 2.800 2.300 3.300C10.500 8.500 11 5 12 2.500z'),
+    // Handcuffs: two rings and the chain between them.
+    cuffs: line('M7 15a4 4 0 100-8 4 4 0 000 8zM17 21a4 4 0 100-8 4 4 0 000 8zM10 13.500l4 2'),
     anchor: line('M12 7.2V21M5 13c0 4 3 8 7 8s7-4 7-8M8.500 11h7M12 7.200a2.200 2.200 0 100-4.400 2.200 2.200 0 000 4.400z'),
     depth: line('M3 8c2-2 4-2 6 0s4 2 6 0 4-2 6 0M6 14h12M9 19h6'),
     gear: line('M12 3v10M7 8h10M12 20.500a3.500 3.500 0 100-7 3.500 3.500 0 000 7z'),
@@ -25,6 +33,16 @@
     hook: line('M12 3v9a4 4 0 11-4 4'),
     clock: line('M12 7v5l3 2M12 21a9 9 0 100-18 9 9 0 000 18z'),
     pin: line('M12 21s7-6.200 7-11a7 7 0 10-14 0c0 4.800 7 11 7 11zM12 12.500a2.500 2.500 0 100-5 2.500 2.500 0 000 5z'),
+    // A microphone, for the voice segment. A round of ammunition, for the weapon in hand.
+    mic: fill('M12 14.5a3.2 3.2 0 0 0 3.2-3.2V5.7a3.2 3.2 0 0 0-6.4 0v5.6a3.2 3.2 0 0 0 3.2 3.2zm5.4-3.2a5.4 5.4 0 0 1-10.8 0H4.800a7.2 7.2 0 0 0 6.2 7.100V21h2v-2.600a7.2 7.2 0 0 0 6.2-7.100h-1.800z'),
+    ammo: fill('M12 2c2.1 2.300 3.2 4.800 3.2 7.300V12H8.800V9.300C8.800 6.800 9.900 4.300 12 2zM8.800 13.800h6.400V22H8.800v-8.200z'),
+    // The weapon in hand, by its type. Plain outlines, so they read at a small size.
+    pistol: fill('M2.500 6.500h17.500v1.500h1.500v3h-8l-1.200 2.500H9.500l-1 6h-4.500l1.500-8.500H2.500z'),
+    smg: fill('M2 8h16V6.500h2V8h2v3h-7.500l-.500 1.500h-2l-.500 6h-3l.500-6H7l-1 3H3l1-4.500H2z'),
+    rifle: fill('M1.500 9.500h13V8h2v1.500h6V12h-8.500l-.800 1.800h-2.200l-1 4.200H7.200l1-4.200H6.500l-1.200 2.700H2.200l1.300-4.500h-2z'),
+    shotgun: fill('M1.500 9.500h21v2h-10v1.500H9l-1.200 3.500H4.500l1.200-5H1.500z'),
+    melee: fill('M20.500 3.500c-5 .500-9.500 3.500-13 8.500l2.500 2.500c5-3.500 8.500-7 10.500-11zM6.500 13.500l-3 3 1.500 1.500-1.500 1.500 1 1 1.500-1.500 1.500 1.500 3-3z'),
+    thrown: fill('M10 2.500h4v2.500h-1v1.100a7 7 0 11-2 0V5h-1zM16 3h3.500v1.500H16z'),
   };
 
   const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text !== undefined) n.textContent = text; return n; };
@@ -52,28 +70,77 @@
     }
   }
 
-  const RING_R = 17, RING_C = 2 * Math.PI * RING_R;
-  const SMALL = new Set(['health', 'armour', 'hunger', 'thirst', 'stress', 'air', 'stamina', 'depth']);
+  // The status strip. Each status is a segment of one joined bar: an icon and a word. The
+  // segment's own fill is the level, so a full segment is fine and the colour drains away as it
+  // gets worse. These are tools, so a change is made to catch the eye:
+  //   it drops by a real amount   the segment flashes twice
+  //   it crosses its low mark     the fill deepens toward red        (.look)
+  //   far past the mark           it pulses, and keeps pulsing       (.now)
+  // A status that is fine and not one of the two always shown is simply not on the strip.
+  // 'state' is a fact about the player and not a level, such as being cuffed: a word with no fill.
+  const SMALL = new Set(['health', 'armour', 'hunger', 'thirst', 'stress', 'air', 'stamina', 'state']);
+  // Readings that belong to the vehicle. They sit in the vehicle's bar, bottom right.
+  const BAR = new Set(['altitude', 'heading', 'climb', 'depth']);
+  const WORD = { health: 'Health', armour: 'Armour', hunger: 'Food', thirst: 'Water', stress: 'Stress', air: 'Air', stamina: 'Stamina', depth: 'Depth' };
+  // A drop of at least this share of the whole counts as a hit. Smaller changes, like slow
+  // hunger, do not flash.
+  const HIT = 0.03;
 
   function makeRing() {
-    const node = el('div', 'ring');
-    node.innerHTML = `<svg class="r" viewBox="0 0 40 40"><circle class="track" cx="20" cy="20" r="${RING_R}"/><circle class="fill" cx="20" cy="20" r="${RING_R}" stroke-dasharray="${RING_C}" stroke-dashoffset="${RING_C}"/></svg><div class="g"></div>`;
+    const node = el('div', 'seg');
+    // n is a count beside the word. Only the weapon segment uses it: rounds in the clip, then
+    // rounds left to load.
+    node.append(el('div', 'fill'), el('span', 'g'), el('span', 'w'), el('span', 'n'));
     return node;
   }
 
   function updateRing(node, d) {
     const max = d.max && d.max > 0 ? d.max : 100;
     const part = Math.max(0, Math.min(1, d.value / max));
-    node.querySelector('.fill').setAttribute('stroke-dashoffset', String(RING_C * (1 - part)));
+
+    const was = Number(node.dataset.part);
+    // Voice is not a level, so a shorter talking distance is not a hit.
+    // Nor is a round fired: a weapon would flash the strip with every shot.
+    if (d.kind !== 'voice' && d.kind !== 'weapon' && d.glyph !== 'ammo' && !Number.isNaN(was) && was - part >= HIT) {
+      // Restart the flash even if one is still running.
+      node.classList.remove('hit');
+      void node.offsetWidth;
+      node.classList.add('hit');
+    }
+    node.dataset.part = String(part);
+
+    node.style.setProperty('--lvl', (part * 100) + '%');
     node.classList.toggle('look', d.level === 'look');
     node.classList.toggle('now', d.level === 'now');
+    // The voice segment: lit while the player talks, and marked while it is the radio.
+    node.classList.toggle('voice', d.kind === 'voice');
+    node.classList.toggle('talk', d.kind === 'voice' && !!d.talking);
+    node.classList.toggle('radio', d.kind === 'voice' && !!d.radio);
+    // A fact and not a level: no fill.
+    node.classList.toggle('state', d.kind === 'state');
 
     const g = node.querySelector('.g'), name = d.glyph || d.kind;
     if (g.dataset.g !== (name || '#')) {
       g.dataset.g = name || '#';
       if (GLYPH[name]) g.innerHTML = GLYPH[name]; else g.textContent = '';
     }
-    if (!GLYPH[name]) g.textContent = String(Math.round(d.value));
+
+    // A word a script sent wins. Otherwise the HUD's own word for this kind of status.
+    const word = (typeof d.label === 'string' && d.label) || WORD[d.kind] || '';
+    const w = node.querySelector('.w');
+    if (w.textContent !== word) w.textContent = word;
+
+    // The weapon segment: a count beside the name, a sweep while it reloads, and no fill at
+    // all for a weapon that takes no ammunition.
+    node.classList.toggle('weapon', d.kind === 'weapon');
+    node.classList.toggle('reload', d.kind === 'weapon' && !!d.reloading);
+    node.classList.toggle('plain', d.kind === 'weapon' && !!d.plain);
+    // The duty block, first on the strip while on duty: the department, with the callsign
+    // beside it, on an echo of the badge.
+    node.classList.toggle('duty', d.kind === 'duty');
+    const n = node.querySelector('.n');
+    const count = (d.kind === 'weapon' || d.kind === 'duty') && typeof d.count === 'string' ? d.count : '';
+    if (n.textContent !== count) n.textContent = count;
   }
 
   // A number that glides to its new value, so a few updates a second look smooth.
@@ -117,6 +184,8 @@
     if (fill) {
       const share = Math.max(0, Math.min(1, d.value / (TOP_SPEED[unit] || 160)));
       fill.setAttribute('stroke-dasharray', `${ARC * share} 999`);
+      // The block style draws the same share as a line under the number.
+      node.style.setProperty('--lvl', (share * 100) + '%');
     }
   }
 
@@ -181,15 +250,273 @@
   }
 
   const driveNums = el('div', 'nums'), driveFuel = el('div');
-  $('drive').append(driveNums, driveFuel);
+  // The race mode button sits at the front of the bar. The mouse steers the camera while a
+  // player drives, so it can be clicked only while the command box is open, which is when the
+  // pointer is free. It also shows the state at a glance: dim is off, orange is on.
+  const raceBtn = el('button', 'racebtn');
+  raceBtn.type = 'button';
+  raceBtn.title = 'Race mode';
+  raceBtn.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 17a8 8 0 0 1 16 0" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M12 17l4.500-6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><circle cx="12" cy="17" r="1.800" fill="currentColor"/></svg>';
+  raceBtn.addEventListener('click', () => {
+    fetch('https://dps_hud/race_toggle', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' }).catch(() => {});
+  });
+  $('drive').append(driveNums, driveFuel, raceBtn);
+
+  // Voice is the first segment of the strip. It is not a level, so it does not come through
+  // the dial slot. The game side sends how far the voice carries and whether the player is
+  // talking, and the strip is drawn again with it at the front.
+  let lastState = { dials: [] }, voice = null;
+
+  function useVoice(d) {
+    voice = typeof d.mode === 'string' && d.mode
+      ? { key: '#voice', kind: 'voice', glyph: 'mic', label: d.mode.slice(0, 14), value: Math.max(0, Math.min(1, Number(d.share) || 0)), max: 1, talking: !!d.talking, radio: !!d.radio }
+      : null;
+    render(lastState);
+  }
+
+  // The weapon in hand is the last segment of the strip. Like voice, it is not a plain level:
+  // it has a name, a type, a clip and what is left to load. So the game side sends it by
+  // itself. With nothing in hand the segment is not on the strip at all.
+  const WEAPON_TYPES = new Set(['pistol', 'smg', 'rifle', 'shotgun', 'melee', 'thrown']);
+  // Below this share of a full clip the fill deepens.
+  const CLIP_LOW = 0.25;
+  let weapon = null;
+
+  function useWeapon(d) {
+    if (typeof d.name !== 'string' || !d.name) { weapon = null; render(lastState); return; }
+
+    const plain = !(Number(d.max) > 0);
+    const clip = Math.max(0, Number(d.clip) || 0), max = plain ? 1 : Number(d.max);
+    const left = Math.max(0, Number(d.left) || 0);
+    const share = plain ? 1 : clip / max;
+
+    weapon = {
+      key: '#weapon', kind: 'weapon', glyph: WEAPON_TYPES.has(d.type) ? d.type : 'pistol',
+      label: d.reloading ? 'Reloading' : d.name.slice(0, 18),
+      value: plain ? 1 : clip, max, plain, reloading: !!d.reloading,
+      // In the clip, then left to load. With neither, one plain word.
+      count: plain || d.reloading ? '' : (clip === 0 && left === 0 ? 'Empty' : clip + ' / ' + left),
+      // An empty clip with nothing left to load is the one that needs you now.
+      level: plain || d.reloading ? undefined : (clip === 0 ? 'now' : (share < CLIP_LOW ? 'look' : undefined)),
+    };
+    render(lastState);
+  }
+
+  // On duty. The game side says which department the player is on duty for, and the HUD shifts
+  // until they go off duty: the department's colour, an echo of its badge, and its tools.
+  // With no department the HUD is the civilian one.
+  const SERVICES = new Set(['police', 'sheriff', 'highway', 'ems', 'fire']);
+  let duty = null;
+
+  // One row of the tools panel, from what the game side sent. Every word goes in as text.
+  function toolRow(t) {
+    const row = el('div', 'row' + (t.hit ? ' hit' : ''));
+
+    if (t.tool === 'lights') {
+      // Off, lights only, or lights and siren. The siren's tone is the word at the end.
+      row.classList.add('lights');
+      row.classList.toggle('on', t.state === 'lights' || t.state === 'siren');
+      const bar = el('div', 'bar6');
+      for (let i = 0; i < 6; i++) bar.append(el('i'));
+      row.append(el('span', 'l', 'Lights'), bar, el('span', 'v push', t.state === 'siren' ? String(t.tone || 'Siren').slice(0, 10) : (t.state === 'lights' ? 'Silent' : 'Off')));
+    } else if (t.tool === 'radar') {
+      // The speed of the car ahead and the car behind, and a speed that has been locked.
+      row.append(el('span', 'l', 'Front'), el('span', 'v', String(t.front ?? '--')), el('span', 'l', 'Rear'), el('span', 'v', String(t.rear ?? '--')));
+      if (t.lock != null) row.append(el('span', 'l push', 'Lock'), el('span', 'v', String(t.lock)), el('span', 'u', 'mph'));
+    } else if (t.tool === 'plate') {
+      // The plate reader: a plate, and what came back for it.
+      row.append(el('span', 'l', String(t.side || 'Plate').slice(0, 6)), el('span', 'plate', String(t.plate || '').slice(0, 9)), el('span', 'v push', String(t.note || 'Clear').slice(0, 14)));
+    } else if (t.tool === 'rec') {
+      row.append(el('span', 'rec'), el('span', 'l', 'Body cam'), el('span', 'v push', String(t.time || '').slice(0, 9)));
+    } else {
+      row.append(el('span', 'l', String(t.label || '').slice(0, 14)), el('span', 'v push', String(t.value || '').slice(0, 14)));
+      if (t.unit) row.append(el('span', 'u', String(t.unit).slice(0, 6)));
+    }
+
+    return row;
+  }
+
+  function useService(d) {
+    const svc = SERVICES.has(d.dept) ? d.dept : null;
+    if (svc) document.body.dataset.svc = svc; else delete document.body.dataset.svc;
+
+    duty = svc ? { key: '#duty', kind: 'duty', glyph: 'badge_' + svc, label: String(d.name || svc).slice(0, 10), count: String(d.callsign || '').slice(0, 10), value: 1, max: 1 } : null;
+    $('tools').replaceChildren(...(svc && Array.isArray(d.tools) ? d.tools.slice(0, 6).map(toolRow) : []));
+    render(lastState);
+  }
+
+  // The crosshair: our own small mark, shown only while the player aims. `spread` runs from 0,
+  // still and steady, to 1, moving or firing, and opens the mark a little.
+  function useAim(d) {
+    const aim = $('aim');
+    if (!aim) return;
+    aim.classList.toggle('on', !!d.on);
+    aim.style.setProperty('--spread', String(Math.max(0, Math.min(1, Number(d.spread) || 0))));
+  }
+
+  // Race mode: a half dial over the vehicle's bar, for a car that has it switched on. The
+  // game side sends revs as a share of the top, the gear, and boost if the car has any.
+  const RACE = { cx: 118, cy: 118, r: 96, boostR: 76, redFrom: 0.82, top: 8 };
+  // The length of a half circle of radius r.
+  const half = (r) => Math.PI * r;
+  const arcPath = (r) => `M ${RACE.cx - r} ${RACE.cy} A ${r} ${r} 0 0 1 ${RACE.cx + r} ${RACE.cy}`;
+
+  function buildRace() {
+    const len = half(RACE.r), red = len * RACE.redFrom;
+    let marks = '';
+    // A tick and a number at each thousand revs, from 0 on the left to the top on the right.
+    for (let i = 0; i <= RACE.top; i++) {
+      const a = Math.PI * (1 - i / RACE.top), cos = Math.cos(a), sin = Math.sin(a);
+      const at = (r) => `${(RACE.cx + cos * r).toFixed(1)} ${(RACE.cy - sin * r).toFixed(1)}`;
+      marks += `<path class="tick" d="M ${at(RACE.r - 9)} L ${at(RACE.r - 15)}"/>`;
+      // The first and the last number would sit on the dial's bottom edge and be cut in half
+      // by the bar under it. Their ticks are enough.
+      if (i === 0 || i === RACE.top) continue;
+      const [x, y] = at(RACE.r - 24).split(' ');
+      marks += `<text class="num${i / RACE.top >= RACE.redFrom ? ' hot' : ''}" x="${x}" y="${(Number(y) + 3).toFixed(1)}">${i}</text>`;
+    }
+
+    $('race').innerHTML = `<svg viewBox="0 0 236 118">
+      <defs><linearGradient id="race-fill" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#ffc24a"/><stop offset="0.8" stop-color="#ff8a3d"/><stop offset="1" stop-color="#ff5c8a"/></linearGradient></defs>
+      <path class="track" d="${arcPath(RACE.r)}"/>
+      <path class="redline" d="${arcPath(RACE.r)}" stroke-dasharray="0 ${red.toFixed(1)} ${(len - red).toFixed(1)}"/>
+      <path class="revs" d="${arcPath(RACE.r)}" stroke-dasharray="0 ${len.toFixed(1)}"/>
+      ${marks}
+      <path class="boost-track" d="${arcPath(RACE.boostR - 22)}"/>
+      <path class="boost" d="${arcPath(RACE.boostR - 22)}" stroke-dasharray="0 ${half(RACE.boostR - 22).toFixed(1)}"/>
+      <text class="boost-word" x="118" y="60">Boost</text>
+      <text class="gear" x="118" y="104">N</text>
+      <text class="rpm" x="118" y="116"></text>
+      <g class="tyres">
+        <rect class="tyre" x="44" y="95" width="7" height="9" rx="1.5"/><rect class="tyre" x="55" y="95" width="7" height="9" rx="1.5"/>
+        <rect class="tyre" x="44" y="107" width="7" height="9" rx="1.5"/><rect class="tyre" x="55" y="107" width="7" height="9" rx="1.5"/>
+      </g>
+      <g class="pedals">
+        <rect class="pedal-back" x="174" y="95" width="6" height="21" rx="1.5"/><rect class="pedal brake" x="174" y="95" width="6" height="21" rx="1.5"/>
+        <rect class="pedal-back" x="184" y="95" width="6" height="21" rx="1.5"/><rect class="pedal throttle" x="184" y="95" width="6" height="21" rx="1.5"/>
+      </g>
+    </svg>`;
+  }
+
+  // A pedal bar is 21 tall and fills from the bottom up.
+  function setPedal(node, share) {
+    const h = 21 * Math.max(0, Math.min(1, Number(share) || 0));
+    node.setAttribute('height', h.toFixed(1));
+    node.setAttribute('y', (116 - h).toFixed(1));
+  }
+
+  function useRace(d) {
+    const race = $('race');
+    if (!race) return;
+
+    const on = !!d.on;
+    document.body.classList.toggle('race', on);
+    raceBtn.classList.toggle('on', on);
+    if (!on) { $('racechips').replaceChildren(); delete $('racechips').dataset.which; $('raceg').classList.remove('on'); return; }
+    if (!race.firstChild) buildRace();
+
+    // The four tyres, front pair then rear pair, each from 1, sound, down to 0. Below 0 is burst.
+    const tyres = race.querySelectorAll('.tyre');
+    const wear = Array.isArray(d.tyres) ? d.tyres : [];
+    tyres.forEach((t, i) => {
+      const w = typeof wear[i] === 'number' ? wear[i] : 1;
+      t.classList.toggle('worn', w >= 0 && w < 0.5);
+      t.classList.toggle('burst', w < 0);
+    });
+    race.classList.toggle('no-tyres', !Array.isArray(d.tyres));
+
+    // The pedals: how far down each one is.
+    setPedal(race.querySelector('.throttle'), d.throttle);
+    setPedal(race.querySelector('.brake'), d.brake);
+
+    // G force: a dot that moves the way the driver is pushed. Right in a left-hand corner,
+    // forward under braking, back under power. One whole G reaches the ring.
+    const g = $('raceg');
+    const hasG = d.g && typeof d.g.x === 'number' && typeof d.g.y === 'number';
+    g.classList.toggle('on', !!hasG);
+    if (hasG) {
+      const limit = (n) => Math.max(-1.3, Math.min(1.3, n));
+      g.style.setProperty('--gx', String(limit(d.g.x)));
+      g.style.setProperty('--gy', String(limit(d.g.y)));
+      g.querySelector('.gv').textContent = Math.hypot(d.g.x, d.g.y).toFixed(1);
+    }
+
+    // Small readings above the dial, such as a 0 to 60 time or a drift angle. Each is a short
+    // label and a value, and is there only while the game side sends it.
+    // Two lamps come first in the same row: the driven wheels are spinning, and the handbrake
+    // is on. Each is one word, there only while it is true.
+    const lamps = [];
+    if (d.spin) lamps.push({ label: 'Wheelspin', value: '', lamp: 'spin' });
+    if (d.handbrake) lamps.push({ label: 'Handbrake', value: '', lamp: 'hand' });
+    // Cleaned once, here, and everything below works from the cleaned copy: the row's
+    // identity, what is drawn, and what is updated. So the three can never disagree.
+    const chips = lamps.concat(Array.isArray(d.chips) ? d.chips : []).slice(0, 4).map((c) => ({
+      lamp: c && (c.lamp === 'spin' || c.lamp === 'hand') ? c.lamp : '',
+      label: String((c && c.label) || '').slice(0, 12),
+      value: String((c && c.value) || '').slice(0, 10),
+      hot: !!(c && c.hot),
+    }));
+
+    // The row is only built again when the SET of readings changes: one arrives or one leaves.
+    // While the same readings are up, only their numbers are changed in place. Seen in game:
+    // building the row afresh on every message, twenty times a second, replayed each reading's
+    // fade-in every time, so they blinked and could not be read.
+    const box = $('racechips');
+    const which = JSON.stringify(chips.map((c) => [c.lamp, c.label]));
+    // Also built again if the row on the page ever holds a different number of readings than
+    // it should, so the two cannot drift apart.
+    if (box.dataset.which !== which || box.children.length !== chips.length) {
+      box.dataset.which = which;
+      box.replaceChildren(...chips.map((c) => {
+        const chip = el('div', 'chip' + (c.lamp ? ' lamp ' + c.lamp : ''));
+        chip.append(el('span', 'l', c.label), el('span', 'v'));
+        return chip;
+      }));
+    }
+    chips.forEach((c, i) => {
+      const chip = box.children[i];
+      const v = chip && chip.querySelector('.v');
+      if (!v) return;
+      chip.classList.toggle('hot', c.hot);
+      if (v.textContent !== c.value) v.textContent = c.value;
+    });
+
+    const revs = Math.max(0, Math.min(1, Number(d.revs) || 0));
+    race.querySelector('.revs').setAttribute('stroke-dasharray', `${(half(RACE.r) * revs).toFixed(1)} ${half(RACE.r).toFixed(1)}`);
+    race.classList.toggle('shift', revs >= RACE.redFrom + 0.1);
+
+    // 0 is neutral and anything below is reverse, as the game counts gears.
+    const gear = Number(d.gear);
+    race.querySelector('.gear').textContent = gear > 0 ? String(gear) : (gear < 0 ? 'R' : 'N');
+    race.querySelector('.rpm').textContent = (revs * RACE.top).toFixed(1) + ' x1000 rpm';
+
+    // Boost is not drawn at all on a car without it.
+    const hasBoost = typeof d.boost === 'number';
+    race.classList.toggle('no-boost', !hasBoost);
+    if (hasBoost) {
+      const r = RACE.boostR - 22, share = Math.max(0, Math.min(1, d.boost));
+      race.querySelector('.boost').setAttribute('stroke-dasharray', `${(half(r) * share).toFixed(1)} ${half(r).toFixed(1)}`);
+    }
+  }
 
   function render(state) {
+    lastState = state;
     document.body.classList.toggle('down', !!state.down);
+    // The race mode button shows only for the driver of a road vehicle: while there is a speed
+    // on the bar, and not in a boat or an aircraft, which have their own dial.
+    document.body.classList.toggle('driving', (state.dials || []).some((d) => d.kind === 'speed'));
 
     const dials = state.dials || [];
-    sync($('rings'), dials.filter((d) => SMALL.has(d.kind) || !d.kind), makeRing, updateRing);
+    const strip = dials.filter((d) => SMALL.has(d.kind) || !d.kind);
+    if (voice) strip.unshift(voice);
+    // On duty, the duty block is the very first thing on the strip.
+    if (duty) strip.unshift(duty);
+    if (weapon) strip.push(weapon);
+    sync($('rings'), strip, makeRing, updateRing);
     // Height first, then speed, so speed always sits in the same corner.
-    sync(driveNums, dials.filter((d) => d.kind === 'altitude' || d.kind === 'heading').concat(dials.filter((d) => d.kind === 'speed')), makeBig, updateBig);
+    // The readings that belong to the vehicle sit in the bar as blocks: height and climb in
+    // an aircraft, depth in a boat. Speed is always the end block.
+    sync(driveNums, dials.filter((d) => BAR.has(d.kind)).concat(dials.filter((d) => d.kind === 'speed')), makeBig, updateBig);
     sync(driveFuel, dials.filter((d) => d.kind === 'fuel'), makeFuel, updateFuel);
 
     sync($('tracker'), state.tracker ? [state.tracker] : [], () => el('div', 'tracker'), (node, t) => { node.textContent = t.text; });
@@ -233,18 +560,30 @@
     root.setProperty('--map-top', (top * 100) + 'vh');
     root.setProperty('--map-size', (part(d.height, 0.182) * 100) + 'vh');
     // The safe area: how far the game keeps its own HUD from the sides and from top and bottom.
-    root.setProperty('--safe-side', (part(d.safeSide, 0.025) * 100) + 'vw');
-    root.setProperty('--safe-edge', (part(d.safeTop, 0.025) * 100) + 'vh');
+    // The strip and the vehicle's bar sit in from the corners by the game's safe area. A player
+    // whose safe zone is set to its widest has a safe area of nothing, and the HUD then sat
+    // flush against the screen edge and on top of the game's own text in the corner. So there
+    // is always at least this much relief, in units of one 1080th of the screen's height: about
+    // the gap the map keeps from the left edge.
+    const RELIEF = 24;
+    const sideAtLeast = (RELIEF / 1080) * (innerHeight / innerWidth), edgeAtLeast = RELIEF / 1080;
+    root.setProperty('--safe-side', (Math.max(part(d.safeSide, 0.025), sideAtLeast) * 100) + 'vw');
+    root.setProperty('--safe-edge', (Math.max(part(d.safeTop, 0.025), edgeAtLeast) * 100) + 'vh');
 
     document.body.classList.toggle('map', !!d.on);
-    // 'ring' is the small speedometer. 'number' is the large plain number.
-    document.body.classList.toggle('speed-ring', d.speedStyle !== 'number');
+    // 'block' is the car bar: a joined strip like the status strip, with speed as its end
+    // block. 'ring' is the small round speedometer. 'number' is the large plain number.
+    const style = ['block', 'ring', 'number'].includes(d.speedStyle) ? d.speedStyle : 'block';
+    document.body.classList.toggle('speed-block', style === 'block');
+    document.body.classList.toggle('speed-ring', style === 'ring');
     document.body.classList.toggle('away', !!d.away);
   }
 
   // The compass on the ring: N, E, S and W, and a small tick every 15 degrees between them.
   // Built once. The whole thing turns with the camera. Each letter turns back the other way,
   // so it always reads upright.
+  // The map's ring is the same compass in everything. Direction for flying and boating is the
+  // heading arc, bottom right with the speed and fuel. See below.
   (() => {
     const holder = $('north');
     holder.textContent = '';
@@ -262,6 +601,83 @@
       holder.append(spoke);
     }
   })();
+
+  // The heading arc: a half moon over the speed and fuel, only in a boat or an aircraft. It
+  // is the front half of a compass. The card turns under a fixed marker at the top, so the
+  // slice of horizon ahead slides sideways as the player turns. Plain letters for the eight
+  // points, a tick every 10 degrees, and no numbers on the card. The heading is one number
+  // in the middle. A small mark rides the card to show where the waypoint is.
+  (() => {
+    const card = $('card');
+    const POINT = { 0: 'N', 45: 'NE', 90: 'E', 135: 'SE', 180: 'S', 225: 'SW', 270: 'W', 315: 'NW' };
+
+    for (let degrees = 0; degrees < 360; degrees += 5) {
+      const spoke = el('div', 'ray');
+      spoke.style.transform = `rotate(${degrees}deg)`;
+      if (POINT[degrees]) {
+        const mark = el('span', 'pt' + (degrees % 90 === 0 ? ' main' : '') + (degrees === 0 ? ' n' : ''), POINT[degrees]);
+        mark.style.setProperty('--at', degrees + 'deg');
+        spoke.append(mark);
+      } else if (degrees % 10 === 0) {
+        spoke.append(el('i', 'tk'));
+      } else {
+        spoke.append(el('i', 'tk small'));
+      }
+      card.append(spoke);
+    }
+
+    const bug = el('div', 'ray bug');
+    bug.append(el('i', 'mark'));
+    bug.hidden = true;
+    card.append(bug);
+  })();
+
+  // The game side says whether the player is in a boat or an aircraft, which way its nose
+  // points, and the bearing to the waypoint if one is set. Only then does the arc show.
+  // The angle is kept running past 360, like the compass, so it turns the short way.
+  let arcTurn = 0;
+  function useNav(d) {
+    const on = (d.mode === 'air' || d.mode === 'sea') && typeof d.heading === 'number';
+    document.body.classList.toggle('arc', on);
+    if (!on) return;
+
+    const heading = ((Math.round(d.heading) % 360) + 360) % 360;
+    $('arcnum').textContent = String(heading).padStart(3, '0') + '°';
+
+    // The card turns the other way to the heading, so the heading sits under the marker.
+    arcTurn += (((-heading - arcTurn) % 360) + 540) % 360 - 180;
+    $('card').style.setProperty('--turn', arcTurn + 'deg');
+
+    const bug = $('card').querySelector('.bug');
+    bug.hidden = typeof d.bearing !== 'number';
+    if (!bug.hidden) bug.style.transform = `rotate(${d.bearing}deg)`;
+
+    // The horizon, for an aircraft: bank in degrees, and climb or dive in degrees. Each is
+    // limited, so a spin cannot throw the line out of its window.
+    const flying = d.mode === 'air' && typeof d.roll === 'number' && typeof d.pitch === 'number';
+    document.body.classList.toggle('flying', flying);
+    if (flying) {
+      const horizon = $('horizon').firstElementChild.style;
+      const limit = (n, most) => Math.max(-most, Math.min(most, n));
+      horizon.setProperty('--roll', (-limit(d.roll, 60)) + 'deg');
+      // Nose up moves the line down. A degree of pitch is a fraction of the window's height.
+      horizon.setProperty('--pitch', `calc(var(--u) * ${(limit(d.pitch, 25) * 0.9).toFixed(2)})`);
+    }
+
+    // Hover, for a helicopter that has slowed right down. The game side sends how fast it is
+    // sliding, in metres a second: right, and forward. The dot sits that far from the cross.
+    // Under half a metre a second each way counts as holding still.
+    const hover = d.mode === 'air' && d.hover && typeof d.hover.right === 'number' && typeof d.hover.forward === 'number';
+    document.body.classList.toggle('hovering', !!hover);
+    if (hover) {
+      const MOST = 6, REACH = 26, STILL = 0.5;
+      const along = (n) => (Math.max(-MOST, Math.min(MOST, n)) / MOST) * REACH;
+      const dot = $('hover').style;
+      dot.setProperty('--dx', `calc(var(--u) * ${along(d.hover.right).toFixed(2)})`);
+      dot.setProperty('--dy', `calc(var(--u) * ${(-along(d.hover.forward)).toFixed(2)})`);
+      $('hover').classList.toggle('still', Math.abs(d.hover.right) < STILL && Math.abs(d.hover.forward) < STILL);
+    }
+  }
 
   // The street, the area and the postal code, under the map.
   function showPlace(d) {
@@ -303,6 +719,12 @@
     else if (d.action === 'north' && typeof d.degrees === 'number') turnNorth(d.degrees);
     else if (d.action === 'place') showPlace(d);
     else if (d.action === 'layout') useLayout(d);
+    else if (d.action === 'nav') useNav(d);
+    else if (d.action === 'voice') useVoice(d);
+    else if (d.action === 'weapon') useWeapon(d);
+    else if (d.action === 'aim') useAim(d);
+    else if (d.action === 'race') useRace(d);
+    else if (d.action === 'service') useService(d);
   });
 
   // For looking at the page in a browser. It does nothing in game.

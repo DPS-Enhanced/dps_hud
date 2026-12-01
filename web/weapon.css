@@ -1,0 +1,70 @@
+/* dps_hud: the weapon in hand, and the crosshair.
+
+   The game draws a weapon icon and an ammo count in the top right, and its own crosshair. The
+   HUD hides both and draws its own, so nothing on screen is the game's default.
+
+   Left is me, so the weapon is on the status strip: the last segment, there only while a
+   weapon is in the player's hand. */
+
+/* The weapon segment. An outline of the type, the weapon's name, then the count. The fill is
+   the clip: it drains as the player fires, and deepens when low, like any other status. */
+.seg.weapon { gap: calc(var(--u) * 9); padding-right: calc(var(--u) * 14); }
+.seg.weapon .g svg { width: calc(var(--u) * 22); height: calc(var(--u) * 22); }
+.seg .n { position: relative; z-index: 1; display: none; }
+/* The count sits on a small dark chip of its own. It is the one thing a player reads in a
+   fight, so it must read the same whether the fill behind it is full, low or gone. */
+.seg.weapon .n {
+  display: block; margin-left: calc(var(--u) * 2); padding: calc(var(--u) * 3) calc(var(--u) * 8);
+  border-radius: calc(var(--u) * 5); background: rgba(8, 16, 28, 0.78);
+  font: 800 calc(var(--u) * 13) 'Unbounded', 'Roboto', sans-serif; font-variant-numeric: tabular-nums; white-space: nowrap;
+  color: var(--cream);
+}
+.seg.weapon .n:empty { display: none; }
+/* The fill follows each shot at once. The slow glide of a status would lag behind the gun. */
+.seg.weapon .fill { transition: width 90ms linear, background 300ms linear; }
+
+/* A weapon that takes no ammunition, such as a knife: the name alone, in cream on the haze.
+   There is no level to show, so there is no fill. */
+.seg.weapon.plain .fill { display: none; }
+.seg.weapon.plain .g, .seg.weapon.plain .w { color: var(--cream); text-shadow: 0 0 calc(var(--u) * 5) rgba(8, 16, 28, 0.9); }
+
+/* Reloading. The game does not say how far through a reload is, so the segment does not
+   pretend to: a band sweeps across it until the game says the reload is done. */
+.seg.weapon.reload .fill { width: 100%; background: rgba(242, 234, 217, 0.14); transition: none; }
+.seg.weapon.reload .g, .seg.weapon.reload .w { color: var(--cream); text-shadow: 0 0 calc(var(--u) * 5) rgba(8, 16, 28, 0.9); }
+.seg.weapon.reload::before {
+  content: ''; position: absolute; top: 0; bottom: 0; left: 0; width: 42%; z-index: 0;
+  background: linear-gradient(90deg, rgba(255, 194, 74, 0) 0%, rgba(255, 162, 61, 0.85) 60%, rgba(255, 138, 61, 0) 100%);
+  animation: weapon-reload 900ms linear infinite;
+}
+@keyframes weapon-reload { from { transform: translateX(-100%); } to { transform: translateX(240%); } }
+
+/* The crosshair. A small dot and four short ticks in cream, in the middle of the screen. It is
+   there only while the player aims. The ticks open a little while the player moves or fires
+   and close again when they are still, so it says how steady the shot is. */
+#aim {
+  position: fixed; left: 50%; top: 50%; width: 0; height: 0; pointer-events: none;
+  opacity: 0; transition: opacity 140ms linear;
+  /* How far each tick sits from the middle: from 7u when steady to 19u when not. */
+  --gap: calc(var(--u) * (7 + 12 * var(--spread, 0)));
+}
+#aim.on { opacity: 1; }
+#aim b, #aim i { position: absolute; background: var(--cream); box-shadow: 0 0 calc(var(--u) * 3) rgba(8, 16, 28, 0.9); }
+#aim b { left: calc(var(--u) * -1.5); top: calc(var(--u) * -1.5); width: calc(var(--u) * 3); height: calc(var(--u) * 3); border-radius: 50%; }
+#aim i { transition: transform 110ms var(--tide); }
+/* Left and right ticks. */
+#aim i:nth-of-type(1), #aim i:nth-of-type(2) { top: calc(var(--u) * -1); width: calc(var(--u) * 8); height: calc(var(--u) * 2); }
+#aim i:nth-of-type(1) { right: 0; transform: translateX(calc(var(--gap) * -1)); }
+#aim i:nth-of-type(2) { left: 0; transform: translateX(var(--gap)); }
+/* Top and bottom ticks. */
+#aim i:nth-of-type(3), #aim i:nth-of-type(4) { left: calc(var(--u) * -1); width: calc(var(--u) * 2); height: calc(var(--u) * 8); }
+#aim i:nth-of-type(3) { bottom: 0; transform: translateY(calc(var(--gap) * -1)); }
+#aim i:nth-of-type(4) { top: 0; transform: translateY(var(--gap)); }
+
+/* The HUD steps back while the player is down, and so does the crosshair. */
+body.down #aim { opacity: 0; }
+
+@media (prefers-reduced-motion: reduce) {
+  .seg.weapon.reload::before { animation: none; left: 29%; }
+  #aim i { transition: none; }
+}

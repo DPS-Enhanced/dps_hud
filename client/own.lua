@@ -17,10 +17,25 @@ local settings <const> = {
     minimapOnFoot = true,
     -- 'mph' or 'kmh'. A boat or an aircraft always shows knots.
     roadUnit = GetConvar('dps_hud:roadUnit', 'mph'),
-    -- 'ring' is the small speedometer: an arc with the number inside. 'number' is the large
-    -- plain number.
-    speedStyle = 'ring',
+    -- 'block' is the vehicle's bar: a joined strip with speed as its end block. 'ring' is the
+    -- older small round speedometer. 'number' is the older large plain number.
+    speedStyle = 'block',
+    -- How far out the minimap looks. A bigger number shows more of the map around you.
+    -- A little further out on foot than in a vehicle.
+    radarZoomOnFoot = 1200,
+    radarZoomInVehicle = 1100,
 }
+
+-- How far the big map in the pause menu can zoom, at each of its five steps. Set once. The
+-- first number of each row is the zoom. These suit a postal map, where the codes must stay
+-- readable when zoomed in.
+local MAP_ZOOM_STEPS <const> = { 0.96, 1.6, 8.6, 12.3, 22.3 }
+
+CreateThread(function()
+    for step = 1, #MAP_ZOOM_STEPS do
+        SetMapZoomDataLevel(step - 1, MAP_ZOOM_STEPS[step], 0.9, 0.08, 0.0, 0.0)
+    end
+end)
 
 local BOAT <const>, HELI <const>, PLANE <const> = 14, 15, 16
 
@@ -42,8 +57,16 @@ CreateThread(function()
         local maxHealth = math.max(101, GetEntityMaxHealth(ped))
         local health = math.max(0, math.floor((GetEntityHealth(ped) - 100) / (maxHealth - 100) * 100 + 0.5))
 
-        set('health', { value = health, max = 100, kind = 'health', glyph = 'health', lowBelow = settings.healthLowBelow, quiet = true })
-        set('armour', { value = GetPedArmour(ped), max = 100, kind = 'armour', glyph = 'armour', quiet = true })
+        -- Health is always on the strip. Armour is on it while there is any, and leaves when
+        -- it is gone. Their fill is the level, so a full segment says "fine" at a glance.
+        set('health', { value = health, max = 100, kind = 'health', glyph = 'health', lowBelow = settings.healthLowBelow })
+
+        local armour = GetPedArmour(ped)
+        if armour > 0 then
+            set('armour', { value = armour, max = 100, kind = 'armour', glyph = 'armour' })
+        else
+            clear('armour')
+        end
 
         Wait(500)
     end
@@ -52,12 +75,84 @@ end)
 -- The vehicle. Only the driver, pilot or skipper gets the dials.
 local driving = false
 
+-- What the page was last told about the heading arc, so it is only told again on a change.
+local navSent
+
 local function stopDriving()
     if not driving then return end
     driving = false
     clear('speed')
     clear('fuel')
     clear('altitude')
+    clear('climb')
+    clear('depth')
+    ClearSlot(OWN, 'warning', 'engine')
+    ClearSlot(OWN, 'warning', 'toolow')
+
+    -- The heading arc goes with the vehicle.
+    navSent = nil
+    SendNUIMessage({ action = 'nav', mode = 'foot' })
+end
+
+-- The game counts engine health from 1000, perfect, down. Below the first mark the engine is
+-- hurt. Below the second it is about to stop.
+local ENGINE_HURT_BELOW <const> = 400.0
+local ENGINE_DYING_BELOW <const> = 150.0
+
+-- "Too low" in a plane: this close to the ground, in metres, while sinking this fast, in
+-- metres a second. A normal approach to land sinks far slower, so it does not set it off.
+local TOO_LOW_UNDER <const> = 120.0
+local TOO_LOW_SINKING <const> = -10.0
+
+local METRES_TO_FEET <const> = 3.28084
+local METRES_A_SECOND_TO_FEET_A_MINUTE <const> = 196.85
+-- A helicopter slower than this, in metres a second, is treated as trying to hover.
+local HOVER_BELOW <const> = 5.0
+
+---The compass bearing from one place to another: 0 is north, 90 is east.
+---@param from vector3
+---@param to vector3
+---@return integer degrees
+local function bearingTo(from, to)
+    return math.floor(math.deg(math.atan(to.x - from.x, to.y - from.y)) + 0.5) % 360
+end
+
+---Tells the page about the heading arc: the half moon over the speed and fuel that a boat or
+---an aircraft gets. Which way the nose points, where the waypoint is, and for an aircraft how
+---it is banked and pitched, or how it is drifting if it is a helicopter trying to hover.
+---Sent only when something the page draws has changed.
+---@param vehicle integer
+---@param class integer the vehicle's class
+---@param metresPerSecond number
+local function sendNav(vehicle, class, metresPerSecond)
+    local flying = class == HELI or class == PLANE
+    local coords = GetEntityCoords(vehicle)
+
+    -- The game's heading runs the other way round to a compass.
+    local heading = math.floor(360.0 - GetEntityHeading(vehicle) + 0.5) % 360
+
+    local bearing
+    if IsWaypointActive() then
+        local blip = GetFirstBlipInfoId(8)
+        if DoesBlipExist(blip) then bearing = bearingTo(coords, GetBlipInfoIdCoord(blip)) end
+    end
+
+    local message = { action = 'nav', mode = flying and 'air' or 'sea', heading = heading, bearing = bearing }
+
+    if class == HELI and metresPerSecond < HOVER_BELOW then
+        -- How fast it is sliding, as the helicopter sees it: to its right, and forward.
+        local slide = GetEntitySpeedVector(vehicle, true)
+        message.hover = { right = math.floor(slide.x * 10 + 0.5) / 10, forward = math.floor(slide.y * 10 + 0.5) / 10 }
+    elseif flying then
+        message.roll = math.floor(GetEntityRoll(vehicle) + 0.5)
+        message.pitch = math.floor(GetEntityPitch(vehicle) + 0.5)
+    end
+
+    local packed = json.encode(message)
+    if packed ~= navSent then
+        navSent = packed
+        SendNUIMessage(message)
+    end
 end
 
 local BICYCLE <const> = 13
@@ -198,13 +293,13 @@ CreateThread(function()
     end
 end)
 
----The postal code here, when a postal script is running. The HUD holds no postal data itself.
+---The postal code here, from dps_core. The HUD holds no postal data itself.
 ---@return string? postal
 local function postalHere()
-    if GetResourceState('nearest-postal') ~= 'started' then return nil end
+    if GetResourceState('dps_core') ~= 'started' then return nil end
 
     local ok, code = pcall(function()
-        return exports['nearest-postal']:getPostal()
+        return exports.dps_core:GetPostal()
     end)
 
     return ok and code and tostring(code) or nil
@@ -374,6 +469,20 @@ CreateThread(function()
             DisplayRadar(wantRadar)
         end
 
+        -- Coming back from away, for example when the inventory closes. Seen in game: the map
+        -- was switched back on here, but the game went on saying it was hidden and the ring
+        -- stayed empty. So on the way back the map is switched on plainly, whatever the game
+        -- answered above, and the round map is set up again, which is the step that makes the
+        -- game redraw it. What the game says before and after goes in the troubleshooting log.
+        if wantRadar and not mapShown and not IsPauseMenuActive() then
+            local before = IsRadarHidden()
+            DisplayRadar(true)
+            local after = IsRadarHidden()
+            HudLog(('map back on: the game said hidden %s (a %s) before, hidden %s after, inventory open %s'):format(
+                tostring(before), type(before), tostring(after), tostring(LocalPlayer.state.invOpen)))
+            placeMinimap()
+        end
+
         -- The page is told where the minimap is, so the small rings sit beside it and never on
         -- it. Sent only when something changed.
         mapShown = wantRadar
@@ -404,12 +513,59 @@ CreateThread(function()
             local factor = onWaterOrAir and 1.94384 or (settings.roadUnit == 'kmh' and 3.6 or 2.236936)
             set('speed', { value = math.floor(metresPerSecond * factor + 0.5), kind = 'speed', label = unit })
 
-            set('fuel', { value = math.floor(GetVehicleFuelLevel(vehicle) + 0.5), max = 100, kind = 'fuel', lowBelow = settings.fuelLowBelow, quiet = true })
+            -- Fuel is always in the vehicle's bar. Its fill is the level.
+            set('fuel', { value = math.floor(GetVehicleFuelLevel(vehicle) + 0.5), max = 100, kind = 'fuel', lowBelow = settings.fuelLowBelow })
 
             if class == HELI or class == PLANE then
-                set('altitude', { value = math.floor(GetEntityHeightAboveGround(vehicle) * 3.28084 + 0.5), kind = 'altitude', unit = 'feet' })
+                -- A helicopter is flown by its height above the ground. A plane by its height
+                -- above the sea.
+                if class == HELI then
+                    set('altitude', { value = math.floor(GetEntityHeightAboveGround(vehicle) * METRES_TO_FEET + 0.5), kind = 'altitude', unit = 'ft agl' })
+                else
+                    set('altitude', { value = math.floor(GetEntityCoords(vehicle).z * METRES_TO_FEET + 0.5), kind = 'altitude', unit = 'ft' })
+                end
+
+                -- Climb or sink, to the nearest ten feet a minute, so it does not flicker.
+                local sink = GetEntityVelocity(vehicle).z
+                local climb = sink * METRES_A_SECOND_TO_FEET_A_MINUTE
+                set('climb', { value = math.floor(climb / 10 + 0.5) * 10, kind = 'climb', unit = 'fpm' })
+
+                -- A plane close to the ground and dropping fast.
+                if class == PLANE and sink < TOO_LOW_SINKING and GetEntityHeightAboveGround(vehicle) < TOO_LOW_UNDER then
+                    SetSlot(OWN, 'warning', 'toolow', { text = 'Too low', level = 'now', glyph = 'low' })
+                else
+                    ClearSlot(OWN, 'warning', 'toolow')
+                end
             else
                 clear('altitude')
+                clear('climb')
+            end
+
+            -- A boat reads the water under it: from the surface down to the bed.
+            if class == BOAT then
+                local at = GetEntityCoords(vehicle)
+                local found, bed = GetGroundZFor_3dCoord(at.x, at.y, at.z, true)
+                if found and at.z > bed then
+                    set('depth', { value = math.floor(at.z - bed + 0.5), kind = 'depth', unit = 'm deep' })
+                else
+                    clear('depth')
+                end
+            end
+
+            -- A hurt engine joins the bar as a warning, and turns red when it is about to stop.
+            local engine = GetVehicleEngineHealth(vehicle)
+            if engine < ENGINE_HURT_BELOW then
+                SetSlot(OWN, 'warning', 'engine', { text = 'Engine damaged', level = engine < ENGINE_DYING_BELOW and 'now' or 'look', glyph = 'engine' })
+            else
+                ClearSlot(OWN, 'warning', 'engine')
+            end
+
+            -- A boat or an aircraft gets the heading arc. A car does not.
+            if onWaterOrAir then
+                sendNav(vehicle, class, metresPerSecond)
+            elseif navSent then
+                navSent = nil
+                SendNUIMessage({ action = 'nav', mode = 'foot' })
             end
 
             Wait(100)
@@ -425,6 +581,10 @@ end)
 -- these itself, so the game's versions are hidden. This is the one thing that must run every
 -- frame: the game only offers "hide this for one frame".
 local HIDE <const> = { 1, 3, 4, 6, 7, 8, 9, 13 }
+
+-- Two more of the game's own parts, hidden only while a weapon is in hand.
+local GAME_WEAPON_ICON <const> = 2
+local GAME_CROSSHAIR <const> = 14
 
 -- The game also draws its own health and armour bars under the minimap. The HUD shows both as
 -- rings, so the game's bars are told to hide. Like the text above, the game only offers this
@@ -442,6 +602,18 @@ CreateThread(function()
         BeginScaleformMovieMethod(minimap, 'SETUP_HEALTH_ARMOUR')
         ScaleformMovieMethodAddParamInt(NO_BARS)
         EndScaleformMovieMethod()
+
+        -- The minimap's zoom. The game pulls it back to its own as speed changes, so it is
+        -- set here, in the loop that already runs every frame, and not in a loop of its own.
+        SetRadarZoom(cache.vehicle and settings.radarZoomInVehicle or settings.radarZoomOnFoot)
+
+        -- With a weapon in hand the HUD draws the weapon and the crosshair itself, so the
+        -- game's own weapon icon with its ammo count, and its crosshair, are hidden. The two
+        -- flags are kept by client/carry.lua. A scoped weapon keeps the game's own view.
+        if WeaponOut then
+            HideHudComponentThisFrame(GAME_WEAPON_ICON)
+            if not KeepGameCrosshair then HideHudComponentThisFrame(GAME_CROSSHAIR) end
+        end
 
         Wait(0)
     end

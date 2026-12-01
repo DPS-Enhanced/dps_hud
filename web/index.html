@@ -3,6 +3,12 @@
 <head>
 <meta charset="utf-8">
 <link rel="stylesheet" href="hud.css">
+<link rel="stylesheet" href="strip.css">
+<link rel="stylesheet" href="drive.css">
+<link rel="stylesheet" href="nav.css">
+<link rel="stylesheet" href="weapon.css">
+<link rel="stylesheet" href="race.css">
+<link rel="stylesheet" href="service.css">
 <link rel="stylesheet" href="chat.css">
 </head>
 <body>
@@ -16,6 +22,32 @@
 <div id="mapedge" aria-hidden="true"><div id="north"></div></div>
 <!-- Under the map: the street, then the area and the postal code. -->
 <div id="place"><div id="street"></div><div id="area"></div></div>
+<!-- The heading arc: a half moon over the speed and fuel, only in a boat or an aircraft.
+     card turns under the fixed marker. horizon tilts and moves with the aircraft, behind the
+     small aircraft symbol, to show if it is level. -->
+<div id="arc" aria-hidden="true">
+  <div id="horizon"><i></i></div>
+  <!-- For a helicopter that has slowed right down: a cross for "still", and a dot that slides
+       the way it is drifting. -->
+  <div id="hover"><i></i><i></i><b></b><span>Hover</span></div>
+  <div id="card"></div>
+  <div id="arcmark"></div>
+  <div id="wings"><i></i><i></i><b></b></div>
+  <div id="arcnum"></div>
+</div>
+<!-- On duty: a short stack of tools over the vehicle's bar. Built by hud.js, and empty for a
+     civilian. -->
+<div id="tools" aria-hidden="true"></div>
+<!-- Race mode: a half dial over the vehicle's bar, for revs, gear and boost. Built by hud.js.
+     Only a car in race mode shows it. -->
+<div id="race" aria-hidden="true"></div>
+<!-- Small readings above the race dial, such as a 0 to 60 time. -->
+<div id="racechips" aria-hidden="true"></div>
+<!-- G force: a small ring beside the race dial, with a dot that moves the way the driver is
+     pushed, and the size of the push as a number. -->
+<div id="raceg" aria-hidden="true"><i></i><i></i><b></b><span class="gv">0.0</span><span class="gl">G</span></div>
+<!-- The crosshair: a dot and four ticks, shown only while the player aims. -->
+<div id="aim" aria-hidden="true"><b></b><i></i><i></i><i></i><i></i></div>
 <div id="rings"></div>
 <div id="warnings"></div>
 <div id="drive"></div>
