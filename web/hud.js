@@ -412,7 +412,7 @@
     const on = !!d.on;
     document.body.classList.toggle('race', on);
     raceBtn.classList.toggle('on', on);
-    if (!on) { $('racechips').replaceChildren(); $('raceg').classList.remove('on'); return; }
+    if (!on) { $('racechips').replaceChildren(); delete $('racechips').dataset.which; $('raceg').classList.remove('on'); return; }
     if (!race.firstChild) buildRace();
 
     // The four tyres, front pair then rear pair, each from 1, sound, down to 0. Below 0 is burst.
@@ -449,11 +449,27 @@
     if (d.spin) lamps.push({ label: 'Wheelspin', value: '', lamp: 'spin' });
     if (d.handbrake) lamps.push({ label: 'Handbrake', value: '', lamp: 'hand' });
     const chips = lamps.concat(Array.isArray(d.chips) ? d.chips : []).slice(0, 4);
-    $('racechips').replaceChildren(...chips.map((c) => {
-      const chip = el('div', 'chip' + (c.hot ? ' hot' : '') + (c.lamp ? ' lamp ' + c.lamp : ''));
-      chip.append(el('span', 'l', String(c.label || '').slice(0, 12)), el('span', 'v', String(c.value || '').slice(0, 10)));
-      return chip;
-    }));
+
+    // The row is only built again when the SET of readings changes: one arrives or one leaves.
+    // While the same readings are up, only their numbers are changed in place. Seen in game:
+    // building the row afresh on every message, twenty times a second, replayed each reading's
+    // fade-in every time, so they blinked and could not be read.
+    const box = $('racechips');
+    const which = chips.map((c) => (c.lamp || '') + ':' + c.label).join('|');
+    if (box.dataset.which !== which) {
+      box.dataset.which = which;
+      box.replaceChildren(...chips.map((c) => {
+        const chip = el('div', 'chip' + (c.lamp ? ' lamp ' + c.lamp : ''));
+        chip.append(el('span', 'l', String(c.label || '').slice(0, 12)), el('span', 'v'));
+        return chip;
+      }));
+    }
+    chips.forEach((c, i) => {
+      const chip = box.children[i];
+      chip.classList.toggle('hot', !!c.hot);
+      const value = String(c.value || '').slice(0, 10), v = chip.querySelector('.v');
+      if (v.textContent !== value) v.textContent = value;
+    });
 
     const revs = Math.max(0, Math.min(1, Number(d.revs) || 0));
     race.querySelector('.revs').setAttribute('stroke-dasharray', `${(half(RACE.r) * revs).toFixed(1)} ${half(RACE.r).toFixed(1)}`);

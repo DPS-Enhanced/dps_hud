@@ -92,6 +92,14 @@ local function newRun()
     }
 end
 
+-- How long a lamp stays lit after the thing it shows has stopped, in milliseconds.
+local LAMP_HOLD <const> = 900
+-- The drift reading: how long a slide must last before it shows, how often its number may
+-- change, and how long it stays after the slide ends. All in milliseconds.
+local DRIFT_AFTER <const> = 350
+local DRIFT_EVERY <const> = 300
+local DRIFT_HOLD <const> = 1800
+
 -- A quarter of a mile, in metres.
 local QUARTER_MILE <const> = 402.336
 -- The player's best quarter mile, kept on their own PC, in tenths of a second.
@@ -155,7 +163,15 @@ local function addExtras(message, vehicle, run)
             end
         end
     end
-    message.spin = spinning
+    -- Held: the wheels grip and slip many times a second, so the raw answer flickers. Seen in
+    -- game, the lamp blinked in and out and could not be read. Once it lights it stays lit for
+    -- a moment after the last slip, so it reads as one steady "you are spinning".
+    if spinning then run.spinUntil = now + LAMP_HOLD end
+    message.spin = now < (run.spinUntil or 0)
+
+    -- The handbrake lamp is held the same way, so a tap still shows.
+    if message.handbrake then run.handUntil = now + LAMP_HOLD end
+    message.handbrake = now < (run.handUntil or 0)
 
     -- G force: how quickly the car's own speed across and along is changing. Across is the
     -- push in a corner. Along is the push under power or under braking.
@@ -232,11 +248,29 @@ local function addExtras(message, vehicle, run)
 
         -- Past a right angle the car is going backwards, which is not a slide.
         if angle > DRIFT_ABOVE_ANGLE and angle < 90.0 then
-            local whole = math.floor(angle + 0.5)
-            run.driftBest = math.max(run.driftBest, whole)
-            chips[#chips + 1] = { label = 'Drift', value = ('%d°'):format(whole) }
-            chips[#chips + 1] = { label = 'Best', value = ('%d°'):format(run.driftBest) }
+            run.slidingSince = run.slidingSince or now
+
+            -- A slide has to last a moment before it counts, so a twitch of the wheel does not
+            -- flash a reading up. Then the number changes a few times a second, not twenty.
+            if now - run.slidingSince >= DRIFT_AFTER then
+                local whole = math.floor(angle + 0.5)
+                run.driftBest = math.max(run.driftBest, whole)
+                if not run.driftAt or now - run.driftAt >= DRIFT_EVERY then
+                    run.driftShown, run.driftAt = whole, now
+                end
+                run.driftUntil = now + DRIFT_HOLD
+            end
+        else
+            run.slidingSince = nil
         end
+    else
+        run.slidingSince = nil
+    end
+
+    -- The drift reading stays up for a moment after the slide ends, so it can be read.
+    if run.driftShown and now < (run.driftUntil or 0) then
+        chips[#chips + 1] = { label = 'Drift', value = ('%d°'):format(run.driftShown) }
+        chips[#chips + 1] = { label = 'Best', value = ('%d°'):format(run.driftBest) }
     end
 
     -- Top speed of this drive. Shown once the run is over: when the car has dropped 10 mph
