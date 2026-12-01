@@ -6,7 +6,7 @@ name 'dps_hud'
 author 'DPS Enhanced'
 description 'The DPS HUD. One HUD owns the screen and scripts send it plain values through four slots: dial, readout, tracker, warning. Empty when the player is fine.'
 repository 'https://github.com/DPS-Enhanced/dps_hud'
-version '0.7.0'
+version '0.8.0'
 license 'GPL-3.0-or-later'
 
 shared_script '@ox_lib/init.lua'

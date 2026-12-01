@@ -81,12 +81,16 @@ aircraft. Speed and fuel do not move.
 | The number | The gear. R for reverse. |
 | The inner arc | Boost: turbo pressure. Only on a car with a turbo fitted. |
 | The lit top edge | Past the red line: change up |
+| Four small blocks | The tyres, laid out as the car is. Cream is sound, pink is worn, red is burst. |
+| Two short bars | The pedals. Orange is throttle, pink is brake. |
+| Above the dial | Small readings, there only while they matter: a 0 to 60 time from a standstill, in gold for a new best; the drift angle while sliding, with the best of this drive; the top speed, once a run is over. |
 
 **It is a mode the driver turns on and off.**
 
 | | |
 |---|---|
-| `/racemode` | On or off |
+| The button | A small block at the front of the vehicle's bar. Dim is off, orange is on. The mouse steers the camera while you drive, so it takes a click only while the command box is open: press T, click it. A cream outline shows when it can be clicked. |
+| `/racemode` | The same, typed |
 | A key | None to begin with, so it cannot clash. A player sets one in Settings, Key Bindings, FiveM. |
 | Remembered | On the player's own PC, so it is still on next time |
 | Shown | Only while driving. Not on foot, not as a passenger. |

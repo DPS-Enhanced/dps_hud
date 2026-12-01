@@ -90,7 +90,12 @@ function VIEWS.race()
     SetSlot(OWNER, 'dial', 'fuel', { value = 74, max = 100, kind = 'fuel', lowBelow = 20 })
     -- Fifth gear, pulling, with a turbo on boost.
     sentRace = true
-    SendNUIMessage({ action = 'race', on = true, revs = 0.7, gear = 5, boost = 0.65 })
+    SendNUIMessage({
+        action = 'race', on = true, revs = 0.7, gear = 5, boost = 0.65,
+        -- Rear tyres worn, on the throttle, and two readings above the dial.
+        tyres = { 1, 1, 0.25, 0.25 }, throttle = 0.9, brake = 0,
+        chips = { { label = '0-60', value = '4.8 s', hot = true }, { label = 'Top', value = '142 mph' } },
+    })
 end
 
 function VIEWS.car()
