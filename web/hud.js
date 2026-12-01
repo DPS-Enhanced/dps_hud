@@ -241,7 +241,17 @@
   }
 
   const driveNums = el('div', 'nums'), driveFuel = el('div');
-  $('drive').append(driveNums, driveFuel);
+  // The race mode button sits at the front of the bar. The mouse steers the camera while a
+  // player drives, so it can be clicked only while the command box is open, which is when the
+  // pointer is free. It also shows the state at a glance: dim is off, orange is on.
+  const raceBtn = el('button', 'racebtn');
+  raceBtn.type = 'button';
+  raceBtn.title = 'Race mode';
+  raceBtn.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 17a8 8 0 0 1 16 0" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M12 17l4.500-6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><circle cx="12" cy="17" r="1.800" fill="currentColor"/></svg>';
+  raceBtn.addEventListener('click', () => {
+    fetch('https://dps_hud/race_toggle', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' }).catch(() => {});
+  });
+  $('drive').append(driveNums, driveFuel, raceBtn);
 
   // Voice is the first segment of the strip. It is not a level, so it does not come through
   // the dial slot. The game side sends how far the voice carries and whether the player is
@@ -325,7 +335,22 @@
       <text class="boost-word" x="118" y="60">Boost</text>
       <text class="gear" x="118" y="104">N</text>
       <text class="rpm" x="118" y="116"></text>
+      <g class="tyres">
+        <rect class="tyre" x="44" y="95" width="7" height="9" rx="1.5"/><rect class="tyre" x="55" y="95" width="7" height="9" rx="1.5"/>
+        <rect class="tyre" x="44" y="107" width="7" height="9" rx="1.5"/><rect class="tyre" x="55" y="107" width="7" height="9" rx="1.5"/>
+      </g>
+      <g class="pedals">
+        <rect class="pedal-back" x="174" y="95" width="6" height="21" rx="1.5"/><rect class="pedal brake" x="174" y="95" width="6" height="21" rx="1.5"/>
+        <rect class="pedal-back" x="184" y="95" width="6" height="21" rx="1.5"/><rect class="pedal throttle" x="184" y="95" width="6" height="21" rx="1.5"/>
+      </g>
     </svg>`;
+  }
+
+  // A pedal bar is 21 tall and fills from the bottom up.
+  function setPedal(node, share) {
+    const h = 21 * Math.max(0, Math.min(1, Number(share) || 0));
+    node.setAttribute('height', h.toFixed(1));
+    node.setAttribute('y', (116 - h).toFixed(1));
   }
 
   function useRace(d) {
@@ -334,8 +359,32 @@
 
     const on = !!d.on;
     document.body.classList.toggle('race', on);
-    if (!on) return;
+    raceBtn.classList.toggle('on', on);
+    if (!on) { $('racechips').replaceChildren(); return; }
     if (!race.firstChild) buildRace();
+
+    // The four tyres, front pair then rear pair, each from 1, sound, down to 0. Below 0 is burst.
+    const tyres = race.querySelectorAll('.tyre');
+    const wear = Array.isArray(d.tyres) ? d.tyres : [];
+    tyres.forEach((t, i) => {
+      const w = typeof wear[i] === 'number' ? wear[i] : 1;
+      t.classList.toggle('worn', w >= 0 && w < 0.5);
+      t.classList.toggle('burst', w < 0);
+    });
+    race.classList.toggle('no-tyres', !Array.isArray(d.tyres));
+
+    // The pedals: how far down each one is.
+    setPedal(race.querySelector('.throttle'), d.throttle);
+    setPedal(race.querySelector('.brake'), d.brake);
+
+    // Small readings above the dial, such as a 0 to 60 time or a drift angle. Each is a short
+    // label and a value, and is there only while the game side sends it.
+    const chips = Array.isArray(d.chips) ? d.chips.slice(0, 3) : [];
+    $('racechips').replaceChildren(...chips.map((c) => {
+      const chip = el('div', 'chip' + (c.hot ? ' hot' : ''));
+      chip.append(el('span', 'l', String(c.label || '').slice(0, 12)), el('span', 'v', String(c.value || '').slice(0, 10)));
+      return chip;
+    }));
 
     const revs = Math.max(0, Math.min(1, Number(d.revs) || 0));
     race.querySelector('.revs').setAttribute('stroke-dasharray', `${(half(RACE.r) * revs).toFixed(1)} ${half(RACE.r).toFixed(1)}`);
@@ -358,6 +407,9 @@
   function render(state) {
     lastState = state;
     document.body.classList.toggle('down', !!state.down);
+    // The race mode button shows only for the driver of a road vehicle: while there is a speed
+    // on the bar, and not in a boat or an aircraft, which have their own dial.
+    document.body.classList.toggle('driving', (state.dials || []).some((d) => d.kind === 'speed'));
 
     const dials = state.dials || [];
     const strip = dials.filter((d) => SMALL.has(d.kind) || !d.kind);
