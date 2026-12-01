@@ -82,11 +82,16 @@ aircraft. Speed and fuel do not move.
 | The inner arc | Boost: turbo pressure. Only on a car with a turbo fitted. |
 | The lit top edge | Past the red line: change up |
 
-**Only a race car shows it.** A car is a race car when either:
+**It is a mode the driver turns on and off.**
 
-- its spawn name is on the list at the top of `client/race.lua`, or
-- another script has set it on the vehicle, which is how a racing script switches the dial on
-  for a car in a race:
+| | |
+|---|---|
+| `/racemode` | On or off |
+| A key | None to begin with, so it cannot clash. A player sets one in Settings, Key Bindings, FiveM. |
+| Remembered | On the player's own PC, so it is still on next time |
+| Shown | Only while driving. Not on foot, not as a passenger. |
+
+A racing script can also switch the dial on for one car, whatever the driver has chosen:
 
 ```lua
 Entity(vehicle).state:set('raceMode', true, true)

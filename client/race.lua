@@ -3,39 +3,46 @@
 -- A half dial over the vehicle's bar: engine revs round the arc, the gear in the middle, and
 -- boost on a car that has a turbo. The page draws it. See web/race.css.
 --
--- Only a race car shows it. An ordinary car never does. A car is a race car when either:
+-- It is a mode the driver turns on and off:
 --
---   its model is on the list below, or
---   another script has set `raceMode` on the vehicle:  Entity(vehicle).state:set('raceMode', true, true)
+--   /racemode    on or off. It can be given a key in Settings, Key Bindings, FiveM.
 --
--- The second way is for a racing script, so it can switch the dial on for a car that is
--- entered in a race and off again after, without this list being touched.
+-- The choice is remembered on the player's own PC, so it is still on the next time they play.
+-- It shows only while they are driving. On foot, or as a passenger, there is no dial.
+--
+-- A racing script can also switch the dial on for one car, whatever the driver has chosen, for
+-- example for a car entered in a race:
+--
+--   Entity(vehicle).state:set('raceMode', true, true)
 --
 -- Speed and fuel stay in the bar, where they always are. The dial adds to the bar and replaces
 -- nothing.
 
----The models that always show the dial. Spawn names, lower case. Add or remove lines freely.
-local RACE_CARS <const> = {
-    'sultanrs',
-    'elegy',
-    'jester',
-    'comet2',
-    'banshee2',
-    'kuruma',
-}
-
 -- The mod slot the game uses for a turbo.
 local TURBO <const> = 18
 
----@type table<integer, boolean>
-local isRaceModel <const> = {}
-for i = 1, #RACE_CARS do isRaceModel[joaat(RACE_CARS[i])] = true end
+-- Where the driver's choice is kept on their own PC.
+local KEPT_AS <const> = 'raceMode'
+
+local chosen = GetResourceKvpInt(KEPT_AS) == 1
 
 ---@param vehicle integer
 ---@return boolean
 local function inRaceMode(vehicle)
-    return isRaceModel[GetEntityModel(vehicle)] == true or Entity(vehicle).state.raceMode == true
+    return chosen or Entity(vehicle).state.raceMode == true
 end
+
+local function toggle()
+    chosen = not chosen
+    SetResourceKvpInt(KEPT_AS, chosen and 1 or 0)
+    lib.notify({ id = 'dps_racemode', title = chosen and 'Race mode on' or 'Race mode off', type = 'inform', duration = 2000 })
+end
+
+RegisterCommand('racemode', toggle, false)
+-- No key is set to begin with, so it cannot clash with a key a city already uses. A player
+-- who wants one picks it in the game's key settings.
+RegisterKeyMapping('racemode', 'Race mode: the rev dial on or off', 'keyboard', '')
+TriggerEvent('chat:addSuggestion', '/racemode', 'Turn the rev dial on or off while you drive')
 
 local sent
 
@@ -84,7 +91,8 @@ lib.onCache('vehicle', function(vehicle)
                 Wait(50)
             else
                 send({ action = 'race', on = false })
-                Wait(1000)
+                -- Short enough that switching the mode on feels at once.
+                Wait(250)
             end
         end
 
