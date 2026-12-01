@@ -448,27 +448,37 @@
     const lamps = [];
     if (d.spin) lamps.push({ label: 'Wheelspin', value: '', lamp: 'spin' });
     if (d.handbrake) lamps.push({ label: 'Handbrake', value: '', lamp: 'hand' });
-    const chips = lamps.concat(Array.isArray(d.chips) ? d.chips : []).slice(0, 4);
+    // Cleaned once, here, and everything below works from the cleaned copy: the row's
+    // identity, what is drawn, and what is updated. So the three can never disagree.
+    const chips = lamps.concat(Array.isArray(d.chips) ? d.chips : []).slice(0, 4).map((c) => ({
+      lamp: c && (c.lamp === 'spin' || c.lamp === 'hand') ? c.lamp : '',
+      label: String((c && c.label) || '').slice(0, 12),
+      value: String((c && c.value) || '').slice(0, 10),
+      hot: !!(c && c.hot),
+    }));
 
     // The row is only built again when the SET of readings changes: one arrives or one leaves.
     // While the same readings are up, only their numbers are changed in place. Seen in game:
     // building the row afresh on every message, twenty times a second, replayed each reading's
     // fade-in every time, so they blinked and could not be read.
     const box = $('racechips');
-    const which = chips.map((c) => (c.lamp || '') + ':' + c.label).join('|');
-    if (box.dataset.which !== which) {
+    const which = JSON.stringify(chips.map((c) => [c.lamp, c.label]));
+    // Also built again if the row on the page ever holds a different number of readings than
+    // it should, so the two cannot drift apart.
+    if (box.dataset.which !== which || box.children.length !== chips.length) {
       box.dataset.which = which;
       box.replaceChildren(...chips.map((c) => {
         const chip = el('div', 'chip' + (c.lamp ? ' lamp ' + c.lamp : ''));
-        chip.append(el('span', 'l', String(c.label || '').slice(0, 12)), el('span', 'v'));
+        chip.append(el('span', 'l', c.label), el('span', 'v'));
         return chip;
       }));
     }
     chips.forEach((c, i) => {
       const chip = box.children[i];
-      chip.classList.toggle('hot', !!c.hot);
-      const value = String(c.value || '').slice(0, 10), v = chip.querySelector('.v');
-      if (v.textContent !== value) v.textContent = value;
+      const v = chip && chip.querySelector('.v');
+      if (!v) return;
+      chip.classList.toggle('hot', c.hot);
+      if (v.textContent !== c.value) v.textContent = c.value;
     });
 
     const revs = Math.max(0, Math.min(1, Number(d.revs) || 0));
