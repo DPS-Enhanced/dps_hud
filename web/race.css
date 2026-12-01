@@ -1,0 +1,54 @@
+/* dps_hud: race mode.
+
+   A half dial over the vehicle's bar, in the same place the heading dial takes in a boat or
+   an aircraft. A car in race mode gets it. Any other car does not.
+
+     The arc      engine revs. It fills orange from the left, and the last part of the sweep,
+                  the red line, is pink.
+     The number   the gear, large, in the middle.
+     The inner    boost: turbo or nitrous. It shows only on a car that has it.
+     arc
+     Shift        past the red line the dial's top edge lights up cream: change up.
+
+   Speed and fuel stay where they always are, in the bar under it. The dial adds to the bar and
+   replaces nothing, so a driver's eye does not have to learn a second layout. */
+
+#race {
+  position: fixed; right: var(--safe-side, 2.5vw); bottom: calc(var(--safe-edge, 2.5vh) + var(--u) * 60);
+  width: var(--arc-w); height: var(--arc-h); overflow: hidden; display: none;
+  border-radius: var(--arc-w) var(--arc-w) 0 0; background: var(--haze);
+  box-shadow: inset 0 calc(var(--u) * 2) 0 0 rgba(242, 234, 217, 0.5);
+  filter: drop-shadow(0 calc(var(--u) * 2) calc(var(--u) * 8) rgba(0, 0, 0, 0.35));
+  transform: translate(var(--drive-x, 0px), var(--drive-y, 0px));
+  transition: box-shadow 80ms linear;
+}
+body.race #race { display: block; animation: arc-in 360ms var(--tide) both; }
+body.away #race, body.down #race { display: none; }
+#race svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+
+/* The sweep. */
+#race .track { fill: none; stroke: rgba(242, 234, 217, 0.2); stroke-width: 9; }
+#race .redline { fill: none; stroke: #ff5c8a; stroke-width: 9; opacity: 0.45; }
+#race .revs { fill: none; stroke: url(#race-fill); stroke-width: 9; transition: stroke-dasharray 90ms linear; }
+#race .tick { stroke: var(--cream); stroke-width: 1.5; opacity: 0.7; }
+#race .num { fill: var(--cream); font: 700 9px 'Unbounded', 'Roboto', sans-serif; text-anchor: middle; opacity: 0.85; }
+#race .num.hot { fill: #ff5c8a; opacity: 1; }
+
+/* Boost: a thin arc inside the sweep. Not drawn at all on a car without it. */
+#race .boost-track { fill: none; stroke: rgba(242, 234, 217, 0.16); stroke-width: 4; }
+#race .boost { fill: none; stroke: var(--cream); stroke-width: 4; transition: stroke-dasharray 120ms linear; }
+#race.no-boost .boost-track, #race.no-boost .boost, #race.no-boost .boost-word { display: none; }
+#race .boost-word { fill: var(--cream-quiet); font: italic 600 10px var(--label); letter-spacing: 0.08em; text-anchor: middle; text-transform: uppercase; }
+
+/* The gear, and the revs as a number under it. */
+#race .gear { fill: var(--cream); font: 800 44px 'Unbounded', 'Roboto', sans-serif; text-anchor: middle; }
+#race .rpm { fill: var(--cream-quiet); font: italic 600 11px var(--label); letter-spacing: 0.06em; text-anchor: middle; text-transform: uppercase; }
+
+/* Past the red line: change up. The top edge of the dial lights up and the gear turns pink. */
+#race.shift { box-shadow: inset 0 calc(var(--u) * 5) 0 0 var(--cream); }
+#race.shift .gear { fill: #ff5c8a; }
+
+/* Warnings sit beside the dial, as they do beside the heading dial. */
+body.race.speed-block #warnings { right: calc(var(--safe-side, 2.5vw) + var(--arc-w) + var(--u) * 8); bottom: calc(var(--safe-edge, 2.5vh) + var(--u) * 60); }
+
+@media (prefers-reduced-motion: reduce) { #race .revs, #race .boost { transition: none; } }

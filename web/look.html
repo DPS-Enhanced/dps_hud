@@ -153,6 +153,8 @@
     // The weapon in hand is the last segment, and the crosshair shows only while aiming.
     hud.postMessage(Object.assign({ action: 'weapon' }, car.weapon || {}), '*');
     hud.postMessage(Object.assign({ action: 'aim', on: false, spread: 0 }, car.aim || {}), '*');
+    // Race mode: the half dial for revs, gear and boost, only on a car that has it on.
+    hud.postMessage(Object.assign({ action: 'race', on: false }, car.race || {}), '*');
     // The bar is the same in everything: speed and fuel. A boat or an aircraft shows knots.
     if (driving) dials.push({ key: 'speed', kind: 'speed', value: car.speed, label: car.unit || 'mph' }, { key: 'fuel', kind: 'fuel', value: car.fuel, max: 100, level: car.fuelLevel });
 
@@ -187,6 +189,12 @@
     [3.4, 'Hungry', 'Food was not on screen at all. It joins the strip only now.', [['health', 96], ['hunger', 14, 'look']]],
     [2.2, 'Eaten', 'It fills, then leaves.', [['health', 96], ['hunger', 85]]],
     [1.6, 'Fine again', '', [['health', 96]]],
+    // Air, stamina, and a state.
+    [3.0, 'Sprinting', 'Stamina joins the strip only while it is being used, and drains as you run.', H.concat([['stamina', 46]]), false, { speed: 0, fuel: 62 }],
+    [2.8, 'Out of breath', 'Low, it deepens like any other level.', H.concat([['stamina', 12, 'look']]), false, { speed: 0, fuel: 62 }],
+    [3.0, 'Underwater', 'Air joins the strip the moment you go under.', H.concat([['air', 70]]), false, { speed: 0, fuel: 62 }],
+    [3.6, 'Running out of air', 'It pulses three times, then holds red.', H.concat([['air', 9, 'now']]), false, { speed: 0, fuel: 62 }],
+    [3.2, 'Cuffed', 'A state is a fact, not a level. A word on the strip with no fill, there only while it is true.', H.concat([['state', 100, undefined, 'Cuffed', 'cuffs']]), false, { speed: 0, fuel: 62 }],
     // Voice, the weapon in hand, and money.
     [3.0, 'You talk', 'The first segment is your voice: how far it carries. It lights up while you speak.', H, false, { speed: 0, fuel: 62, voice: { mode: 'Normal', share: 0.47, talking: true } }],
     [2.6, 'You shout', 'F11 changes how far your voice carries. The fill follows.', H, false, { speed: 0, fuel: 62, voice: { mode: 'Shout', share: 1 } }],
@@ -236,6 +244,12 @@
     [3.2, 'Under way', 'Steer until the pink mark is under the marker.', H, false,
       { speed: 22, unit: 'knots', fuel: 47, nav: { mode: 'sea', heading: 148, bearing: 150, bar: [['depth', 31, 'm deep']] } }],
     [3.0, 'Back in a car', 'The half moon goes. Fuel and speed, as before.', H, false, { speed: 34, fuel: 47 }],
+    // Race mode.
+    [3.2, 'Race mode on', 'A half dial joins the bar: revs round the arc, the gear in the middle. Speed and fuel stay where they are.', H, false, { speed: 62, fuel: 81, race: { on: true, revs: 0.46, gear: 3 } }],
+    [2.8, 'Pulling hard', 'The arc fills orange toward the pink red line.', H, false, { speed: 97, fuel: 80, race: { on: true, revs: 0.78, gear: 3 } }],
+    [2.6, 'Change up', 'Past the red line the top edge lights up and the gear turns pink.', H, false, { speed: 108, fuel: 80, race: { on: true, revs: 0.96, gear: 3 } }],
+    [3.0, 'A car with boost', 'The inner arc is boost: turbo or nitrous. A car without it does not show it.', H, false, { speed: 131, fuel: 74, race: { on: true, revs: 0.7, gear: 5, boost: 0.65 } }],
+    [2.6, 'Race mode off', 'The dial goes. An ordinary car never shows it.', H, false, { speed: 41, fuel: 74 }],
   ];
 
   function run(i) {

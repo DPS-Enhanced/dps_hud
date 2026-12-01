@@ -292,6 +292,69 @@
     aim.style.setProperty('--spread', String(Math.max(0, Math.min(1, Number(d.spread) || 0))));
   }
 
+  // Race mode: a half dial over the vehicle's bar, for a car that has it switched on. The
+  // game side sends revs as a share of the top, the gear, and boost if the car has any.
+  const RACE = { cx: 118, cy: 118, r: 96, boostR: 76, redFrom: 0.82, top: 8 };
+  // The length of a half circle of radius r.
+  const half = (r) => Math.PI * r;
+  const arcPath = (r) => `M ${RACE.cx - r} ${RACE.cy} A ${r} ${r} 0 0 1 ${RACE.cx + r} ${RACE.cy}`;
+
+  function buildRace() {
+    const len = half(RACE.r), red = len * RACE.redFrom;
+    let marks = '';
+    // A tick and a number at each thousand revs, from 0 on the left to the top on the right.
+    for (let i = 0; i <= RACE.top; i++) {
+      const a = Math.PI * (1 - i / RACE.top), cos = Math.cos(a), sin = Math.sin(a);
+      const at = (r) => `${(RACE.cx + cos * r).toFixed(1)} ${(RACE.cy - sin * r).toFixed(1)}`;
+      marks += `<path class="tick" d="M ${at(RACE.r - 9)} L ${at(RACE.r - 15)}"/>`;
+      // The first and the last number would sit on the dial's bottom edge and be cut in half
+      // by the bar under it. Their ticks are enough.
+      if (i === 0 || i === RACE.top) continue;
+      const [x, y] = at(RACE.r - 24).split(' ');
+      marks += `<text class="num${i / RACE.top >= RACE.redFrom ? ' hot' : ''}" x="${x}" y="${(Number(y) + 3).toFixed(1)}">${i}</text>`;
+    }
+
+    $('race').innerHTML = `<svg viewBox="0 0 236 118">
+      <defs><linearGradient id="race-fill" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#ffc24a"/><stop offset="0.8" stop-color="#ff8a3d"/><stop offset="1" stop-color="#ff5c8a"/></linearGradient></defs>
+      <path class="track" d="${arcPath(RACE.r)}"/>
+      <path class="redline" d="${arcPath(RACE.r)}" stroke-dasharray="0 ${red.toFixed(1)} ${(len - red).toFixed(1)}"/>
+      <path class="revs" d="${arcPath(RACE.r)}" stroke-dasharray="0 ${len.toFixed(1)}"/>
+      ${marks}
+      <path class="boost-track" d="${arcPath(RACE.boostR - 22)}"/>
+      <path class="boost" d="${arcPath(RACE.boostR - 22)}" stroke-dasharray="0 ${half(RACE.boostR - 22).toFixed(1)}"/>
+      <text class="boost-word" x="118" y="60">Boost</text>
+      <text class="gear" x="118" y="104">N</text>
+      <text class="rpm" x="118" y="116"></text>
+    </svg>`;
+  }
+
+  function useRace(d) {
+    const race = $('race');
+    if (!race) return;
+
+    const on = !!d.on;
+    document.body.classList.toggle('race', on);
+    if (!on) return;
+    if (!race.firstChild) buildRace();
+
+    const revs = Math.max(0, Math.min(1, Number(d.revs) || 0));
+    race.querySelector('.revs').setAttribute('stroke-dasharray', `${(half(RACE.r) * revs).toFixed(1)} ${half(RACE.r).toFixed(1)}`);
+    race.classList.toggle('shift', revs >= RACE.redFrom + 0.1);
+
+    // 0 is neutral and anything below is reverse, as the game counts gears.
+    const gear = Number(d.gear);
+    race.querySelector('.gear').textContent = gear > 0 ? String(gear) : (gear < 0 ? 'R' : 'N');
+    race.querySelector('.rpm').textContent = (revs * RACE.top).toFixed(1) + ' x1000 rpm';
+
+    // Boost is not drawn at all on a car without it.
+    const hasBoost = typeof d.boost === 'number';
+    race.classList.toggle('no-boost', !hasBoost);
+    if (hasBoost) {
+      const r = RACE.boostR - 22, share = Math.max(0, Math.min(1, d.boost));
+      race.querySelector('.boost').setAttribute('stroke-dasharray', `${(half(r) * share).toFixed(1)} ${half(r).toFixed(1)}`);
+    }
+  }
+
   function render(state) {
     lastState = state;
     document.body.classList.toggle('down', !!state.down);
@@ -511,6 +574,7 @@
     else if (d.action === 'voice') useVoice(d);
     else if (d.action === 'weapon') useWeapon(d);
     else if (d.action === 'aim') useAim(d);
+    else if (d.action === 'race') useRace(d);
   });
 
   // For looking at the page in a browser. It does nothing in game.
