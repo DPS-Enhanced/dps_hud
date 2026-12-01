@@ -5,8 +5,9 @@
    move, so it is still the same city and nobody relearns the screen. What changes:
 
      The colour    the fills and the edge take the department's colour in place of orange.
-     The echo      a faint outline of the department's badge sits behind the status strip's
-                   first block, with the callsign in it. Not a badge. The memory of one.
+     The echo      a faint outline of the department's badge sits in the status strip's first
+                   block, beside the callsign. Not a badge. The memory of one. It is the only
+                   badge mark on the screen.
      The corners   a touch squarer for police, which reads harder. Unchanged for the rest.
      The tools     a small panel over the vehicle's bar: lights and siren, radar, plate
                    reader, and whatever else that department's scripts send.
@@ -24,8 +25,21 @@ body[data-svc='sheriff'] { --svc-a: #9fd08a; --svc-b: #3f8f4f; --edge: #3f8f4f; 
 body[data-svc='highway'] { --svc-a: #f0d79a; --svc-b: #c2983f; --edge: #c2983f; --seg-r: calc(var(--u) * 4); }
 /* EMS: clean, pale, calm. */
 body[data-svc='ems'] { --svc-a: #d9f3ee; --svc-b: #56c3b0; --edge: #56c3b0; }
-/* Fire: red into amber. */
-body[data-svc='fire'] { --svc-a: #ffb347; --svc-b: #e0452f; --edge: #e0452f; }
+/* Fire: fire-engine red, and no apology for it. The first version ran from amber into red and
+   sat too close to the civilian orange. The owner: "they are fire and they know it". */
+body[data-svc='fire'] { --svc-a: #ff4a3d; --svc-b: #b80f1f; --edge: #d3121f; --svc-ink: var(--cream); }
+/* On red, navy words lose their edge. Cream reads harder. */
+body[data-svc='fire'] .seg:not(.look):not(.now):not(.voice):not(.state):not(.reload):not(.duty) .g,
+body[data-svc='fire'] .seg:not(.look):not(.now):not(.voice):not(.state):not(.reload):not(.duty) .w { color: var(--cream); text-shadow: 0 0 calc(var(--u) * 5) rgba(40, 0, 4, 0.9); }
+body[data-svc='fire'].speed-block .fuel:not(.look):not(.now) .label { color: var(--cream); text-shadow: 0 0 calc(var(--u) * 5) rgba(40, 0, 4, 0.9); }
+/* With red fills, a red warning would vanish into them. So for fire only, a low level turns
+   amber and a critical one turns white-hot. Every other department keeps pink and red. */
+body[data-svc='fire'] .seg.look .fill, body[data-svc='fire'].speed-block .fuel.look .have { background: linear-gradient(90deg, #ffd166 0%, #ff9f1c 100%); }
+body[data-svc='fire'] .seg.look { box-shadow: inset 0 calc(var(--u) * -2) 0 0 #ff9f1c; }
+body[data-svc='fire'] .seg.now .fill, body[data-svc='fire'].speed-block .fuel.now .have { background: var(--cream); }
+body[data-svc='fire'] .seg.now { box-shadow: inset 0 calc(var(--u) * -2) 0 0 var(--cream); }
+/* The word stays cream, as it is for a critical level everywhere. A critical level is nearly
+   empty, so the word sits on the dark part and not on the white fill. */
 
 /* The fills that were orange take the department's colour. A low or critical level keeps its
    own pink and red in every department: a warning must look the same to everyone. */
@@ -47,16 +61,8 @@ body[data-svc] .spoke .letter.n { background: linear-gradient(135deg, var(--svc-
 .seg.duty .w { color: var(--cream); text-shadow: 0 0 calc(var(--u) * 5) rgba(8, 16, 28, 0.9); }
 .seg.duty .n { display: block; margin-left: calc(var(--u) * 2); font: 800 calc(var(--u) * 12) 'Unbounded', 'Roboto', sans-serif; color: var(--svc-a); white-space: nowrap; }
 
-/* A larger echo of the same badge, very faint, behind the map's lower right. It is the one
-   purely decorative thing on the HUD, and it is there to say whose city this is tonight. */
-#echo {
-  position: fixed; display: none; pointer-events: none; color: var(--svc-a); opacity: 0.16;
-  width: calc(var(--u) * 150); height: calc(var(--u) * 150);
-  left: calc(var(--map-left, 3vw) + var(--map-size, 20vh) - var(--u) * 66); top: calc(var(--map-top, 7vh) + var(--map-size, 20vh) - var(--u) * 70);
-}
-body[data-svc] #echo { display: block; }
-body.away #echo, body.down #echo { display: none; }
-#echo svg { width: 100%; height: 100%; }
+/* There was a larger, fainter echo of the badge behind the map. The owner had it taken out:
+   "we no longer need the icon, the HUD sells it". The colour carries the department. */
 
 /* The tools panel: a short stack of blocks over the vehicle's bar. Each row is one tool. */
 #tools {

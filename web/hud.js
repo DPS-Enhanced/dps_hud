@@ -341,7 +341,6 @@
     if (svc) document.body.dataset.svc = svc; else delete document.body.dataset.svc;
 
     duty = svc ? { key: '#duty', kind: 'duty', glyph: 'badge_' + svc, label: String(d.name || svc).slice(0, 10), count: String(d.callsign || '').slice(0, 10), value: 1, max: 1 } : null;
-    $('echo').innerHTML = svc ? GLYPH['badge_' + svc] : '';
     $('tools').replaceChildren(...(svc && Array.isArray(d.tools) ? d.tools.slice(0, 6).map(toolRow) : []));
     render(lastState);
   }
