@@ -469,6 +469,20 @@ CreateThread(function()
             DisplayRadar(wantRadar)
         end
 
+        -- Coming back from away, for example when the inventory closes. Seen in game: the map
+        -- was switched back on here, but the game went on saying it was hidden and the ring
+        -- stayed empty. So on the way back the map is switched on plainly, whatever the game
+        -- answered above, and the round map is set up again, which is the step that makes the
+        -- game redraw it. What the game says before and after goes in the troubleshooting log.
+        if wantRadar and not mapShown and not IsPauseMenuActive() then
+            local before = IsRadarHidden()
+            DisplayRadar(true)
+            local after = IsRadarHidden()
+            HudLog(('map back on: the game said hidden %s (a %s) before, hidden %s after, inventory open %s'):format(
+                tostring(before), type(before), tostring(after), tostring(LocalPlayer.state.invOpen)))
+            placeMinimap()
+        end
+
         -- The page is told where the minimap is, so the small rings sit beside it and never on
         -- it. Sent only when something changed.
         mapShown = wantRadar

@@ -30,7 +30,7 @@ CreateThread(function()
         local ped = cache.ped
         local vehicle = cache.vehicle
 
-        local facts = ('in vehicle %s, class %s, seat %s | map hidden %s, map drawing %s, big map %s, big map full %s, map setting on %s | interior %s, paused %s'):format(
+        local facts = ('in vehicle %s, class %s, seat %s | map hidden %s, map drawing %s, big map %s, big map full %s, map setting on %s | interior %s, paused %s | game hud hidden %s, a screen has the keyboard %s, inventory open %s, inventory busy %s'):format(
             vehicle and 'yes' or 'no',
             vehicle and answer(GetVehicleClass, vehicle) or '-',
             vehicle and tostring(cache.seat) or '-',
@@ -40,7 +40,11 @@ CreateThread(function()
             answer(IsBigmapFull),
             answer(IsRadarPreferenceSwitchedOn),
             answer(GetInteriorFromEntity, ped),
-            answer(IsPauseMenuActive))
+            answer(IsPauseMenuActive),
+            answer(IsHudHidden),
+            answer(IsNuiFocused),
+            tostring(LocalPlayer.state.invOpen),
+            tostring(LocalPlayer.state.invBusy))
 
         if facts ~= last then
             last = facts
