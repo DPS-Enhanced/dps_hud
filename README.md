@@ -32,7 +32,15 @@ word. The fill is the level.
 | Food, water | Only when low, below 25 of 100 | `qbx_core` |
 | Stress | Only at a real extreme, above 85 of 100 | `qbx_core` |
 | Bleeding, Injured | While you bleed, or a body part is badly hurt | `dps_core`, from the medical script |
-| Ammo | Only while a weapon that takes ammunition is in hand: in the clip, then left to load | The inventory |
+| Stamina | While it is being used, until it has filled back up | The game |
+| Air | While you are underwater | The game |
+| Cuffed | While you are in handcuffs. A state: a word with no fill, because it is a fact and not a level. | `qbx_core`, set by the police script |
+| Weapon | Last on the strip, only while a weapon is in hand: an outline of its type, its name, and rounds in the clip then rounds left to load. The fill is the clip. A band sweeps across while it reloads. A knife shows its name alone. | The inventory |
+
+**The crosshair** is the HUD's own: a small cream dot and four ticks in the middle of the
+screen, shown only while you aim. The ticks open while you fire or move. The game's own weapon
+icon, ammo count and crosshair are hidden while a weapon is out, so nothing default is left.
+A sniper's scope keeps the game's own view.
 
 **Bottom right: my vehicle.** One bar: fuel, then speed as the end block. mph or km/h on the
 road, knots on water and in the air.
@@ -61,6 +69,28 @@ These are tools, so the design is how they behave.
 | Flashes twice | On a hit: a drop of 3 in 100 or more at once |
 | Deepens from orange to pink | Past its low mark |
 | Pulses three times, then holds red | Far past the mark. It does not pulse for ever. A pulse that never stops is no longer read. |
+
+## Race mode
+
+A half dial over the vehicle's bar, in the place the heading dial takes in a boat or an
+aircraft. Speed and fuel do not move.
+
+| Part | What it shows |
+|---|---|
+| The arc | Engine revs. Orange, with the last part of the sweep, the red line, in pink. |
+| The number | The gear. R for reverse. |
+| The inner arc | Boost: turbo pressure. Only on a car with a turbo fitted. |
+| The lit top edge | Past the red line: change up |
+
+**Only a race car shows it.** A car is a race car when either:
+
+- its spawn name is on the list at the top of `client/race.lua`, or
+- another script has set it on the vehicle, which is how a racing script switches the dial on
+  for a car in a race:
+
+```lua
+Entity(vehicle).state:set('raceMode', true, true)
+```
 
 ## The seatbelt
 
@@ -341,7 +371,7 @@ live city.**
 
 | Command | What it does |
 |---|---|
-| `/hudtest foot`, `body`, `weapon`, `car`, `air`, `heli`, `boat`, `off` | Fills the HUD with sample values, so every part can be seen without a weapon, an injury or an aircraft |
+| `/hudtest foot`, `body`, `states`, `weapon`, `car`, `race`, `air`, `heli`, `boat`, `off` | Fills the HUD with sample values, so every part can be seen without a weapon, an injury or an aircraft |
 | `/hudring` | Nudges the ring around the map by hand |
 
 ## Preview pages
@@ -362,7 +392,7 @@ Pages in `web` for looking at the HUD in a browser. They are not loaded in game.
 
 ## Known limits
 
-- **The parts added in v0.6.0 are not yet tried in game.**
+- **The parts added in v0.7.0 are not yet tried in game.**
 - **The cost in frame time is not yet measured.**
 - Only the driver gets the vehicle bar. A passenger gets nothing yet.
 - Made for screens 1080 high and up. A smaller screen works, but small.
@@ -373,6 +403,10 @@ GPL-3.0-or-later. See `LICENSE`.
 
 ## Recent changes
 
+- **30 November 2026, v0.7.0.** The weapon in hand on the strip, and the HUD's own crosshair.
+  The game's weapon icon, ammo count and crosshair are hidden. Stamina, air and cuffed. Race
+  mode. The strip and the vehicle's bar keep a gap from the screen edge at any safe-zone
+  setting.
 - **30 November 2026, v0.6.0.** Voice, food, water, stress, bleeding, injuries and ammo on the
   status strip. Money beside the map when it changes. A seatbelt on B. The command box joins
   the front of the strip. Test views for every part.

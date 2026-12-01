@@ -8,8 +8,14 @@
 --   bleeding          while the player is bleeding
 --   injured           while a body part is badly hurt
 --
--- Nothing here loops. Food, water and stress are read when the game says they changed.
--- Injuries come from dps_core, which watches the medical script.
+--   stamina           while it is being used, and until it has filled back up
+--   air               while the player is underwater
+--   cuffed            while the player is in handcuffs
+--
+-- Food, water and stress are read when the game says they changed. Injuries come from
+-- dps_core, which watches the medical script. Cuffed comes from the player's own record.
+-- Stamina and air are the two the game only gives when asked, so one loop asks four times a
+-- second.
 
 local OWN <const> = 'dps_hud'
 
@@ -108,6 +114,67 @@ end
 AddEventHandler('dps_core:injuriesChanged', conditions)
 
 -- ---------------------------------------------------------------------------------------------
+-- Stamina and air
+-- ---------------------------------------------------------------------------------------------
+
+-- Stamina joins the strip once this much of it is used, and leaves once it is full again.
+local STAMINA_SHOWS_BELOW <const> = 92
+local STAMINA_LOW_BELOW <const> = 25
+local AIR_LOW_BELOW <const> = 30
+
+CreateThread(function()
+    local staminaShown = false
+    -- The most air seen on this dive. The game gives seconds of air left and not a share, and
+    -- the amount a player starts with can differ, so the top is whatever the dive began with.
+    local airAtStart
+
+    while true do
+        local player, ped = cache.playerId, cache.ped
+
+        -- The game counts stamina used, from 0 to 100. The strip shows what is left.
+        local left = 100 - GetPlayerSprintStaminaRemaining(player)
+        if left < STAMINA_SHOWS_BELOW or (staminaShown and left < 99.5) then
+            staminaShown = true
+            show('stamina', { value = math.floor(left + 0.5), max = 100, kind = 'stamina', glyph = 'stamina', lowBelow = STAMINA_LOW_BELOW })
+        elseif staminaShown then
+            staminaShown = false
+            hide('stamina')
+        end
+
+        if IsPedSwimmingUnderWater(ped) then
+            local seconds = math.max(0, GetPlayerUnderwaterTimeRemaining(player))
+            if not airAtStart or seconds > airAtStart then airAtStart = math.max(seconds, 1) end
+
+            show('air', { value = math.floor(seconds / airAtStart * 100 + 0.5), max = 100, kind = 'air', glyph = 'air', lowBelow = AIR_LOW_BELOW })
+        elseif airAtStart then
+            airAtStart = nil
+            hide('air')
+        end
+
+        Wait(250)
+    end
+end)
+
+-- ---------------------------------------------------------------------------------------------
+-- Cuffed
+-- ---------------------------------------------------------------------------------------------
+
+---@param on any
+local function cuffed(on)
+    if on == true then
+        show('cuffed', { value = 1, max = 1, kind = 'state', label = 'Cuffed', glyph = 'cuffs' })
+    else
+        hide('cuffed')
+    end
+end
+
+-- The police script keeps "in handcuffs" in the player's own record. qbx_core sends the whole
+-- record to the player's game each time something in it changes.
+RegisterNetEvent('QBCore:Player:SetPlayerData', function(data)
+    cuffed(type(data) == 'table' and type(data.metadata) == 'table' and data.metadata.ishandcuffed)
+end)
+
+-- ---------------------------------------------------------------------------------------------
 -- Start, and a change of character
 -- ---------------------------------------------------------------------------------------------
 
@@ -116,6 +183,11 @@ local function readAll()
     food(state.hunger)
     water(state.thirst)
     stress(state.stress)
+
+    if GetResourceState('qbx_core') == 'started' then
+        local ok, data = pcall(function() return exports.qbx_core:GetPlayerData() end)
+        cuffed(ok and type(data) == 'table' and type(data.metadata) == 'table' and data.metadata.ishandcuffed)
+    end
 
     if GetResourceState('dps_core') == 'started' then
         conditions(exports.dps_core:GetInjuries())
@@ -131,5 +203,5 @@ end)
 RegisterNetEvent('QBCore:Client:OnPlayerLoaded', readAll)
 
 RegisterNetEvent('QBCore:Client:OnPlayerUnload', function()
-    for _, id in ipairs({ 'hunger', 'thirst', 'stress', 'bleeding', 'injured' }) do hide(id) end
+    for _, id in ipairs({ 'hunger', 'thirst', 'stress', 'bleeding', 'injured', 'cuffed' }) do hide(id) end
 end)

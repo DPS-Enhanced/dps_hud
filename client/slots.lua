@@ -34,6 +34,8 @@ local PER_OWNER <const> = 24
 local DIAL_KINDS <const> = {
     speed = true, altitude = true, fuel = true, heading = true, health = true, armour = true,
     hunger = true, thirst = true, stress = true, air = true, stamina = true, depth = true,
+    -- A fact about the player and not a level, such as being cuffed: a word with no fill.
+    state = true,
 }
 local LEVELS <const> = { quiet = 0, look = 1, now = 2 }
 local OWN <const> = 'dps_hud'

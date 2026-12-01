@@ -568,6 +568,10 @@ end)
 -- frame: the game only offers "hide this for one frame".
 local HIDE <const> = { 1, 3, 4, 6, 7, 8, 9, 13 }
 
+-- Two more of the game's own parts, hidden only while a weapon is in hand.
+local GAME_WEAPON_ICON <const> = 2
+local GAME_CROSSHAIR <const> = 14
+
 -- The game also draws its own health and armour bars under the minimap. The HUD shows both as
 -- rings, so the game's bars are told to hide. Like the text above, the game only offers this
 -- for one frame at a time. 3 means "no bars".
@@ -588,6 +592,14 @@ CreateThread(function()
         -- The minimap's zoom. The game pulls it back to its own as speed changes, so it is
         -- set here, in the loop that already runs every frame, and not in a loop of its own.
         SetRadarZoom(cache.vehicle and settings.radarZoomInVehicle or settings.radarZoomOnFoot)
+
+        -- With a weapon in hand the HUD draws the weapon and the crosshair itself, so the
+        -- game's own weapon icon with its ammo count, and its crosshair, are hidden. The two
+        -- flags are kept by client/carry.lua. A scoped weapon keeps the game's own view.
+        if WeaponOut then
+            HideHudComponentThisFrame(GAME_WEAPON_ICON)
+            if not KeepGameCrosshair then HideHudComponentThisFrame(GAME_CROSSHAIR) end
+        end
 
         Wait(0)
     end

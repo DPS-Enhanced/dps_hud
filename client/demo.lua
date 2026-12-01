@@ -5,8 +5,10 @@
 --
 --   /hudtest foot     on foot: low health, armour, a job, a warning
 --   /hudtest body     on foot, in a bad way: hungry, thirsty, stressed, bleeding, injured
---   /hudtest weapon   on foot with a weapon out, on the radio, just paid
+--   /hudtest states   stamina, air, and cuffed
+--   /hudtest weapon   a pistol with a low clip, the crosshair, on the radio, just paid
 --   /hudtest car      speed and fuel, low fuel, seatbelt off
+--   /hudtest race     race mode: the rev dial, the gear, and boost
 --   /hudtest air      a plane: knots, height, climb, the heading dial and the horizon
 --   /hudtest heli     a helicopter holding a hover: the same, with the hover mark
 --   /hudtest boat     a boat: knots, fuel, the heading dial
@@ -25,7 +27,7 @@ local VIEWS <const> = {}
 
 -- A test view may put sample values in the voice segment and the heading dial. These are
 -- not slots, so they are remembered here and put back when the view is taken away.
-local sentVoice, sentNav = false, false
+local sentVoice, sentNav, sentWeapon, sentRace = false, false, false, false
 
 ---@param mode string
 ---@param share number
@@ -65,11 +67,30 @@ function VIEWS.body()
     SetSlot(OWNER, 'dial', 'injured', { value = 35, max = 100, label = 'Injured', glyph = 'health', lowBelow = 100 })
 end
 
+function VIEWS.states()
+    common()
+    SetSlot(OWNER, 'dial', 'stamina', { value = 46, max = 100, kind = 'stamina', glyph = 'stamina', lowBelow = 25 })
+    SetSlot(OWNER, 'dial', 'air', { value = 22, max = 100, kind = 'air', glyph = 'air', lowBelow = 30 })
+    SetSlot(OWNER, 'dial', 'cuffed', { value = 1, max = 1, kind = 'state', label = 'Cuffed', glyph = 'cuffs' })
+end
+
 function VIEWS.weapon()
     common()
-    SetSlot(OWNER, 'dial', 'ammo', { value = 3, max = 12, label = '3 / 48', glyph = 'ammo', lowBelow = 3 })
     SetSlot(OWNER, 'readout', 'money', { label = 'Cash', value = '+$180' })
     voice('Radio 3', 0.47, true, true)
+    -- A pistol with a low clip, and the crosshair as it is while firing.
+    sentWeapon = true
+    SendNUIMessage({ action = 'weapon', name = 'Pistol', type = 'pistol', clip = 3, max = 12, left = 48 })
+    SendNUIMessage({ action = 'aim', on = true, spread = 1.0 })
+end
+
+function VIEWS.race()
+    common()
+    SetSlot(OWNER, 'dial', 'speed', { value = 131, kind = 'speed', label = 'mph' })
+    SetSlot(OWNER, 'dial', 'fuel', { value = 74, max = 100, kind = 'fuel', lowBelow = 20 })
+    -- Fifth gear, pulling, with a turbo on boost.
+    sentRace = true
+    SendNUIMessage({ action = 'race', on = true, revs = 0.7, gear = 5, boost = 0.65 })
 end
 
 function VIEWS.car()
@@ -120,6 +141,16 @@ function ShowTestView(view)
     if sentVoice then
         sentVoice = false
         TriggerEvent('dps_hud:voiceAgain')
+    end
+    if sentWeapon then
+        sentWeapon = false
+        SendNUIMessage({ action = 'weapon' })
+        SendNUIMessage({ action = 'aim', on = false, spread = 0 })
+        TriggerEvent('dps_hud:weaponAgain')
+    end
+    if sentRace then
+        sentRace = false
+        TriggerEvent('dps_hud:raceAgain')
     end
 
     local show = VIEWS[view]
