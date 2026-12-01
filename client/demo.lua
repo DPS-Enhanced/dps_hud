@@ -94,7 +94,9 @@ function VIEWS.race()
         action = 'race', on = true, revs = 0.7, gear = 5, boost = 0.65,
         -- Rear tyres worn, on the throttle, and two readings above the dial.
         tyres = { 1, 1, 0.25, 0.25 }, throttle = 0.9, brake = 0,
-        chips = { { label = '0-60', value = '4.8 s', hot = true }, { label = 'Top', value = '142 mph' } },
+        -- Wheels spinning, pushed back and to the right, and two readings above the dial.
+        spin = true, handbrake = false, g = { x = 0.5, y = -0.6 },
+        chips = { { label = '0-60', value = '4.8 s', hot = true }, { label = '1/4 mile', value = '12.4 s' } },
     })
 end
 

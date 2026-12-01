@@ -360,7 +360,7 @@
     const on = !!d.on;
     document.body.classList.toggle('race', on);
     raceBtn.classList.toggle('on', on);
-    if (!on) { $('racechips').replaceChildren(); return; }
+    if (!on) { $('racechips').replaceChildren(); $('raceg').classList.remove('on'); return; }
     if (!race.firstChild) buildRace();
 
     // The four tyres, front pair then rear pair, each from 1, sound, down to 0. Below 0 is burst.
@@ -377,11 +377,28 @@
     setPedal(race.querySelector('.throttle'), d.throttle);
     setPedal(race.querySelector('.brake'), d.brake);
 
+    // G force: a dot that moves the way the driver is pushed. Right in a left-hand corner,
+    // forward under braking, back under power. One whole G reaches the ring.
+    const g = $('raceg');
+    const hasG = d.g && typeof d.g.x === 'number' && typeof d.g.y === 'number';
+    g.classList.toggle('on', !!hasG);
+    if (hasG) {
+      const limit = (n) => Math.max(-1.3, Math.min(1.3, n));
+      g.style.setProperty('--gx', String(limit(d.g.x)));
+      g.style.setProperty('--gy', String(limit(d.g.y)));
+      g.querySelector('.gv').textContent = Math.hypot(d.g.x, d.g.y).toFixed(1);
+    }
+
     // Small readings above the dial, such as a 0 to 60 time or a drift angle. Each is a short
     // label and a value, and is there only while the game side sends it.
-    const chips = Array.isArray(d.chips) ? d.chips.slice(0, 3) : [];
+    // Two lamps come first in the same row: the driven wheels are spinning, and the handbrake
+    // is on. Each is one word, there only while it is true.
+    const lamps = [];
+    if (d.spin) lamps.push({ label: 'Wheelspin', value: '', lamp: 'spin' });
+    if (d.handbrake) lamps.push({ label: 'Handbrake', value: '', lamp: 'hand' });
+    const chips = lamps.concat(Array.isArray(d.chips) ? d.chips : []).slice(0, 4);
     $('racechips').replaceChildren(...chips.map((c) => {
-      const chip = el('div', 'chip' + (c.hot ? ' hot' : ''));
+      const chip = el('div', 'chip' + (c.hot ? ' hot' : '') + (c.lamp ? ' lamp ' + c.lamp : ''));
       chip.append(el('span', 'l', String(c.label || '').slice(0, 12)), el('span', 'v', String(c.value || '').slice(0, 10)));
       return chip;
     }));

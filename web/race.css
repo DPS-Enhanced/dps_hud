@@ -60,10 +60,49 @@ body.away #race, body.down #race { display: none; }
 #race .pedal.throttle { fill: #ff8a3d; }
 #race .pedal.brake { fill: #ff5c8a; }
 
+/* Two lamps, in the row above the dial with the readings. Each is one word, not there at all
+   until it is true. Pink for spinning wheels, because grip is being lost. Cream for the
+   handbrake. They were first drawn inside the dial and sat on the gear number. */
+#racechips .chip.lamp .l { font-weight: 700; font-size: calc(var(--u) * 13); color: var(--cream); }
+#racechips .chip.lamp .v { display: none; }
+#racechips .chip.lamp.spin { box-shadow: inset 0 calc(var(--u) * -2) 0 0 #ff5c8a; }
+#racechips .chip.lamp.spin .l { color: #ff5c8a; }
+#racechips .chip.lamp.hand { box-shadow: inset 0 calc(var(--u) * -2) 0 0 var(--cream); }
+
+/* G force: a small ring to the left of the dial. The dot moves the way the driver is pushed.
+   One whole G reaches the ring. The number under it is the size of the push. */
+#raceg {
+  --g-size: calc(var(--u) * 58);
+  position: fixed; right: calc(var(--safe-side, 2.5vw) + var(--arc-w) + var(--u) * 8); bottom: calc(var(--safe-edge, 2.5vh) + var(--u) * 106);
+  width: var(--g-size); height: var(--g-size); border-radius: 50%; display: none;
+  background: var(--haze); box-shadow: inset 0 0 0 calc(var(--u) * 2) rgba(242, 234, 217, 0.45);
+  transform: translate(var(--drive-x, 0px), var(--drive-y, 0px));
+  filter: drop-shadow(0 calc(var(--u) * 2) calc(var(--u) * 8) rgba(0, 0, 0, 0.35));
+}
+body.race #raceg.on { display: block; animation: arc-in 360ms var(--tide) both; }
+body.away #raceg, body.down #raceg { display: none !important; }
+/* The cross: across and up-and-down through the middle. */
+#raceg i { position: absolute; background: rgba(242, 234, 217, 0.22); }
+#raceg i:nth-of-type(1) { left: 12%; right: 12%; top: 50%; height: calc(var(--u) * 1); }
+#raceg i:nth-of-type(2) { top: 12%; bottom: 12%; left: 50%; width: calc(var(--u) * 1); }
+/* The dot. Half the ring's width, less its edge, is one G. */
+#raceg b {
+  position: absolute; left: 50%; top: 50%; width: calc(var(--u) * 9); height: calc(var(--u) * 9); margin: calc(var(--u) * -4.5) 0 0 calc(var(--u) * -4.5);
+  border-radius: 50%; background: linear-gradient(135deg, #ffc24a, #ff8a3d); box-shadow: 0 0 calc(var(--u) * 6) rgba(255, 150, 60, 0.7);
+  transform: translate(calc(var(--gx, 0) * var(--g-size) * 0.4), calc(var(--gy, 0) * var(--g-size) * -0.4));
+  transition: transform 110ms linear;
+}
+#raceg .gv, #raceg .gl { position: absolute; left: 0; right: 0; text-align: center; }
+#raceg .gv { top: calc(100% + var(--u) * 3); font: 800 calc(var(--u) * 12) 'Unbounded', 'Roboto', sans-serif; color: var(--cream); text-shadow: 0 calc(var(--u) * 1) calc(var(--u) * 4) rgba(0, 0, 0, 0.7); }
+#raceg .gl { bottom: calc(100% + var(--u) * 2); font: italic 700 calc(var(--u) * 11) var(--label); letter-spacing: 0.08em; color: var(--cream-quiet); text-shadow: 0 calc(var(--u) * 1) calc(var(--u) * 4) rgba(0, 0, 0, 0.7); }
+/* Warnings step further left while the G ring is there, so the two never touch. */
+body.race.speed-block #warnings { right: calc(var(--safe-side, 2.5vw) + var(--arc-w) + var(--u) * 78) !important; }
+
 /* Small readings above the dial: a short label and a value. There only while they matter. */
 #racechips {
   position: fixed; right: var(--safe-side, 2.5vw); bottom: calc(var(--safe-edge, 2.5vh) + var(--u) * 60 + var(--arc-h) + var(--u) * 6);
-  width: var(--arc-w); display: none; justify-content: center; gap: calc(var(--u) * 4);
+  /* Wider than the dial and held to its right edge, so a row of four still fits on one line. */
+  width: calc(var(--arc-w) + var(--u) * 150); display: none; justify-content: flex-end; flex-wrap: wrap-reverse; gap: calc(var(--u) * 4);
   transform: translate(var(--drive-x, 0px), var(--drive-y, 0px));
   filter: drop-shadow(0 calc(var(--u) * 2) calc(var(--u) * 8) rgba(0, 0, 0, 0.35));
 }

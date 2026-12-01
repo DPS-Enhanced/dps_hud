@@ -83,8 +83,30 @@ local function newRun()
         driftBest = 0,
         -- The top speed of this drive, and when it was last shown.
         top = 0, topShown = 0, topUntil = 0,
+        -- The quarter mile: how far the car has gone since the standstill it was armed at.
+        distance = 0.0, quarter = nil, quarterUntil = 0, quarterBest = false, quarterDone = false,
+        -- For G force: the car's own speed across and along, and when it was last read.
+        lastAcross = nil, lastAlong = nil, lastAt = nil, gx = 0.0, gy = 0.0,
+        -- Whether the "engine hot" warning is up, so it is cleared once and not every tick.
+        hot = false,
     }
 end
+
+-- A quarter of a mile, in metres.
+local QUARTER_MILE <const> = 402.336
+-- The player's best quarter mile, kept on their own PC, in tenths of a second.
+local BEST_QUARTER <const> = 'raceBestQuarter'
+-- One G, in metres a second every second.
+local ONE_G <const> = 9.81
+-- G force is smoothed, so the dot glides and does not jump on every bump. Nearer 1 is quicker.
+local G_QUICKNESS <const> = 0.35
+-- The game's control for the handbrake.
+local HANDBRAKE <const> = 76
+-- The engine is hot above this. The game counts engine temperature in degrees.
+local ENGINE_HOT_ABOVE <const> = 110.0
+-- The driven wheels count as spinning when the fastest wheel turns this much quicker than the
+-- car is moving, in metres a second.
+local SPIN_MARGIN <const> = 3.0
 
 ---@param n number
 ---@param step number
@@ -118,7 +140,67 @@ local function addExtras(message, vehicle, run)
     message.throttle = toStep(GetControlNormal(0, THROTTLE), 0.1)
     message.brake = toStep(GetControlNormal(0, BRAKE), 0.1)
 
+    -- The handbrake lamp.
+    message.handbrake = IsControlPressed(0, HANDBRAKE) == true or IsControlPressed(0, HANDBRAKE) == 1
+
+    -- The wheelspin lamp: the game's own "this car is in a burnout", or a wheel turning much
+    -- quicker than the car is moving. The wheel speed is asked for with care, like tyre wear.
+    local spinning = IsVehicleInBurnout(vehicle) == true or IsVehicleInBurnout(vehicle) == 1
+    if not spinning and message.throttle >= 0.5 then
+        for wheel = 0, 3 do
+            local ok, wheelSpeed = pcall(GetVehicleWheelSpeed, vehicle, wheel)
+            if ok and type(wheelSpeed) == 'number' and math.abs(wheelSpeed) > speed + SPIN_MARGIN then
+                spinning = true
+                break
+            end
+        end
+    end
+    message.spin = spinning
+
+    -- G force: how quickly the car's own speed across and along is changing. Across is the
+    -- push in a corner. Along is the push under power or under braking.
+    local own = GetEntitySpeedVector(vehicle, true)
+    if run.lastAt and now > run.lastAt then
+        local seconds = (now - run.lastAt) / 1000.0
+        -- The driver is pushed the opposite way to the change, so both are turned round.
+        local across = -((own.x - run.lastAcross) / seconds) / ONE_G
+        local along = -((own.y - run.lastAlong) / seconds) / ONE_G
+        run.gx = run.gx + (across - run.gx) * G_QUICKNESS
+        run.gy = run.gy + (along - run.gy) * G_QUICKNESS
+    end
+    run.lastAcross, run.lastAlong, run.lastAt = own.x, own.y, now
+    message.g = { x = toStep(run.gx, 0.1), y = toStep(run.gy, 0.1) }
+
+    -- Engine temperature: a warning on the vehicle's bar while it runs hot. Asked for with care.
+    local okTemp, temperature = pcall(GetVehicleEngineTemperature, vehicle)
+    local hot = okTemp and type(temperature) == 'number' and temperature > ENGINE_HOT_ABOVE
+    if hot and not run.hot then
+        SetSlot('dps_hud', 'warning', 'enginehot', { text = 'Engine hot', level = 'look', glyph = 'engine' })
+    elseif run.hot and not hot then
+        ClearSlot('dps_hud', 'warning', 'enginehot')
+    end
+    run.hot = hot == true
+
     local chips = {}
+
+    -- The quarter mile. It shares the standstill the 0 to 60 arms at: the distance starts
+    -- from nothing there, and the time is taken when the car has covered a quarter of a mile.
+    -- It keeps its own start time, because the 0 to 60 lets go of its clock at 60 and a
+    -- quarter mile takes longer than that.
+    if speed < STANDSTILL then
+        run.distance, run.quarterDone, run.launchedAt = 0.0, false, nil
+    elseif not run.quarterDone then
+        run.launchedAt = run.launchedAt or now
+        run.distance = run.distance + speed * ((now - (run.lastMoved or now)) / 1000.0)
+        if run.distance >= QUARTER_MILE then
+            local tenths = math.floor((now - run.launchedAt) / 100 + 0.5)
+            local best = GetResourceKvpInt(BEST_QUARTER)
+            run.quarterBest = best == 0 or tenths < best
+            if run.quarterBest then SetResourceKvpInt(BEST_QUARTER, tenths) end
+            run.quarter, run.quarterUntil, run.quarterDone = tenths, now + SHOW_FOR, true
+        end
+    end
+    run.lastMoved = now
 
     -- 0 to 60. It arms only from a real standstill, and disarms if the car stops again first.
     if speed < STANDSTILL then
@@ -136,6 +218,9 @@ local function addExtras(message, vehicle, run)
     end
     if run.sprint and now < run.sprintUntil then
         chips[#chips + 1] = { label = '0-60', value = ('%.1f s'):format(run.sprint / 10), hot = run.sprintBest }
+    end
+    if run.quarter and now < run.quarterUntil then
+        chips[#chips + 1] = { label = '1/4 mile', value = ('%.1f s'):format(run.quarter / 10), hot = run.quarterBest }
     end
 
     -- Drift: the angle between where the car points and where it is going.
@@ -217,11 +302,17 @@ lib.onCache('vehicle', function(vehicle)
                 Wait(50)
             else
                 send({ action = 'race', on = false })
+                -- The "engine hot" warning belongs to race mode, so it goes when the mode does.
+                if run.hot then
+                    run.hot = false
+                    ClearSlot('dps_hud', 'warning', 'enginehot')
+                end
                 -- Short enough that switching the mode on feels at once.
                 Wait(250)
             end
         end
 
         send({ action = 'race', on = false })
+        if run.hot then ClearSlot('dps_hud', 'warning', 'enginehot') end
     end)
 end)

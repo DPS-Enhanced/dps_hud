@@ -83,7 +83,9 @@ aircraft. Speed and fuel do not move.
 | The lit top edge | Past the red line: change up |
 | Four small blocks | The tyres, laid out as the car is. Cream is sound, pink is worn, red is burst. |
 | Two short bars | The pedals. Orange is throttle, pink is brake. |
-| Above the dial | Small readings, there only while they matter: a 0 to 60 time from a standstill, in gold for a new best; the drift angle while sliding, with the best of this drive; the top speed, once a run is over. |
+| Above the dial | Small readings, there only while they matter: a 0 to 60 time and a quarter mile time from a standstill, in gold for a new best; the drift angle while sliding, with the best of this drive; the top speed, once a run is over. Two lamps sit in the same row: "Wheelspin" in pink and "Handbrake" in cream. |
+| The ring beside the dial | G force. The dot moves the way the driver is pushed: back under power, forward under braking, sideways in a corner. One whole G reaches the ring. The number is the size of the push. |
+| "Engine hot" | A warning beside the dial while the engine runs hot |
 
 **It is a mode the driver turns on and off.**
 
