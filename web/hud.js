@@ -400,6 +400,97 @@
     </svg>`;
   }
 
+  // The emergency dial. On duty in an emergency vehicle it takes the race dial's place: the
+  // light bar along the arc, one big number in the middle, a small one to the right, and the
+  // vehicle's own state to the left. Built once. After that only words and widths change.
+  const LEVELS = ['engine', 'tyres', 'water'];
+  const LEVEL_WORD = { engine: 'Eng', tyres: 'Tyr', water: 'H2O' };
+
+  function buildCall() {
+    // Six blocks along the top of the arc, with a small gap between each. Angles run from 180
+    // degrees on the left to 0 on the right.
+    let lamps = '';
+    for (let i = 0; i < 6; i++) {
+      const from = Math.PI * (1 - (i * 30 + 2) / 180), to = Math.PI * (1 - (i * 30 + 28) / 180);
+      const at = (a) => `${(RACE.cx + Math.cos(a) * RACE.r).toFixed(1)} ${(RACE.cy - Math.sin(a) * RACE.r).toFixed(1)}`;
+      lamps += `<path class="lamp ${i < 3 ? 'red' : 'blue'}" d="M ${at(from)} A ${RACE.r} ${RACE.r} 0 0 1 ${at(to)}"/>`;
+    }
+
+    let levels = '';
+    LEVELS.forEach((key, i) => {
+      const y = 74 + i * 14;
+      levels += `<g class="level" data-key="${key}"><text class="lvl-word" x="24" y="${y + 6}">${LEVEL_WORD[key]}</text>
+        <rect class="lvl-back" x="44" y="${y}" width="26" height="6" rx="1.5"/><rect class="lvl" x="44" y="${y}" width="26" height="6" rx="1.5"/></g>`;
+    });
+
+    $('call').innerHTML = `<svg viewBox="0 0 236 118">${lamps}
+      <text class="tone" x="118" y="36"></text>
+      <text class="what" x="118" y="58"></text>
+      <text class="big" x="118" y="98"></text>
+      <text class="unit" x="118" y="112"></text>
+      <text class="side" x="184" y="88"></text>
+      <text class="sideword" x="184" y="101"></text>
+      ${levels}
+    </svg>`;
+  }
+
+  // A short word from the game side, as text. Never as markup.
+  const word = (value, most) => (typeof value === 'string' ? value : (typeof value === 'number' && Number.isFinite(value) ? String(value) : '')).slice(0, most);
+
+  function useCall(d) {
+    const call = $('call');
+    if (!call) return;
+
+    const on = !!d.on;
+    document.body.classList.toggle('call', on);
+    if (!on) return;
+    if (!call.firstChild) buildCall();
+
+    // The light bar: off, lights only, or lights and siren.
+    call.classList.toggle('lit', d.lights === 'lights' || d.lights === 'siren');
+    call.classList.toggle('loud', d.lights === 'siren');
+    call.querySelector('.tone').textContent = d.lights === 'siren' ? word(d.tone || 'Siren', 10) : (d.lights === 'lights' ? 'Silent' : 'Lights off');
+
+    // The middle and the right. A chase shows the other car's speed and the gap. A call shows
+    // how far and how long. With neither, the middle says so and the right is empty.
+    const target = Number(d.target), own = Number(d.own);
+    let what = '', big = '--', unit = '', side = '', sideWord = '', losing = false;
+
+    if (Number.isFinite(target) && target >= 0 && d.target != null) {
+      what = 'Target'; big = String(Math.round(target)); unit = word(d.unit || 'mph', 5);
+      if (Number.isFinite(own)) {
+        const gap = Math.round(target - own);
+        side = (gap > 0 ? '+' : '') + gap;
+        losing = gap > 2;
+        sideWord = gap > 2 ? 'Losing' : (gap < -2 ? 'Gaining' : 'Holding');
+      }
+    } else if (d.call && typeof d.call === 'object') {
+      what = 'To call'; big = word(d.call.dist, 5) || '--'; unit = word(d.call.unit || 'mi', 5);
+      side = word(d.call.eta, 6); sideWord = side ? 'ETA' : '';
+    } else {
+      what = 'No target';
+    }
+
+    call.classList.toggle('losing', losing);
+    call.querySelector('.what').textContent = what;
+    call.querySelector('.big').textContent = big;
+    call.querySelector('.unit').textContent = unit;
+    call.querySelector('.side').textContent = side;
+    call.querySelector('.sideword').textContent = sideWord;
+
+    // The vehicle's own state. Each is a share from 0 to 1, and is left out when not sent.
+    call.querySelectorAll('.level').forEach((group) => {
+      const share = Number(d[group.dataset.key]);
+      const has = d[group.dataset.key] != null && Number.isFinite(share);
+      group.style.display = has ? '' : 'none';
+      if (!has) return;
+      const s = Math.max(0, Math.min(1, share)), bar = group.querySelector('.lvl');
+      bar.setAttribute('width', (26 * s).toFixed(1));
+      bar.classList.toggle('look', s < 0.5 && s >= 0.2);
+      bar.classList.toggle('now', s < 0.2);
+    });
+  }
+
   // A pedal bar is 21 tall and fills from the bottom up.
   function setPedal(node, share) {
     const h = 21 * Math.max(0, Math.min(1, Number(share) || 0));
@@ -727,6 +818,7 @@
     else if (d.action === 'aim') useAim(d);
     else if (d.action === 'race') useRace(d);
     else if (d.action === 'service') useService(d);
+    else if (d.action === 'call') useCall(d);
   });
 
   // For looking at the page in a browser. It does nothing in game.

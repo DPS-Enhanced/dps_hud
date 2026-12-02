@@ -43,14 +43,57 @@ local extra = {}    -- rows other scripts have sent, by their key
 local extraOrder = {}
 local lights        -- 'off', 'lights' or 'siren' while in an emergency vehicle, else nil
 local sent          -- what the page was last told, as one string, so nothing is sent twice
+local dialSent      -- the same, for the emergency dial
+local dialExtra = {} -- what other scripts have sent for the dial: a target's speed, or a call
+
+-- The emergency dial: on duty in an emergency vehicle, a half dial over the vehicle's bar. It
+-- takes the race dial's place. This file fills in the light bar and the vehicle's own state.
+-- A radar or a dispatch script fills in the middle:
+--   exports.dps_hud:ServiceDial({ target = 71 })                                  -- a chase
+--   exports.dps_hud:ServiceDial({ call = { dist = '0.8', unit = 'mi', eta = '1:40' } })
+--   exports.dps_hud:ServiceDial(nil)                                              -- neither
+---@param vehicle integer 0 when not in an emergency vehicle
+local function sendDial(vehicle)
+    local message = { action = 'call', on = false }
+
+    if dept and vehicle ~= 0 and lights then
+        -- Tyres: the share of the four main wheels that are not burst.
+        local sound = 0
+        for _, wheel in ipairs({ 0, 1, 4, 5 }) do
+            if not IsVehicleTyreBurst(vehicle, wheel, false) then sound = sound + 1 end
+        end
+
+        message.on = true
+        message.lights = lights
+        message.own = math.floor(GetEntitySpeed(vehicle) * 2.236936 + 0.5)
+        -- Engine health runs from 1000, new, to 0. Rounded to tenths so it is not sent each tick.
+        message.engine = math.floor(math.max(0, math.min(1000, GetVehicleEngineHealth(vehicle))) / 100 + 0.5) / 10
+        message.tyres = sound / 4
+        message.target = tonumber(dialExtra.target)
+        message.call = type(dialExtra.call) == 'table' and dialExtra.call or nil
+        message.water = tonumber(dialExtra.water)
+    end
+
+    local now = json.encode(message)
+    if now == dialSent then return end
+    dialSent = now
+    SendNUIMessage(message)
+end
+
+---What the middle of the emergency dial shows, from a radar or a dispatch script.
+---@param values table? { target = mph } or { call = { dist, unit, eta } }, or nil for neither
+exports('ServiceDial', function(values)
+    dialExtra = type(values) == 'table' and values or {}
+end)
 
 ---Tells the page, but only when something has changed.
 local function send()
     local message = { action = 'service' }
 
     if dept then
+        -- In an emergency vehicle the lights are on the dial's light bar, so they are not
+        -- repeated as a row here.
         local tools = {}
-        if lights then tools[#tools + 1] = { tool = 'lights', state = lights } end
         for i = 1, #extraOrder do
             local row = extra[extraOrder[i]]
             if row then tools[#tools + 1] = row end
@@ -141,12 +184,14 @@ CreateThread(function()
                 send()
             end
 
+            sendDial(state and vehicle or 0)
             Wait(CHECK_MS)
         else
             if lights then
                 lights = nil
                 send()
             end
+            sendDial(0)
             Wait(1500)
         end
     end

@@ -1,0 +1,61 @@
+/* dps_hud: the emergency dial.
+
+   On duty in an emergency vehicle, the half dial over the vehicle's bar is not a racing dial.
+   It shows what helps on a call, and nothing about lap times.
+
+     The arc      the light bar: six blocks along the top. Lit while the lights are on. The
+                  siren's tone is the small word under it.
+     The number   for police, the speed of the car being chased, from the radar. For EMS and
+                  fire, how far it is to the call.
+     The right    for police, the gap: how much faster or slower the other car is, and whether
+                  you are gaining or losing. For EMS and fire, the time to the call.
+     The left     the state of your own vehicle: engine and tyres, as two short levels. A chase
+                  ends when the car does. A fire engine adds water.
+
+   Speed and fuel stay where they always are, in the bar under it. It takes the place the race
+   dial takes, and the two are never shown together. */
+
+#call {
+  position: fixed; right: var(--safe-side, 2.5vw); bottom: calc(var(--safe-edge, 2.5vh) + var(--u) * 60);
+  width: var(--arc-w); height: var(--arc-h); overflow: hidden; display: none;
+  border-radius: var(--arc-w) var(--arc-w) 0 0; background: var(--haze);
+  box-shadow: inset 0 calc(var(--u) * 2) 0 0 rgba(242, 234, 217, 0.5);
+  filter: drop-shadow(0 calc(var(--u) * 2) calc(var(--u) * 8) rgba(0, 0, 0, 0.35));
+  transform: translate(var(--drive-x, 0px), var(--drive-y, 0px));
+}
+body.call #call { display: block; animation: arc-in 360ms var(--tide) both; }
+body.away #call, body.down #call, body.arc #call { display: none; }
+/* Never with the race dial. On a call, the call wins. */
+body.call #race, body.call #racechips, body.call #raceg { display: none !important; }
+#call svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+
+/* The light bar. Dark until the lights are on. Red on the left, blue on the right, which is
+   what a light bar is: these two colours are the lights themselves, not the look's. */
+#call .lamp { fill: none; stroke: rgba(242, 234, 217, 0.18); stroke-width: 9; }
+#call.lit .lamp.red { stroke: #e5383b; }
+#call.lit .lamp.blue { stroke: #3d7dff; }
+#call .tone { fill: var(--cream-quiet); font: italic 600 10px var(--label); letter-spacing: 0.1em; text-anchor: middle; text-transform: uppercase; }
+#call.loud .tone { fill: var(--cream); }
+
+/* The middle: one number, a word over it, a unit under it. */
+#call .what { fill: var(--cream-quiet); font: italic 600 11px var(--label); letter-spacing: 0.12em; text-anchor: middle; text-transform: uppercase; }
+#call .big { fill: var(--cream); font: 800 40px 'Unbounded', 'Roboto', sans-serif; text-anchor: middle; font-variant-numeric: tabular-nums; }
+#call .unit { fill: var(--cream-quiet); font: italic 600 10px var(--label); letter-spacing: 0.08em; text-anchor: middle; text-transform: uppercase; }
+
+/* The right: a small number and one word. */
+#call .side { fill: var(--cream); font: 800 13px 'Unbounded', 'Roboto', sans-serif; text-anchor: middle; font-variant-numeric: tabular-nums; }
+#call .sideword { fill: var(--cream-quiet); font: italic 700 10px var(--label); letter-spacing: 0.08em; text-anchor: middle; text-transform: uppercase; }
+/* Losing the other car is the one thing here that is a warning. */
+#call.losing .side, #call.losing .sideword { fill: #ff5c8a; }
+
+/* The left: the vehicle's own state, as short levels with a word each. */
+#call .lvl-word { fill: var(--cream-quiet); font: italic 700 9px var(--label); letter-spacing: 0.08em; text-transform: uppercase; }
+#call .lvl-back { fill: rgba(242, 234, 217, 0.16); }
+#call .lvl { fill: var(--cream); }
+#call .lvl.look { fill: #ff5c8a; }
+#call .lvl.now { fill: var(--bad); }
+
+/* The tools panel steps up over the dial, so the two never touch. */
+body.call #tools { bottom: calc(var(--safe-edge, 2.5vh) + var(--u) * 60 + var(--arc-h) + var(--u) * 6); }
+/* Warnings sit beside the dial, as they do beside the heading dial. */
+body.call.speed-block #warnings { right: calc(var(--safe-side, 2.5vw) + var(--arc-w) + var(--u) * 8); bottom: calc(var(--safe-edge, 2.5vh) + var(--u) * 60); }

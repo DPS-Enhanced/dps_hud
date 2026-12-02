@@ -9,6 +9,7 @@
 <link rel="stylesheet" href="weapon.css">
 <link rel="stylesheet" href="race.css">
 <link rel="stylesheet" href="service.css">
+<link rel="stylesheet" href="call.css">
 <link rel="stylesheet" href="chat.css">
 </head>
 <body>
@@ -38,6 +39,10 @@
 <!-- On duty: a short stack of tools over the vehicle's bar. Built by hud.js, and empty for a
      civilian. -->
 <div id="tools" aria-hidden="true"></div>
+<!-- The emergency dial: on duty in an emergency vehicle, a half dial over the vehicle's bar
+     with the light bar, the chased car's speed or the distance to the call, and the state of
+     the vehicle. Built by hud.js. It takes the race dial's place and is never shown with it. -->
+<div id="call" aria-hidden="true"></div>
 <!-- Race mode: a half dial over the vehicle's bar, for revs, gear and boost. Built by hud.js.
      Only a car in race mode shows it. -->
 <div id="race" aria-hidden="true"></div>

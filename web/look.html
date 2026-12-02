@@ -302,7 +302,8 @@
     // switch, so a browser with no window can take a picture of that moment.
     // "&svc=police" on the end puts that department on duty for the picture, with the tools a
     // unit of that kind would have running.
-    const still = /^#still=(\d+)(?:&svc=([a-z]+))?$/.exec(location.hash);
+    // "&dial" on the end of that also shows the emergency dial, with a chase or a call running.
+    const still = /^#still=(\d+)(?:&svc=([a-z]+))?(&dial)?$/.exec(location.hash);
     if (still) {
       document.body.classList.add('still');
       const step = LOOP[Number(still[1]) % LOOP.length];
@@ -313,7 +314,23 @@
       setTimeout(() => {
         show(step[1], step[2], step[3], step[4], step[5]);
         const svc = still[2];
-        if (svc) hud.postMessage({ action: 'service', dept: svc, name: NAMES[svc], callsign: SIGNS[svc], tools: TOOLS[svc] }, '*');
+        if (!svc) return;
+
+        if (!still[3]) {
+          hud.postMessage({ action: 'service', dept: svc, name: NAMES[svc], callsign: SIGNS[svc], tools: TOOLS[svc] }, '*');
+          return;
+        }
+
+        // With the dial up, the lights and the radar are on the dial, so the tools panel keeps
+        // only what the dial does not show.
+        const law = svc === 'police' || svc === 'sheriff' || svc === 'highway';
+        hud.postMessage({ action: 'service', dept: svc, name: NAMES[svc], callsign: SIGNS[svc], tools: law ? [LAW[2]] : [] }, '*');
+        const DIAL = law
+          ? { lights: 'siren', tone: 'Wail', target: 71, own: 58, engine: 0.82, tyres: 0.4 }
+          : (svc === 'fire'
+            ? { lights: 'siren', tone: 'Horn', call: { dist: '1.4', unit: 'mi', eta: '2:10' }, engine: 0.9, tyres: 0.95, water: 0.7 }
+            : { lights: 'siren', tone: 'Yelp', call: { dist: '0.8', unit: 'mi', eta: '1:40' }, engine: 0.9, tyres: 0.95 });
+        hud.postMessage(Object.assign({ action: 'call', on: true }, DIAL), '*');
       }, 600);
     } else {
       setTimeout(() => run(0), 600);
