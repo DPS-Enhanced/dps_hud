@@ -60,6 +60,7 @@ files {
     'web/radar.js',
     'web/incoming.css',
     'web/incoming.js',
+    'web/medkeys.css',
     'web/log.js',
     'web/hud.js',
     'web/chat.css',

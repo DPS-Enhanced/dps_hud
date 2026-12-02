@@ -334,7 +334,7 @@
             ? { lights: 'siren', tone: 'Horn', call: { dist: '1.4', unit: 'mi', eta: '2:10' }, engine: 0.9, tyres: 0.95, water: 0.7 }
             : { lights: 'siren', tone: 'Yelp', call: { dist: '0.8', unit: 'mi', eta: '1:40' }, engine: 0.9, tyres: 0.95 });
         hud.postMessage(Object.assign({ action: 'call', on: true }, DIAL), '*');
-        if (law) hud.postMessage({ action: 'board', calls: 3 }, '*');
+        hud.postMessage({ action: 'board', calls: law ? 3 : 2 }, '*');
         // The radar opens once the bar has settled, as it would when a player clicks its mark.
         if (law) setTimeout(() => hud.postMessage({ action: 'radar', front: 71, rear: 38, lock: 84, unit: 'mph', open: !!still[5] }, '*'), 700);
         if (still[5] === '&radar=set') setTimeout(() => document.getElementById('hud').contentDocument.querySelector('#radar .flip').click(), 1100);
