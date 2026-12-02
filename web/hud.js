@@ -383,10 +383,23 @@
   // Voice is the first segment of the strip. It is not a level, so it does not come through
   // the dial slot. The game side sends how far the voice carries and whether the player is
   // talking, and the strip is drawn again with it at the front.
-  let lastState = { dials: [] }, voice = null;
+  //
+  // It is on the strip only while it has something to say: for a few seconds after the talking
+  // distance changes, and while the player talks. The rest of the time the strip keeps that room.
+  const VOICE_STAY_MS = 4000;
+  let lastState = { dials: [] }, voice = null, voiceMode = null, voiceUntil = 0, voiceTimer = 0;
 
   function useVoice(d) {
-    voice = typeof d.mode === 'string' && d.mode
+    const has = typeof d.mode === 'string' && !!d.mode, heard = !!d.talking || !!d.radio;
+    // On the radio the name is the channel, not a distance, so it is not a change of distance.
+    if (!d.radio) {
+      if (has && voiceMode !== null && d.mode !== voiceMode) voiceUntil = Date.now() + VOICE_STAY_MS;
+      voiceMode = has ? d.mode : null;
+    }
+    const left = voiceUntil - Date.now();
+    clearTimeout(voiceTimer);
+    if (has && !heard && left > 0) voiceTimer = setTimeout(() => { voice = null; render(lastState); }, left + 20);
+    voice = has && (heard || left > 0)
       ? { key: '#voice', kind: 'voice', glyph: 'mic', label: d.mode.slice(0, 14), value: Math.max(0, Math.min(1, Number(d.share) || 0)), max: 1, talking: !!d.talking, radio: !!d.radio }
       : null;
     render(lastState);
