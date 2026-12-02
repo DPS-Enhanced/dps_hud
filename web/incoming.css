@@ -1,0 +1,51 @@
+/* dps_hud: a dispatch call, as it comes in.
+
+   It slides out of the bar's end as two more segments joined by the same thin seam: the call's
+   code, then what it is and where. So the bar grows sideways for it, and shrinks back when
+   the call has been read. incoming.js sets where it sits.
+
+   The most urgent kind is red, flashes, and stays until it is answered. */
+
+#incoming {
+  position: fixed; left: 0; top: 0; height: var(--seg-h); display: none; flex-direction: row; column-gap: calc(var(--u) * 2);
+  color: var(--cream); pointer-events: auto; cursor: pointer;
+  filter: drop-shadow(0 calc(var(--u) * 2) calc(var(--u) * 8) rgba(0, 0, 0, 0.35));
+}
+#incoming.open { display: flex; animation: incoming-out 340ms var(--tide) both; }
+#incoming.leaving { animation: incoming-in 300ms var(--tide) both; }
+body.away #incoming, body.down #incoming { display: none !important; }
+/* Out of the bar and back into it: tucked behind the bar's end at one end of the slide. */
+@keyframes incoming-out { from { opacity: 0; transform: translateX(calc(var(--u) * 60)); } }
+@keyframes incoming-in { to { opacity: 0; transform: translateX(calc(var(--u) * 60)); } }
+
+/* With no bar to sit on, it is a piece of its own in the corner, with both ends rounded. */
+#incoming.alone { left: auto; top: auto; right: var(--safe-edge, 2.5vh); bottom: var(--safe-edge, 2.5vh); }
+#incoming.alone .what { border-radius: 0 calc(var(--u) * 10) calc(var(--u) * 10) 0; }
+
+/* While it is on the bar, whatever it meets has a square end, so the two meet at a seam. */
+body.law.incoming-docked.call.speed-block:not(.arc) #drive > :nth-child(2),
+body.law.incoming-docked.call.speed-block:not(.arc) .fuel,
+body.law.incoming-docked.call #tools .row,
+body.incoming-docked #radar:not(.moved) .head { border-radius: 0; }
+
+/* The code: the piece's left end, in the department's colour. */
+#incoming .code {
+  display: flex; align-items: center; padding: 0 calc(var(--u) * 12) 0 calc(var(--u) * 14);
+  background: var(--haze); border-radius: calc(var(--u) * 10) 0 0 calc(var(--u) * 10);
+  box-shadow: inset 0 calc(var(--u) * -2) 0 0 var(--edge);
+  font: 800 calc(var(--u) * 15) 'Unbounded', 'Roboto', sans-serif; font-variant-numeric: tabular-nums; white-space: nowrap;
+}
+
+/* What it is, then where, quieter. */
+#incoming .what {
+  display: flex; align-items: baseline; gap: calc(var(--u) * 8); padding: 0 calc(var(--u) * 12); line-height: var(--seg-h); white-space: nowrap;
+  background: var(--haze); box-shadow: inset 0 calc(var(--u) * -2) 0 0 rgba(242, 234, 217, 0.22);
+}
+#incoming .kind { font: italic 700 calc(var(--u) * 14) var(--label); letter-spacing: 0.06em; text-transform: uppercase; line-height: inherit; }
+#incoming .where { font: italic 600 calc(var(--u) * 12) var(--label); letter-spacing: 0.06em; text-transform: uppercase; color: var(--cream-quiet); line-height: inherit; }
+#incoming .where:empty { display: none; }
+
+#incoming.urgent .code { background: var(--bad); box-shadow: inset 0 calc(var(--u) * -2) 0 0 var(--cream); animation: seg-pulse 1100ms ease-in-out infinite; }
+#incoming.urgent .what { box-shadow: inset 0 calc(var(--u) * -2) 0 0 var(--bad); }
+
+@media (prefers-reduced-motion: reduce) { #incoming.open, #incoming.leaving, #incoming.urgent .code { animation: none; } }

@@ -25,6 +25,8 @@ client_scripts {
     'client/service.lua',
     -- The key that opens and closes the radar panel on the law bar.
     'client/radar.lua',
+    -- A dispatch call on the HUD as it comes in, and the key that answers an urgent one.
+    'client/incoming.lua',
     -- For a test server: writes what the game says about its minimap to the troubleshooting log.
     'client/mapcheck.lua',
     'client/sound.lua',
@@ -54,6 +56,8 @@ files {
     'web/lawcorner.css',
     'web/radar.css',
     'web/radar.js',
+    'web/incoming.css',
+    'web/incoming.js',
     'web/log.js',
     'web/hud.js',
     'web/chat.css',
