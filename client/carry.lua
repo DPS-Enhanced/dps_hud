@@ -1,6 +1,6 @@
 -- dps_hud: what the player carries and how they are heard.
 --
---   voice    the first segment of the strip: how far the voice carries, lit while talking
+--   voice    the first segment of the strip: shown while talking, and for a moment when the talking distance changes
 --   weapon   the last segment of the strip, only while a weapon is in hand, and a crosshair
 --   money    a line beside the map for a few seconds when cash or the bank changes
 --
