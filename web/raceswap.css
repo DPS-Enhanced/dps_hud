@@ -1,0 +1,73 @@
+/* dps_hud: race mode, the swap.
+
+   Race mode takes its shape from the law corner: three pieces, each its own rounded shape,
+   with a gap between them. And the speed and the revs change places:
+
+     The dial    a speedometer. The sweep, the numbers round it and the big number in the
+                 middle are all the car's speed. The gear is the small number over it.
+     The lights  the revs, as a strip of shift lights between the dial and the bar. They
+                 fill as the revs climb, the last ones pink, and all flash past the red line.
+     The bar     fuel as before, and the revs as a number where the speed was.
+
+   The change is shown: the speed flies from the bar into the dial and grows as it goes, and
+   flies back when race mode goes off. hud.js makes the copy that flies. */
+
+body.race:not(.call):not(.arc) { --piece-r: calc(var(--u) * 10); --piece-gap: calc(var(--u) * 5); --lights-h: calc(var(--u) * 18); }
+
+/* The dial, a gap above the lights. */
+body.race:not(.call):not(.arc).speed-block #race {
+  bottom: calc(var(--safe-edge, 2.5vh) + var(--seg-h) + var(--lights-h) + var(--piece-gap) * 2);
+  border-radius: var(--arc-w) var(--arc-w) var(--piece-r) var(--piece-r);
+}
+body.race:not(.call):not(.arc).speed-block #racechips { bottom: calc(var(--safe-edge, 2.5vh) + var(--seg-h) + var(--lights-h) + var(--piece-gap) * 3 + var(--arc-h)); }
+
+/* The sweep is speed, so it has no red line of its own. */
+#race .redline { display: none; }
+#race .num { font-size: 8px; }
+/* Boost: a thin line hugging the inside of the sweep. */
+#race .boost-track, #race .boost { stroke-width: 3; }
+
+/* The middle of the dial: the gear, small, then the speed, large, then its unit. */
+#race .gear { font-size: 14px; }
+#race .g-s { fill: var(--cream-quiet); font: italic 700 7px var(--label); letter-spacing: 0.08em; text-transform: uppercase; }
+/* A letter under each pedal bar: B for brake, T for throttle. */
+#race .pedal-word { fill: var(--cream-quiet); font: italic 700 7px var(--label); text-anchor: middle; }
+#race .spd { fill: var(--cream); font: 800 26px 'Unbounded', 'Roboto', sans-serif; text-anchor: middle; font-variant-numeric: tabular-nums; }
+#race .spd-unit { fill: var(--cream-quiet); font: italic 600 10px var(--label); letter-spacing: 0.08em; text-anchor: middle; text-transform: uppercase; }
+
+/* The shift lights: their own piece, as wide as the dial. */
+.revlights { display: none; }
+body.race:not(.call):not(.arc).speed-block .revlights {
+  position: absolute; right: 0; bottom: calc(100% + var(--piece-gap)); width: var(--arc-w); height: var(--lights-h); box-sizing: border-box;
+  display: flex; align-items: center; gap: calc(var(--u) * 4); padding: 0 calc(var(--u) * 10);
+  background: var(--haze); border-radius: var(--piece-r);
+}
+.revlights i { flex: 1; height: calc(var(--u) * 6); border-radius: calc(var(--u) * 3); background: rgba(242, 234, 217, 0.16); }
+.revlights i.on { background: #ffc24a; }
+.revlights i.on:nth-child(n+5) { background: #ff8a3d; }
+.revlights i.on:nth-child(n+9) { background: #ff5c8a; }
+.revlights.shift i { background: var(--cream); animation: shift-now 240ms steps(1) infinite; }
+@keyframes shift-now { 50% { opacity: 0.25; } }
+
+/* The bar: the speed block gives way to the revs as a number. The block is as tall as the
+   rest of the bar, so the bar is one level strip. */
+.big.speed.revs { display: none; }
+body.race:not(.call):not(.arc).speed-block #drive .nums .big.speed { display: none; }
+body.race:not(.call):not(.arc).speed-block .big.speed.revs {
+  display: flex; order: -1; height: var(--seg-h); min-width: calc(var(--u) * 104); padding: 0 calc(var(--u) * 14);
+  border-radius: 0 var(--piece-r) var(--piece-r) 0;
+  animation: revs-in 320ms var(--tide) 120ms both;
+}
+body.race:not(.call):not(.arc).speed-block .big.speed.revs .n { font-size: calc(var(--u) * 20); line-height: var(--seg-h); }
+@keyframes revs-in { from { opacity: 0; max-width: 0; min-width: 0; padding-left: 0; padding-right: 0; } to { max-width: calc(var(--u) * 420); } }
+
+/* The copy of the speed that flies between the bar and the dial. */
+.zip {
+  position: fixed; z-index: 9; pointer-events: none; text-align: center; white-space: nowrap; color: var(--cream);
+  font-family: 'Unbounded', 'Roboto', sans-serif; font-weight: 800; font-variant-numeric: tabular-nums;
+  text-shadow: 0 0 calc(var(--u) * 10) rgba(242, 234, 217, 0.45);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body.race:not(.call):not(.arc).speed-block .big.speed.revs, .revlights.shift i { animation: none; }
+}

@@ -23,6 +23,8 @@ client_scripts {
     'client/race.lua',
     -- On duty: the department's colour, the duty block and the tools panel.
     'client/service.lua',
+    -- The key that opens and closes the radar panel on the law bar.
+    'client/radar.lua',
     -- For a test server: writes what the game says about its minimap to the troubleshooting log.
     'client/mapcheck.lua',
     'client/sound.lua',
@@ -46,7 +48,12 @@ files {
     'web/nav.css',
     'web/weapon.css',
     'web/race.css',
+    'web/raceswap.css',
     'web/service.css',
+    'web/call.css',
+    'web/lawcorner.css',
+    'web/radar.css',
+    'web/radar.js',
     'web/log.js',
     'web/hud.js',
     'web/chat.css',
