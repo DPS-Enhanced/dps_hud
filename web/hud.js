@@ -405,6 +405,14 @@
   // vehicle's own state to the left. Built once. After that only words and widths change.
   const LEVELS = ['engine', 'tyres', 'water'];
   const LEVEL_WORD = { engine: 'Eng', tyres: 'Tyr', water: 'H2O' };
+  // Where the levels sit. The dial is a half circle, so the room on the left is not a box:
+  // the light bar curves in as it rises, and the big number is in the way on the right. The
+  // room is widest low down. So each word is set by its right end, against its bar, and the
+  // rows shown are kept together around one height, where every one of them clears the arc.
+  //   bar      from 55 to 74, short of the big number
+  //   word     ends at 52; three letters reach back to about 37
+  //   arc      at the highest row used (three rows, the top one) its inner edge is near 35
+  const LEVEL = { barX: 55, barW: 19, wordEnd: 52, step: 12, middle: 96 };
 
   function buildCall() {
     // Six blocks along the top of the arc, with a small gap between each. Angles run from 180
@@ -417,10 +425,11 @@
     }
 
     let levels = '';
-    LEVELS.forEach((key, i) => {
-      const y = 74 + i * 14;
-      levels += `<g class="level" data-key="${key}"><text class="lvl-word" x="24" y="${y + 6}">${LEVEL_WORD[key]}</text>
-        <rect class="lvl-back" x="44" y="${y}" width="26" height="6" rx="1.5"/><rect class="lvl" x="44" y="${y}" width="26" height="6" rx="1.5"/></g>`;
+    // Each level is drawn at its own zero. Which rows show, and so where each one goes, is
+    // decided when the numbers arrive (useCall), by moving the group.
+    LEVELS.forEach((key) => {
+      levels += `<g class="level" data-key="${key}"><text class="lvl-word" x="${LEVEL.wordEnd}" y="6">${LEVEL_WORD[key]}</text>
+        <rect class="lvl-back" x="${LEVEL.barX}" y="0" width="${LEVEL.barW}" height="6" rx="1.5"/><rect class="lvl" x="${LEVEL.barX}" y="0" width="${LEVEL.barW}" height="6" rx="1.5"/></g>`;
     });
 
     $('call').innerHTML = `<svg viewBox="0 0 236 118">${lamps}
@@ -479,16 +488,22 @@
     call.querySelector('.sideword').textContent = sideWord;
 
     // The vehicle's own state. Each is a share from 0 to 1, and is left out when not sent.
+    const shown = [];
     call.querySelectorAll('.level').forEach((group) => {
       const share = Number(d[group.dataset.key]);
       const has = d[group.dataset.key] != null && Number.isFinite(share);
       group.style.display = has ? '' : 'none';
       if (!has) return;
+      shown.push(group);
       const s = Math.max(0, Math.min(1, share)), bar = group.querySelector('.lvl');
-      bar.setAttribute('width', (26 * s).toFixed(1));
+      bar.setAttribute('width', (LEVEL.barW * s).toFixed(1));
       bar.classList.toggle('look', s < 0.5 && s >= 0.2);
       bar.classList.toggle('now', s < 0.2);
     });
+    // The rows that are shown, kept together around one height. Two rows for a patrol car,
+    // three for a fire engine, and each set sits where it clears the light bar.
+    const top = LEVEL.middle - ((shown.length - 1) * LEVEL.step + 6) / 2;
+    shown.forEach((group, i) => group.setAttribute('transform', `translate(0 ${(top + i * LEVEL.step).toFixed(1)})`));
   }
 
   // A pedal bar is 21 tall and fills from the bottom up.

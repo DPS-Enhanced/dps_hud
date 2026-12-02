@@ -48,8 +48,10 @@ body.call #race, body.call #racechips, body.call #raceg { display: none !importa
 /* Losing the other car is the one thing here that is a warning. */
 #call.losing .side, #call.losing .sideword { fill: #ff5c8a; }
 
-/* The left: the vehicle's own state, as short levels with a word each. */
-#call .lvl-word { fill: var(--cream-quiet); font: italic 700 9px var(--label); letter-spacing: 0.08em; text-transform: uppercase; }
+/* The left: the vehicle's own state, as short levels with a word each. A word is set by its
+   right end, against its bar, so a longer word grows away from the bar and toward the middle
+   of the free space, never into the bar. Where the rows go is in hud.js (LEVEL). */
+#call .lvl-word { fill: var(--cream-quiet); font: italic 700 9px var(--label); letter-spacing: 0.08em; text-transform: uppercase; text-anchor: end; }
 #call .lvl-back { fill: rgba(242, 234, 217, 0.16); }
 #call .lvl { fill: var(--cream); }
 #call .lvl.look { fill: #ff5c8a; }
