@@ -18,10 +18,16 @@
     fuel: line('M5 21V5a2 2 0 012-2h6a2 2 0 012 2v16M4 21h12M15 9h2a2 2 0 012 2v6a1.500 1.500 0 003 0V8l-3-3M8 7h4'),
     engine: line('M4 10h3l2-3h6v3h3l2 3v5h-4l-2 2H9l-2-3H4z'),
     belt: line('M6 3l12 18M18 3v6M6 21v-6'),
+    // The three tools on the emergency dial's bar: the light bar, the plate reader, the radar.
+    lightbar: line('M4 15h16M6 15v-3a6 6 0 0112 0v3M3 19h18M12 3v1.5M5 6l1 1M19 6l-1 1'),
+    plate: line('M3 7h18v10H3zM7 11v2M11 11v2M15 11h2'),
+    radar: line('M12 20a8 8 0 01-8-8M12 16a4 4 0 01-4-4M12 12l7-7M12 12h.01'),
     // The echo of a badge, one for each kind of department. Outlines only.
     badge_police: line('M12 2.500l7.500 2.500v6.500c0 4.800-3.200 8.300-7.500 10-4.300-1.700-7.500-5.200-7.500-10V5l7.500-2.500z'),
     badge_sheriff: line('M12 2l2.300 5.100 5.500-.600-3.200 4.500 3.200 4.500-5.500-.600L12 20l-2.300-5.100-5.500.600 3.200-4.500L4.200 6.500l5.500.600L12 2z'),
     badge_highway: line('M12 3l8 3-2 12-6 3-6-3L4 6l8-3zM8 11h8M9 14.500h6'),
+    // Parks: a plain shield with a tree line.
+    badge_parks: line('M12 3l7 2.500v6c0 4.500-3 7.800-7 9.500-4-1.700-7-5-7-9.500v-6L12 3zM12 8l-3 5h6l-3-5zM12 13v3'),
     badge_ems: line('M10.500 3h3v5.400l4.700-2.700 1.500 2.600L15 11l4.700 2.700-1.500 2.600-4.700-2.700V19h-3v-5.400l-4.700 2.700-1.500-2.600L9 11 4.300 8.300l1.500-2.600 4.700 2.700V3z'),
     badge_fire: line('M12 2.500c1 3.500 5.500 5.500 5.500 10.500a5.500 5.500 0 01-11 0c0-2.200 1-3.600 2.200-4.800.300 1.800 1.200 2.800 2.300 3.300C10.500 8.500 11 5 12 2.500z'),
     // Handcuffs: two rings and the chain between them.
@@ -168,6 +174,10 @@
     <circle class="track" cx="50" cy="50" r="42" stroke-dasharray="${ARC} 999" transform="rotate(135 50 50)"/>
     <circle class="fill" cx="50" cy="50" r="42" stroke-dasharray="0 999" transform="rotate(135 50 50)"/></svg>`;
 
+  // The vehicle's speed as last drawn, and whether the emergency dial was sent a speed of its
+  // own. The law dial shows one or the other as its big number.
+  let ownSpeed = { value: 0, unit: 'mph' }, callOwn = false;
+
   function makeBig(d) {
     const node = el('div', 'big ' + (d.kind === 'speed' ? 'speed' : 'other'));
     if (d.kind === 'speed') node.insertAdjacentHTML('beforeend', GAUGE);
@@ -186,6 +196,12 @@
       fill.setAttribute('stroke-dasharray', `${ARC * share} 999`);
       // The block style draws the same share as a line under the number.
       node.style.setProperty('--lvl', (share * 100) + '%');
+      // The law dial shows this speed as its big number, unless the call sent its own.
+      ownSpeed = { value: d.value, unit };
+      const dial = document.body.classList.contains('law') && document.body.classList.contains('call') && !callOwn && $('call').querySelector('.big');
+      if (dial) { dial.textContent = String(Math.round(d.value)); callSpeed(d.value); }
+      // In race mode the race dial shows it too.
+      if (document.body.classList.contains('race')) raceSpeed();
     }
   }
 
@@ -262,6 +278,83 @@
   });
   $('drive').append(driveNums, driveFuel, raceBtn);
 
+  // Race mode swaps two readings. The speed leaves the bar for the middle of the dial, where
+  // a speedometer is, and the revs take its place on the bar as a number.
+  const revSeg = el('div', 'big speed revs');
+  revSeg.append(el('div', 'n', '0'), el('div', 'u', 'rpm'));
+  // The revs are also a strip of lights between the dial and the bar: the shift lights.
+  const revLights = el('div', 'revlights');
+  for (let i = 0; i < 10; i++) revLights.append(el('i'));
+  $('drive').append(revSeg, revLights);
+
+  // The race dial is a speedometer. Its sweep, its big number and the numbers round it are
+  // all the car's own speed, so they are set together, from the speed as last drawn.
+  function raceSpeed() {
+    const race = $('race');
+    if (!race.firstChild) return;
+    // A race car goes past the everyday top speed, so the race dial reads higher: to 240 mph
+    // in steps of 30, which takes in a car doing 220.
+    const top = ({ 'mph': 240, 'km/h': 400 })[ownSpeed.unit] || 240, share = Math.max(0, Math.min(1, ownSpeed.value / top));
+    race.querySelector('.spd').textContent = String(Math.round(ownSpeed.value));
+    race.querySelector('.spd-unit').textContent = ownSpeed.unit;
+    race.querySelector('.revs').setAttribute('stroke-dasharray', `${(half(RACE.r) * share).toFixed(1)} ${half(RACE.r).toFixed(1)}`);
+    // The numbers round the dial follow the unit: 30 to 210 for mph.
+    if (race.dataset.top === String(top)) return;
+    race.dataset.top = String(top);
+    race.querySelectorAll('.num').forEach((n, i) => { n.textContent = String(Math.round((i + 1) * top / RACE.top)); });
+  }
+
+  // The swap is shown, not just made: a copy of the number flies from where it was to where
+  // it is going, shrinking or growing to fit, and the real one appears as it lands.
+  function zip(from, to, text) {
+    if (!from.width || !to.width || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return null;
+    const ghost = el('div', 'zip', text);
+    ghost.style.left = from.left + 'px'; ghost.style.top = from.top + 'px';
+    ghost.style.width = from.width + 'px'; ghost.style.height = from.height + 'px';
+    ghost.style.fontSize = (from.height * 0.9) + 'px'; ghost.style.lineHeight = from.height + 'px';
+    document.body.append(ghost);
+    const dx = (to.left + to.width / 2) - (from.left + from.width / 2), dy = (to.top + to.height / 2) - (from.top + from.height / 2);
+    const fly = ghost.animate([{ transform: 'none' }, { transform: `translate(${dx}px, ${dy}px) scale(${to.height / from.height})` }], { duration: 440, easing: 'cubic-bezier(0.16, 0.8, 0.3, 1)' });
+    fly.onfinish = () => ghost.remove();
+    return fly;
+  }
+
+  // Under the emergency dial the corner is three pieces with a gap between each: the dial, a
+  // strip of lamps, and the bar. The bar is as wide as the dial, with the speed in the middle
+  // and a small mark for each tool at its end: dim is off, lit is on, red needs a look.
+  const slot = (glyph) => { const s = el('span', 'slot'); s.innerHTML = GLYPH[glyph]; return s; };
+  const SLOT = { plate: slot('plate'), radar: slot('radar') };
+  const slots = el('div', 'slots');
+  slots.append(SLOT.plate, SLOT.radar);
+  const lamps = el('div', 'lamps');
+  for (let i = 0; i < 6; i++) lamps.append(el('i'));
+  // The bar's middle segment for the law departments: the engine's revs, as a number, as on
+  // the race bar. The speed of a car being chased belongs to the radar, and shows there.
+  const lawRevs = el('div', 'lawrevs none');
+  lawRevs.append(el('span', 'n', '--'), el('span', 'u', 'rpm'));
+  $('drive').append(slots, lamps, lawRevs);
+  const setSlot = (key, on, hit) => { SLOT[key].classList.toggle('on', !!on); SLOT[key].classList.toggle('hit', !!hit); };
+
+  // A plate hit slides out of the end of the law bar, as one more segment. The bar's width
+  // changes with what is on it, so the hit is placed from where the bar ends now. Anything
+  // else that sits on the bar's end, such as the radar, is told, so it can move over.
+  function placeHit() {
+    const tools = $('tools'), docked = document.body.classList.contains('law') && document.body.classList.contains('call');
+    const hit = docked && tools.querySelector('.row.hit');
+    document.body.classList.toggle('hit-docked', !!hit);
+    if (hit) {
+      const bar = $('drive'), seam = parseFloat(getComputedStyle(bar).columnGap) || 0;
+      tools.style.right = (window.innerWidth - bar.getBoundingClientRect().left + seam) + 'px';
+    } else {
+      tools.style.right = '';
+    }
+    window.dispatchEvent(new Event('dps:bar'));
+  }
+  // The radar's mark opens the radar panel, and follows it: lit while the panel is open, red
+  // while a car is over the alert speed. The panel is its own file, radar.js.
+  SLOT.radar.addEventListener('click', () => window.dispatchEvent(new Event('dps:radar')));
+  window.addEventListener('dps:radar-state', (e) => setSlot('radar', e.detail.open, e.detail.over));
+
   // Voice is the first segment of the strip. It is not a level, so it does not come through
   // the dial slot. The game side sends how far the voice carries and whether the player is
   // talking, and the strip is drawn again with it at the front.
@@ -305,7 +398,7 @@
   // On duty. The game side says which department the player is on duty for, and the HUD shifts
   // until they go off duty: the department's colour, an echo of its badge, and its tools.
   // With no department the HUD is the civilian one.
-  const SERVICES = new Set(['police', 'sheriff', 'highway', 'ems', 'fire']);
+  const SERVICES = new Set(['police', 'sheriff', 'highway', 'parks', 'ems', 'fire']);
   let duty = null;
 
   // One row of the tools panel, from what the game side sent. Every word goes in as text.
@@ -321,10 +414,12 @@
       row.append(el('span', 'l', 'Lights'), bar, el('span', 'v push', t.state === 'siren' ? String(t.tone || 'Siren').slice(0, 10) : (t.state === 'lights' ? 'Silent' : 'Off')));
     } else if (t.tool === 'radar') {
       // The speed of the car ahead and the car behind, and a speed that has been locked.
+      row.classList.add('radar');
       row.append(el('span', 'l', 'Front'), el('span', 'v', String(t.front ?? '--')), el('span', 'l', 'Rear'), el('span', 'v', String(t.rear ?? '--')));
       if (t.lock != null) row.append(el('span', 'l push', 'Lock'), el('span', 'v', String(t.lock)), el('span', 'u', 'mph'));
     } else if (t.tool === 'plate') {
       // The plate reader: a plate, and what came back for it.
+      row.classList.add('plate');
       row.append(el('span', 'l', String(t.side || 'Plate').slice(0, 6)), el('span', 'plate', String(t.plate || '').slice(0, 9)), el('span', 'v push', String(t.note || 'Clear').slice(0, 14)));
     } else if (t.tool === 'rec') {
       row.append(el('span', 'rec'), el('span', 'l', 'Body cam'), el('span', 'v push', String(t.time || '').slice(0, 9)));
@@ -339,9 +434,19 @@
   function useService(d) {
     const svc = SERVICES.has(d.dept) ? d.dept : null;
     if (svc) document.body.dataset.svc = svc; else delete document.body.dataset.svc;
+    // The law departments get the compact bar under the dial, with the tool marks.
+    document.body.classList.toggle('law', svc === 'police' || svc === 'sheriff' || svc === 'highway');
 
     duty = svc ? { key: '#duty', kind: 'duty', glyph: 'badge_' + svc, label: String(d.name || svc).slice(0, 10), count: String(d.callsign || '').slice(0, 10), value: 1, max: 1 } : null;
     $('tools').replaceChildren(...(svc && Array.isArray(d.tools) ? d.tools.slice(0, 6).map(toolRow) : []));
+    // The plate reader's mark on the dial's bar: lit while the reader runs, red on a hit.
+    const reader = svc && Array.isArray(d.tools) ? d.tools.find((t) => t && t.tool === 'plate') : null;
+    setSlot('plate', reader, reader && reader.hit);
+    placeHit();
+    // A radar script sends its speeds as a tool, as it always has. They go on to the radar
+    // panel, which shows them when it is open.
+    const radar = svc && Array.isArray(d.tools) ? d.tools.find((t) => t && t.tool === 'radar') : null;
+    if (radar) window.postMessage({ action: 'radar', front: radar.front, rear: radar.rear, lock: radar.lock, unit: radar.unit }, '*');
     render(lastState);
   }
 
@@ -356,10 +461,25 @@
 
   // Race mode: a half dial over the vehicle's bar, for a car that has it switched on. The
   // game side sends revs as a share of the top, the gear, and boost if the car has any.
-  const RACE = { cx: 118, cy: 118, r: 96, boostR: 76, redFrom: 0.82, top: 8 };
+  // The sweep runs close to the dial's own edge, so the room is on the inside, where the
+  // readings are, and not wasted round the outside.
+  const RACE = { cx: 118, cy: 118, r: 108, redFrom: 0.82, top: 8 };
+  // The two pedal bars: short, with a letter under each so they are not read as a number.
+  // They stand on a line just above their letters and fill upward from it.
+  const PEDAL = { tall: 12, foot: 107 };
   // The length of a half circle of radius r.
   const half = (r) => Math.PI * r;
   const arcPath = (r) => `M ${RACE.cx - r} ${RACE.cy} A ${r} ${r} 0 0 1 ${RACE.cx + r} ${RACE.cy}`;
+
+  // Boost is a thin line tucked under the speed sweep, between the sweep and the numbers. It
+  // was an arc of its own in the middle of the dial, where it ran through the gear, the pedals
+  // and the tyres. Out here it leaves the whole middle free. Angles are measured from the
+  // right, as the dial's own ticks are.
+  const BOOST = (() => {
+    const r = RACE.r - 8, from = 180, to = 0;
+    const at = (deg) => `${(RACE.cx + Math.cos(deg * Math.PI / 180) * r).toFixed(1)} ${(RACE.cy - Math.sin(deg * Math.PI / 180) * r).toFixed(1)}`;
+    return { path: `M ${at(from)} A ${r} ${r} 0 0 1 ${at(to)}`, len: r * (from - to) * Math.PI / 180 };
+  })();
 
   function buildRace() {
     const len = half(RACE.r), red = len * RACE.redFrom;
@@ -368,12 +488,12 @@
     for (let i = 0; i <= RACE.top; i++) {
       const a = Math.PI * (1 - i / RACE.top), cos = Math.cos(a), sin = Math.sin(a);
       const at = (r) => `${(RACE.cx + cos * r).toFixed(1)} ${(RACE.cy - sin * r).toFixed(1)}`;
-      marks += `<path class="tick" d="M ${at(RACE.r - 9)} L ${at(RACE.r - 15)}"/>`;
+      marks += `<path class="tick" d="M ${at(RACE.r - 12)} L ${at(RACE.r - 17)}"/>`;
       // The first and the last number would sit on the dial's bottom edge and be cut in half
       // by the bar under it. Their ticks are enough.
       if (i === 0 || i === RACE.top) continue;
       const [x, y] = at(RACE.r - 24).split(' ');
-      marks += `<text class="num${i / RACE.top >= RACE.redFrom ? ' hot' : ''}" x="${x}" y="${(Number(y) + 3).toFixed(1)}">${i}</text>`;
+      marks += `<text class="num" x="${x}" y="${(Number(y) + 3).toFixed(1)}"></text>`;
     }
 
     $('race').innerHTML = `<svg viewBox="0 0 236 118">
@@ -382,36 +502,213 @@
       <path class="redline" d="${arcPath(RACE.r)}" stroke-dasharray="0 ${red.toFixed(1)} ${(len - red).toFixed(1)}"/>
       <path class="revs" d="${arcPath(RACE.r)}" stroke-dasharray="0 ${len.toFixed(1)}"/>
       ${marks}
-      <path class="boost-track" d="${arcPath(RACE.boostR - 22)}"/>
-      <path class="boost" d="${arcPath(RACE.boostR - 22)}" stroke-dasharray="0 ${half(RACE.boostR - 22).toFixed(1)}"/>
-      <text class="boost-word" x="118" y="60">Boost</text>
-      <text class="gear" x="118" y="104">N</text>
-      <text class="rpm" x="118" y="116"></text>
+      <path class="boost-track" d="${BOOST.path}"/>
+      <path class="boost" d="${BOOST.path}" stroke-dasharray="0 ${BOOST.len.toFixed(1)}"/>
+      <text class="gear" x="118" y="72"><tspan class="g-n">N</tspan><tspan class="g-s" dx="1" dy="-5"></tspan></text>
+      <text class="spd" x="118" y="106"></text>
+      <text class="spd-unit" x="118" y="116"></text>
       <g class="tyres">
-        <rect class="tyre" x="44" y="95" width="7" height="9" rx="1.5"/><rect class="tyre" x="55" y="95" width="7" height="9" rx="1.5"/>
-        <rect class="tyre" x="44" y="107" width="7" height="9" rx="1.5"/><rect class="tyre" x="55" y="107" width="7" height="9" rx="1.5"/>
+        <rect class="tyre" x="157" y="95" width="6" height="9" rx="1.5"/><rect class="tyre" x="166" y="95" width="6" height="9" rx="1.5"/>
+        <rect class="tyre" x="157" y="107" width="6" height="9" rx="1.5"/><rect class="tyre" x="166" y="107" width="6" height="9" rx="1.5"/>
       </g>
       <g class="pedals">
-        <rect class="pedal-back" x="174" y="95" width="6" height="21" rx="1.5"/><rect class="pedal brake" x="174" y="95" width="6" height="21" rx="1.5"/>
-        <rect class="pedal-back" x="184" y="95" width="6" height="21" rx="1.5"/><rect class="pedal throttle" x="184" y="95" width="6" height="21" rx="1.5"/>
+        <text class="pedal-word" x="67" y="116">B</text><text class="pedal-word" x="76" y="116">T</text>
+        <rect class="pedal-back" x="64" y="${PEDAL.foot - PEDAL.tall}" width="6" height="${PEDAL.tall}" rx="1.5"/><rect class="pedal brake" x="64" y="${PEDAL.foot}" width="6" height="0" rx="1.5"/>
+        <rect class="pedal-back" x="73" y="${PEDAL.foot - PEDAL.tall}" width="6" height="${PEDAL.tall}" rx="1.5"/><rect class="pedal throttle" x="73" y="${PEDAL.foot}" width="6" height="0" rx="1.5"/>
       </g>
     </svg>`;
   }
 
+  // The emergency dial. On duty in an emergency vehicle it takes the race dial's place: the
+  // light bar along the arc, one big number in the middle, a small one to the right, and the
+  // vehicle's own state to the left. Built once. After that only words and widths change.
+  const LEVELS = ['engine', 'tyres', 'water'];
+  const LEVEL_WORD = { engine: 'Eng', tyres: 'Tyr', water: 'H2O' };
+  // Where the levels sit. The dial is a half circle, so the room on the left is not a box:
+  // the light bar curves in as it rises, and the big number is in the way on the right. The
+  // room is widest low down. So each word is set by its right end, against its bar, and the
+  // rows shown are kept together around one height, where every one of them clears the arc.
+  //   bar      from 55 to 74, short of the big number
+  //   word     ends at 52; three letters reach back to about 37
+  //   arc      at the highest row used (three rows, the top one) its inner edge is near 35
+  const LEVEL = { barX: 55, barW: 19, wordEnd: 52, step: 12, middle: 96 };
+  // The right is the mirror of the left. Its number and its word sit on the same two lines as
+  // a patrol car's two levels, and as far from the middle as the levels are, so the two sides
+  // read as one row each.
+  const SIDE = { x: 180, top: LEVEL.middle - 3, bottom: LEVEL.middle + 9 };
+
+  // For the law departments the dial is a speedometer, as the race dial is: a sweep round the
+  // edge with numbers inside it, and the driver's own speed in the middle. The lights have
+  // their own strip under the dial, so the arc is free for it. Fire and EMS keep the light
+  // bar round the arc.
+  //   top       the highest speed on the face, by unit: 200 mph in steps of 25
+  //   middle    the levels sit a little lower than on the light bar face, under the numbers
+  const LAW_FACE = { top: { 'mph': 200, 'km/h': 320 }, middle: 103, sideTop: 100, sideBottom: 112 };
+  const lawTop = () => LAW_FACE.top[ownSpeed.unit] || 200;
+
+  function speedFace() {
+    let face = `<path class="track" d="${arcPath(RACE.r)}"/><path class="sweep" d="${arcPath(RACE.r)}" stroke-dasharray="0 ${half(RACE.r).toFixed(1)}"/>`;
+    for (let i = 0; i <= RACE.top; i++) {
+      const a = Math.PI * (1 - i / RACE.top), at = (r) => `${(RACE.cx + Math.cos(a) * r).toFixed(1)} ${(RACE.cy - Math.sin(a) * r).toFixed(1)}`;
+      face += `<path class="tick" d="M ${at(RACE.r - 12)} L ${at(RACE.r - 17)}"/>`;
+      // The first and the last number would be cut in half by the dial's bottom edge.
+      if (i === 0 || i === RACE.top) continue;
+      const [x, y] = at(RACE.r - 24).split(' ');
+      face += `<text class="num" x="${x}" y="${(Number(y) + 3).toFixed(1)}">${Math.round(i * lawTop() / RACE.top)}</text>`;
+    }
+    // Boost, where the race dial has it: a thin line under the sweep. Only on a car with it.
+    return face + `<path class="boost-track" d="${BOOST.path}"/><path class="boost" d="${BOOST.path}" stroke-dasharray="0 ${BOOST.len.toFixed(1)}"/>`;
+  }
+
+  // The sweep on the law dial, as a share of the top of its face.
+  function callSpeed(value) {
+    const sweep = $('call').querySelector('.sweep');
+    if (!sweep) return;
+    const share = Math.max(0, Math.min(1, (Number(value) || 0) / lawTop()));
+    sweep.setAttribute('stroke-dasharray', `${(half(RACE.r) * share).toFixed(1)} ${half(RACE.r).toFixed(1)}`);
+  }
+
+  function buildCall() {
+    const law = document.body.classList.contains('law');
+    $('call').dataset.kind = law ? 'law' : 'svc';
+    // Six blocks along the top of the arc, with a small gap between each. Angles run from 180
+    // degrees on the left to 0 on the right.
+    let lamps = '';
+    for (let i = 0; i < 6; i++) {
+      const from = Math.PI * (1 - (i * 30 + 2) / 180), to = Math.PI * (1 - (i * 30 + 28) / 180);
+      const at = (a) => `${(RACE.cx + Math.cos(a) * RACE.r).toFixed(1)} ${(RACE.cy - Math.sin(a) * RACE.r).toFixed(1)}`;
+      lamps += `<path class="lamp ${i < 3 ? 'red' : 'blue'}" d="M ${at(from)} A ${RACE.r} ${RACE.r} 0 0 1 ${at(to)}"/>`;
+    }
+
+    let levels = '';
+    // Each level is drawn at its own zero. Which rows show, and so where each one goes, is
+    // decided when the numbers arrive (useCall), by moving the group.
+    LEVELS.forEach((key) => {
+      levels += `<g class="level" data-key="${key}"><text class="lvl-word" x="${LEVEL.wordEnd}" y="6">${LEVEL_WORD[key]}</text>
+        <rect class="lvl-back" x="${LEVEL.barX}" y="0" width="${LEVEL.barW}" height="6" rx="1.5"/><rect class="lvl" x="${LEVEL.barX}" y="0" width="${LEVEL.barW}" height="6" rx="1.5"/></g>`;
+    });
+
+    $('call').innerHTML = `<svg viewBox="0 0 236 118">${law ? speedFace() : lamps}
+      <text class="tone" x="118" y="36"></text>
+      <text class="what" x="118" y="58"></text>
+      <text class="big" x="118" y="98"></text>
+      <text class="unit" x="118" y="112"></text>
+      <text class="side" x="${SIDE.x}" y="${law ? LAW_FACE.sideTop : SIDE.top}"></text>
+      <text class="sideword" x="${SIDE.x}" y="${law ? LAW_FACE.sideBottom : SIDE.bottom}"></text>
+      ${levels}
+    </svg>`;
+  }
+
+  // A short word from the game side, as text. Never as markup.
+  const word = (value, most) => (typeof value === 'string' ? value : (typeof value === 'number' && Number.isFinite(value) ? String(value) : '')).slice(0, most);
+
+  function useCall(d) {
+    const call = $('call');
+    if (!call) return;
+
+    const on = !!d.on;
+    document.body.classList.toggle('call', on);
+    if (!on) return;
+    // Built once for the kind of department on duty, and again only if that kind changes.
+    if (!call.firstChild || call.dataset.kind !== (document.body.classList.contains('law') ? 'law' : 'svc')) buildCall();
+
+    // The light bar: off, lights only, or lights and siren.
+    call.classList.toggle('lit', d.lights === 'lights' || d.lights === 'siren');
+    call.classList.toggle('loud', d.lights === 'siren');
+    call.querySelector('.tone').textContent = d.lights === 'siren' ? word(d.tone || 'Siren', 10) : (d.lights === 'lights' ? 'Silent' : 'Lights off');
+
+    // The middle and the right. A chase shows the other car's speed and the gap. A call shows
+    // how far and how long. With neither, the middle says so and the right is empty.
+    const target = Number(d.target), own = Number(d.own);
+    let what = '', big = '--', unit = '', side = '', sideWord = '', losing = false;
+
+    if (Number.isFinite(target) && target >= 0 && d.target != null) {
+      what = 'Target'; big = String(Math.round(target)); unit = word(d.unit || 'mph', 5);
+      if (Number.isFinite(own)) {
+        const gap = Math.round(target - own);
+        side = (gap > 0 ? '+' : '') + gap;
+        losing = gap > 2;
+        sideWord = gap > 2 ? 'Losing' : (gap < -2 ? 'Gaining' : 'Holding');
+      }
+    } else if (d.call && typeof d.call === 'object') {
+      what = 'To call'; big = word(d.call.dist, 5) || '--'; unit = word(d.call.unit || 'mi', 5);
+      side = word(d.call.eta, 6); sideWord = side ? 'ETA' : '';
+    } else {
+      what = 'No target';
+    }
+
+    // For the law departments the dial is the driver's own speedometer, so nobody reads the
+    // other car's speed as their own. The bar's middle segment is the engine's revs.
+    if (document.body.classList.contains('law')) {
+      const hasRevs = typeof d.revs === 'number', revs = Math.max(0, Math.min(1, Number(d.revs) || 0));
+      lawRevs.classList.toggle('none', !hasRevs);
+      lawRevs.querySelector('.n').textContent = hasRevs ? String(Math.round(revs * RACE.top * 10) * 100) : '--';
+      lawRevs.style.setProperty('--lvl', (revs * 100) + '%');
+      callOwn = d.own != null && Number.isFinite(own);
+      // The word over the number is the siren's tone. That it is a speed needs no word.
+      what = call.querySelector('.tone').textContent === 'Lights off' ? '' : call.querySelector('.tone').textContent;
+      call.querySelector('.tone').textContent = '';
+      big = String(Math.round(callOwn ? own : ownSpeed.value)); unit = word(d.unit || ownSpeed.unit || 'mph', 5);
+      callSpeed(big);
+      const hasBoost = typeof d.boost === 'number', boost = Math.max(0, Math.min(1, Number(d.boost) || 0));
+      call.classList.toggle('no-boost', !hasBoost);
+      call.querySelector('.boost').setAttribute('stroke-dasharray', `${(BOOST.len * boost).toFixed(1)} ${BOOST.len.toFixed(1)}`);
+    }
+
+    lamps.classList.toggle('on', d.lights === 'lights' || d.lights === 'siren');
+    placeHit();
+    call.classList.toggle('losing', losing);
+    call.querySelector('.what').textContent = what;
+    call.querySelector('.big').textContent = big;
+    call.querySelector('.unit').textContent = unit;
+    call.querySelector('.side').textContent = side;
+    call.querySelector('.sideword').textContent = sideWord;
+
+    // The vehicle's own state. Each is a share from 0 to 1, and is left out when not sent.
+    const shown = [];
+    call.querySelectorAll('.level').forEach((group) => {
+      const share = Number(d[group.dataset.key]);
+      const has = d[group.dataset.key] != null && Number.isFinite(share);
+      group.style.display = has ? '' : 'none';
+      if (!has) return;
+      shown.push(group);
+      const s = Math.max(0, Math.min(1, share)), bar = group.querySelector('.lvl');
+      bar.setAttribute('width', (LEVEL.barW * s).toFixed(1));
+      bar.classList.toggle('look', s < 0.5 && s >= 0.2);
+      bar.classList.toggle('now', s < 0.2);
+    });
+    // The rows that are shown, kept together around one height. Two rows for a patrol car,
+    // three for a fire engine, and each set sits where it clears the light bar.
+    const top = (call.dataset.kind === 'law' ? LAW_FACE.middle : LEVEL.middle) - ((shown.length - 1) * LEVEL.step + 6) / 2;
+    shown.forEach((group, i) => group.setAttribute('transform', `translate(0 ${(top + i * LEVEL.step).toFixed(1)})`));
+  }
+
   // A pedal bar is 21 tall and fills from the bottom up.
   function setPedal(node, share) {
-    const h = 21 * Math.max(0, Math.min(1, Number(share) || 0));
+    const h = PEDAL.tall * Math.max(0, Math.min(1, Number(share) || 0));
     node.setAttribute('height', h.toFixed(1));
-    node.setAttribute('y', (116 - h).toFixed(1));
+    node.setAttribute('y', (PEDAL.foot - h).toFixed(1));
   }
 
   function useRace(d) {
     const race = $('race');
     if (!race) return;
 
-    const on = !!d.on;
+    const on = !!d.on, was = document.body.classList.contains('race');
+    // Where the speed is now, before anything moves, so it can be seen to fly to its new place.
+    const barSpeed = () => driveNums.querySelector('.big.speed .n');
+    const leaving = on === was ? null : (on ? barSpeed() : race.querySelector('.spd'));
+    const from = leaving ? leaving.getBoundingClientRect() : null;
+
     document.body.classList.toggle('race', on);
     raceBtn.classList.toggle('on', on);
+    if (on && !race.firstChild) buildRace();
+    if (from) {
+      if (on) raceSpeed();
+      const landing = on ? race.querySelector('.spd') : barSpeed();
+      const fly = landing && zip(from, landing.getBoundingClientRect(), String(Math.round(ownSpeed.value)));
+      if (fly) { landing.style.visibility = 'hidden'; fly.addEventListener('finish', () => { landing.style.visibility = ''; }); }
+    }
     if (!on) { $('racechips').replaceChildren(); delete $('racechips').dataset.which; $('raceg').classList.remove('on'); return; }
     if (!race.firstChild) buildRace();
 
@@ -482,20 +779,30 @@
     });
 
     const revs = Math.max(0, Math.min(1, Number(d.revs) || 0));
-    race.querySelector('.revs').setAttribute('stroke-dasharray', `${(half(RACE.r) * revs).toFixed(1)} ${half(RACE.r).toFixed(1)}`);
+    // The revs are the strip of lights between the dial and the bar. They fill as the revs
+    // climb and all flash past the red line: change up.
+    const lit = Math.round(revs * revLights.children.length);
+    for (let i = 0; i < revLights.children.length; i++) revLights.children[i].classList.toggle('on', i < lit);
+    revLights.classList.toggle('shift', revs >= RACE.redFrom + 0.1);
     race.classList.toggle('shift', revs >= RACE.redFrom + 0.1);
 
     // 0 is neutral and anything below is reverse, as the game counts gears.
     const gear = Number(d.gear);
-    race.querySelector('.gear').textContent = gear > 0 ? String(gear) : (gear < 0 ? 'R' : 'N');
-    race.querySelector('.rpm').textContent = (revs * RACE.top).toFixed(1) + ' x1000 rpm';
+    // A forward gear reads as 1st, 2nd, 3rd: the number, with its ending small and raised
+    // beside it, so it is not taken for a speed. Neutral and reverse are a letter alone.
+    race.querySelector('.g-n').textContent = gear > 0 ? String(gear) : (gear < 0 ? 'R' : 'N');
+    race.querySelector('.g-s').textContent = gear > 0 ? (['st', 'nd', 'rd'][gear - 1] || 'th') : '';
+    // The revs as a number are the bar's end block now, with the line under it as the share.
+    revSeg.querySelector('.n').textContent = String(Math.round(revs * RACE.top * 10) * 100);
+    revSeg.style.setProperty('--lvl', (revs * 100) + '%');
+    raceSpeed();
 
     // Boost is not drawn at all on a car without it.
     const hasBoost = typeof d.boost === 'number';
     race.classList.toggle('no-boost', !hasBoost);
     if (hasBoost) {
-      const r = RACE.boostR - 22, share = Math.max(0, Math.min(1, d.boost));
-      race.querySelector('.boost').setAttribute('stroke-dasharray', `${(half(r) * share).toFixed(1)} ${half(r).toFixed(1)}`);
+      const share = Math.max(0, Math.min(1, d.boost));
+      race.querySelector('.boost').setAttribute('stroke-dasharray', `${(BOOST.len * share).toFixed(1)} ${BOOST.len.toFixed(1)}`);
     }
   }
 
@@ -725,6 +1032,7 @@
     else if (d.action === 'aim') useAim(d);
     else if (d.action === 'race') useRace(d);
     else if (d.action === 'service') useService(d);
+    else if (d.action === 'call') useCall(d);
   });
 
   // For looking at the page in a browser. It does nothing in game.

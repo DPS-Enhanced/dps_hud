@@ -103,6 +103,38 @@ A racing script can also switch the dial on for one car, whatever the driver has
 Entity(vehicle).state:set('raceMode', true, true)
 ```
 
+## On duty
+
+When a player goes on duty for an emergency department, the HUD shifts and stays that way
+until they go off duty. The layout, the shapes and the type do not move. What changes:
+
+- **The colour.** The fills and the edge take the department's colour in place of orange. A
+  low or a critical level keeps its own colour in every department.
+- **The duty block.** The first block on the strip: the department and the callsign.
+- **The tools.** A small panel over the vehicle's bar. Lights and siren show by themselves in
+  an emergency vehicle.
+
+| Department | Colour | Jobs in `qbx_core` |
+|---|---|---|
+| City police | Cold blue | `police`, `lspd` |
+| Sheriff | Brown | `bcso`, `sheriff` |
+| State troopers | Grey | `sasp`, `highway`, `trooper` |
+| Parks | Green | `parks`, `sapr`, `fishandwildlife` |
+| EMS | Pale sky blue | `ambulance`, `ems`, `sams`, `lsmc` |
+| Fire | Red | `lsfd`, `fire` |
+
+The list of jobs is at the top of `client/service.lua`. Add a job's name there to give it a
+department.
+
+Another script adds a tool with one call. The HUD decides how it is drawn.
+
+```lua
+exports.dps_hud:ServiceTool('radar', { tool = 'radar', front = 54, rear = 38, lock = 71 })
+exports.dps_hud:ServiceTool('plate', { tool = 'plate', side = 'Front', plate = '8ABC123', note = 'Stolen', hit = true })
+exports.dps_hud:ServiceTool('cam', { tool = 'rec', time = '04:12' })
+exports.dps_hud:ServiceTool('radar', nil) -- take it away
+```
+
 ## The seatbelt
 
 | | |
@@ -396,7 +428,7 @@ Pages in `web` for looking at the HUD in a browser. They are not loaded in game.
 ## What is planned
 
 - Race mode for race cars: a half dial with speed, revs and boost.
-- Additions for police, fire and EMS, sent by their job scripts.
+- Radar, a plate reader and a body camera, sent by their own scripts through `ServiceTool`.
 - A harness, with race mode.
 - A guide line on the ground for the GPS.
 - A player's own choice of mph or km/h.
@@ -414,6 +446,10 @@ GPL-3.0-or-later. See `LICENSE`.
 
 ## Recent changes
 
+- **1 December 2026, v0.10.0.** On duty: the HUD takes the department's colour, shows a duty
+  block with the callsign, and shows lights and siren in an emergency vehicle. Department
+  colours as the owner set them: troopers grey, sheriff brown, parks green, EMS blue, fire
+  red. An export for other scripts to add a tool. Not yet seen in game.
 - **30 November 2026, v0.7.0.** The weapon in hand on the strip, and the HUD's own crosshair.
   The game's weapon icon, ammo count and crosshair are hidden. Stamina, air and cuffed. Race
   mode. The strip and the vehicle's bar keep a gap from the screen edge at any safe-zone

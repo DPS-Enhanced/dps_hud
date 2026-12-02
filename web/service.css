@@ -17,14 +17,19 @@
 
 /* The department colours. Two for the fill, left to right, and one for the edge. */
 body[data-svc] { --svc-a: #ffc24a; --svc-b: #ff8a3d; --svc-ink: var(--navy); }
+/* The owner set these on 30 Nov 2026: troopers grey, the sheriff brown, parks green, EMS blue,
+   fire red. City police was not named, so it keeps the cold blue it was drawn with. EMS is a
+   paler, greener blue beside it. The two are close. Which is which is the owner's call. */
 /* City police: cold blue. */
 body[data-svc='police'] { --svc-a: #7fb2ff; --svc-b: #2f6fe0; --edge: #2f6fe0; --seg-r: calc(var(--u) * 4); }
-/* County sheriff: green, the colour of the uniform. */
-body[data-svc='sheriff'] { --svc-a: #9fd08a; --svc-b: #3f8f4f; --edge: #3f8f4f; --seg-r: calc(var(--u) * 4); }
-/* Highway patrol: tan and gold. */
-body[data-svc='highway'] { --svc-a: #f0d79a; --svc-b: #c2983f; --edge: #c2983f; --seg-r: calc(var(--u) * 4); }
-/* EMS: clean, pale, calm. */
-body[data-svc='ems'] { --svc-a: #d9f3ee; --svc-b: #56c3b0; --edge: #56c3b0; }
+/* County sheriff: brown. */
+body[data-svc='sheriff'] { --svc-a: #d2a878; --svc-b: #8a5a2e; --edge: #a56d38; --seg-r: calc(var(--u) * 4); }
+/* State troopers: grey. */
+body[data-svc='highway'] { --svc-a: #d6dce3; --svc-b: #8893a0; --edge: #9aa5b1; --seg-r: calc(var(--u) * 4); }
+/* Parks, fish and wildlife: green. */
+body[data-svc='parks'] { --svc-a: #9fd08a; --svc-b: #3f8f4f; --edge: #3f8f4f; --seg-r: calc(var(--u) * 4); }
+/* EMS: a pale, clear sky blue. */
+body[data-svc='ems'] { --svc-a: #d2f4ff; --svc-b: #45c1e6; --edge: #45c1e6; }
 /* Fire: fire-engine red, and no apology for it. The first version ran from amber into red and
    sat too close to the civilian orange. The owner: "they are fire and they know it". */
 body[data-svc='fire'] { --svc-a: #ff4a3d; --svc-b: #b80f1f; --edge: #d3121f; --svc-ink: var(--cream); }

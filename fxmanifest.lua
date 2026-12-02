@@ -6,7 +6,7 @@ name 'dps_hud'
 author 'DPS Enhanced'
 description 'The DPS HUD. One HUD owns the screen and scripts send it plain values through four slots: dial, readout, tracker, warning. Empty when the player is fine.'
 repository 'https://github.com/DPS-Enhanced/dps_hud'
-version '0.9.0'
+version '0.10.0'
 license 'GPL-3.0-or-later'
 
 shared_script '@ox_lib/init.lua'
@@ -21,6 +21,10 @@ client_scripts {
     'client/seatbelt.lua',
     'client/carry.lua',
     'client/race.lua',
+    -- On duty: the department's colour, the duty block and the tools panel.
+    'client/service.lua',
+    -- The key that opens and closes the radar panel on the law bar.
+    'client/radar.lua',
     -- For a test server: writes what the game says about its minimap to the troubleshooting log.
     'client/mapcheck.lua',
     'client/sound.lua',
@@ -44,7 +48,12 @@ files {
     'web/nav.css',
     'web/weapon.css',
     'web/race.css',
+    'web/raceswap.css',
     'web/service.css',
+    'web/call.css',
+    'web/lawcorner.css',
+    'web/radar.css',
+    'web/radar.js',
     'web/log.js',
     'web/hud.js',
     'web/chat.css',
