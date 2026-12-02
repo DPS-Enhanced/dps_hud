@@ -41,6 +41,10 @@
     pin: line('M12 21s7-6.200 7-11a7 7 0 10-14 0c0 4.800 7 11 7 11zM12 12.500a2.500 2.500 0 100-5 2.500 2.500 0 000 5z'),
     // A microphone, for the voice segment. A round of ammunition, for the weapon in hand.
     mic: fill('M12 14.5a3.2 3.2 0 0 0 3.2-3.2V5.7a3.2 3.2 0 0 0-6.4 0v5.6a3.2 3.2 0 0 0 3.2 3.2zm5.4-3.2a5.4 5.4 0 0 1-10.8 0H4.800a7.2 7.2 0 0 0 6.2 7.100V21h2v-2.600a7.2 7.2 0 0 0 6.2-7.100h-1.800z'),
+    // The law bar's keys: a tablet for the MDT, a list for the calls on the board, a warning for panic.
+    mdt: line('M6 3h12a1.500 1.500 0 011.500 1.500v15A1.500 1.500 0 0118 21H6a1.500 1.500 0 01-1.500-1.500v-15A1.500 1.500 0 016 3zM10.500 17.500h3'),
+    calls: line('M8 7h12M8 12h12M8 17h12M4 7h.010M4 12h.010M4 17h.010'),
+    panic: line('M12 4L2.500 20h19zM12 10v4.500M12 17.500h.010'),
     // Voice, by how it is carried: a head with its mouth open for talking to those nearby, and
     // a handheld radio for the radio. Two drawings, so the two are never mistaken for each other.
     talker: fill('M9 8L13.600 6A5 5 0 1 0 13.600 10zM2 21v-1.500c0-3 3-5 7-5s7 2 7 5V21zM16.500 7.200h5v1.600h-5zM16.200 4.900l3.900-2 .700 1.400-3.900 2zM16.900 9.700l3.900 2-.700 1.400-3.900-2z'),
@@ -329,16 +333,37 @@
   // strip of lamps, and the bar. The bar is as wide as the dial, with the speed in the middle
   // and a small mark for each tool at its end: dim is off, lit is on, red needs a look.
   const slot = (glyph) => { const s = el('span', 'slot'); s.innerHTML = GLYPH[glyph]; return s; };
-  const SLOT = { plate: slot('plate'), radar: slot('radar') };
+  const SLOT = { mdt: slot('mdt'), calls: slot('calls'), panic: slot('panic'), plate: slot('plate'), radar: slot('radar') };
+  for (const name of ['mdt', 'calls', 'panic']) SLOT[name].classList.add('key', name);
   const slots = el('div', 'slots');
-  slots.append(SLOT.plate, SLOT.radar);
+  // Keys first, because the left is read first. Then the tools.
+  slots.append(SLOT.mdt, SLOT.calls, SLOT.panic, SLOT.plate, SLOT.radar);
   const lamps = el('div', 'lamps');
   for (let i = 0; i < 6; i++) lamps.append(el('i'));
-  // The bar's middle segment for the law departments: the engine's revs, as a number, as on
-  // the race bar. The speed of a car being chased belongs to the radar, and shows there.
-  const lawRevs = el('div', 'lawrevs none');
-  lawRevs.append(el('span', 'n', '--'), el('span', 'u', 'rpm'));
-  $('drive').append(slots, lamps, lawRevs);
+  // The keys ask the game side to act. The page decides nothing about who may: the game and
+  // the server do. They take a click, so they are for a moment when the pointer is free.
+  const lawKey = (name) => fetch('https://dps_hud/law_key', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ key: name }) }).catch(() => {});
+  SLOT.mdt.addEventListener('click', () => lawKey('mdt'));
+  // The calls key brings the latest call back out onto the bar. Its number is the calls on the board.
+  const callCount = el('b', 'count');
+  SLOT.calls.append(callCount);
+  SLOT.calls.addEventListener('click', () => window.postMessage({ action: 'incoming', again: true }, '*'));
+  function useBoard(d) {
+    const n = Math.max(0, Math.min(99, Math.floor(Number(d.calls) || 0)));
+    callCount.textContent = n ? String(n) : '';
+    SLOT.calls.classList.toggle('on', n > 0);
+  }
+  // Panic calls every unit, so it takes two clicks. The first arms it for three seconds and a
+  // slip of the pointer sends nothing.
+  const PANIC_ARMED_MS = 3000;
+  let panicTimer = 0;
+  SLOT.panic.addEventListener('click', () => {
+    clearTimeout(panicTimer);
+    if (SLOT.panic.classList.toggle('armed')) panicTimer = setTimeout(() => SLOT.panic.classList.remove('armed'), PANIC_ARMED_MS);
+    else lawKey('panic');
+  });
+
+  $('drive').append(slots, lamps);
   const setSlot = (key, on, hit) => { SLOT[key].classList.toggle('on', !!on); SLOT[key].classList.toggle('hit', !!hit); };
 
   // A plate hit slides out of the end of the law bar, as one more segment. The bar's width
@@ -660,12 +685,12 @@
     }
 
     // For the law departments the dial is the driver's own speedometer, so nobody reads the
-    // other car's speed as their own. The bar's middle segment is the engine's revs.
+    // other car's speed as their own.
     if (document.body.classList.contains('law')) {
-      const hasRevs = typeof d.revs === 'number', revs = Math.max(0, Math.min(1, Number(d.revs) || 0));
-      lawRevs.classList.toggle('none', !hasRevs);
-      lawRevs.querySelector('.n').textContent = hasRevs ? String(Math.round(revs * RACE.top * 10) * 100) : '--';
-      lawRevs.style.setProperty('--lvl', (revs * 100) + '%');
+
+
+
+
       callOwn = d.own != null && Number.isFinite(own);
       // The word over the number is the siren's tone. That it is a speed needs no word.
       what = call.querySelector('.tone').textContent === 'Lights off' ? '' : call.querySelector('.tone').textContent;
@@ -1055,6 +1080,7 @@
     else if (d.action === 'race') useRace(d);
     else if (d.action === 'service') useService(d);
     else if (d.action === 'call') useCall(d);
+    else if (d.action === 'board') useBoard(d);
   });
 
   // For looking at the page in a browser. It does nothing in game.

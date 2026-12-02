@@ -329,11 +329,12 @@
         const law = svc === 'police' || svc === 'sheriff' || svc === 'highway';
         hud.postMessage({ action: 'service', dept: svc, name: NAMES[svc], callsign: SIGNS[svc], tools: law ? [still[4] ? { tool: 'plate', side: 'Front', plate: '8ABC123', note: 'Stolen', hit: true } : LAW[2]] : [] }, '*');
         const DIAL = law
-          ? { lights: 'siren', tone: 'Wail', target: 71, own: 58, engine: 0.82, tyres: 0.4, boost: 0.55, revs: 0.52 }
+          ? { lights: 'siren', tone: 'Wail', target: 71, own: 58, engine: 0.82, tyres: 0.4, boost: 0.55 }
           : (svc === 'fire'
             ? { lights: 'siren', tone: 'Horn', call: { dist: '1.4', unit: 'mi', eta: '2:10' }, engine: 0.9, tyres: 0.95, water: 0.7 }
             : { lights: 'siren', tone: 'Yelp', call: { dist: '0.8', unit: 'mi', eta: '1:40' }, engine: 0.9, tyres: 0.95 });
         hud.postMessage(Object.assign({ action: 'call', on: true }, DIAL), '*');
+        if (law) hud.postMessage({ action: 'board', calls: 3 }, '*');
         // The radar opens once the bar has settled, as it would when a player clicks its mark.
         if (law) setTimeout(() => hud.postMessage({ action: 'radar', front: 71, rear: 38, lock: 84, unit: 'mph', open: !!still[5] }, '*'), 700);
         if (still[5] === '&radar=set') setTimeout(() => document.getElementById('hud').contentDocument.querySelector('#radar .flip').click(), 1100);

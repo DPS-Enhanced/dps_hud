@@ -34,7 +34,7 @@ local DEPARTMENT <const> = {
     fishandwildlife = 'parks',
 }
 
--- The law departments. Their dial is a speedometer, with the revs on the bar under it.
+-- The law departments. Their dial is a speedometer, with a boost line on a car with a turbo.
 local LAW <const> = { police = true, sheriff = true, highway = true }
 -- The vehicle mod slot a turbo is fitted in.
 local TURBO <const> = 18
@@ -74,10 +74,9 @@ local function sendDial(vehicle)
         -- Engine health runs from 1000, new, to 0. Rounded to tenths so it is not sent each tick.
         message.engine = math.floor(math.max(0, math.min(1000, GetVehicleEngineHealth(vehicle))) / 100 + 0.5) / 10
         message.tyres = sound / 4
-        -- Revs for the law bar, and boost on a car with a turbo. Both to the nearest
+        -- Boost for the law dial, on a car with a turbo. To the nearest
         -- twentieth, so a steady engine does not send a new message every time.
         if LAW[dept] then
-            message.revs = math.floor(GetVehicleCurrentRpm(vehicle) * 20 + 0.5) / 20
             if IsToggleModOn(vehicle, TURBO) then
                 message.boost = math.floor(math.max(0.0, GetVehicleTurboPressure(vehicle)) * 20 + 0.5) / 20
             end

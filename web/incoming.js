@@ -19,7 +19,8 @@
   const STAY_MS = 9000, LEAVE_MS = 300;
   // The board ranks calls 1 to 4. Only 1 has to be answered.
   const URGENT = 1;
-  let timer = 0, showing = null;
+  // The latest call is kept, so the calls key on the bar can bring it back out.
+  let timer = 0, showing = null, last = null;
 
   const text = (value, most) => String(value == null ? '' : value).slice(0, most);
   const seen = (node) => { const box = node.getBoundingClientRect(); return box.width > 0 && box.height > 0; };
@@ -55,6 +56,7 @@
 
   function show(call) {
     clearTimeout(timer);
+    last = call;
     showing = { id: text(call.id, 40), urgent: Number(call.priority) === URGENT };
     code.textContent = text(call.code, 12) || 'Call';
     kind.textContent = text(call.type, 40);
@@ -79,5 +81,6 @@
     if (d.action !== 'incoming') return;
     if (d.call && typeof d.call === 'object') show(d.call);
     else if (d.answer) leave();
+    else if (d.again && last && !showing) show(last);
   });
 })();
