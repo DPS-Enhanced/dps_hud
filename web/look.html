@@ -305,7 +305,8 @@
     // "&dial" on the end of that also shows the emergency dial, with a chase or a call running.
     // "&hit" after that makes the plate come back stolen.
     // "&radar" last of all opens the radar panel. "&radar=set" opens it turned over.
-    const still = /^#still=(\d+)(?:&svc=([a-z]+))?(&dial)?(&hit)?(&radar(?:=set)?)?$/.exec(location.hash);
+    // "&call" after everything brings a dispatch call in. "&call=urgent" brings in the kind that stays.
+    const still = /^#still=(\d+)(?:&svc=([a-z]+))?(&dial)?(&hit)?(&radar(?:=set)?)?(&call(?:=urgent)?)?$/.exec(location.hash);
     if (still) {
       document.body.classList.add('still');
       const step = LOOP[Number(still[1]) % LOOP.length];
@@ -336,6 +337,7 @@
         // The radar opens once the bar has settled, as it would when a player clicks its mark.
         if (law) setTimeout(() => hud.postMessage({ action: 'radar', front: 71, rear: 38, lock: 84, unit: 'mph', open: !!still[5] }, '*'), 700);
         if (still[5] === '&radar=set') setTimeout(() => document.getElementById('hud').contentDocument.querySelector('#radar .flip').click(), 1100);
+        if (still[6]) setTimeout(() => hud.postMessage({ action: 'incoming', call: still[6] === '&call=urgent' ? { id: 'c2', code: '10-99', type: 'Officer down', priority: 1, location: 'Vespucci Blvd' } : { id: 'c1', code: '10-71', type: 'Shots fired', priority: 2, location: 'Bay City Ave' } }, '*'), 1300);
       }, 600);
     } else {
       setTimeout(() => run(0), 600);
