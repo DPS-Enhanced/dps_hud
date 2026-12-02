@@ -27,6 +27,8 @@ client_scripts {
     'client/radar.lua',
     -- A dispatch call on the HUD as it comes in, and the key that answers an urgent one.
     'client/incoming.lua',
+    -- The keys on the on-duty bar: the MDT, the count of calls, and panic.
+    'client/lawkeys.lua',
     -- For a test server: writes what the game says about its minimap to the troubleshooting log.
     'client/mapcheck.lua',
     'client/sound.lua',
