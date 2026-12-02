@@ -45,6 +45,10 @@
     mdt: line('M6 3h12a1.500 1.500 0 011.500 1.500v15A1.500 1.500 0 0118 21H6a1.500 1.500 0 01-1.500-1.500v-15A1.500 1.500 0 016 3zM10.500 17.500h3'),
     calls: line('M8 7h12M8 12h12M8 17h12M4 7h.010M4 12h.010M4 17h.010'),
     panic: line('M12 4L2.500 20h19zM12 10v4.500M12 17.500h.010'),
+    // Voice, by how it is carried: a head with its mouth open for talking to those nearby, and
+    // a handheld radio for the radio. Two drawings, so the two are never mistaken for each other.
+    talker: fill('M9 8L13.600 6A5 5 0 1 0 13.600 10zM2 21v-1.500c0-3 3-5 7-5s7 2 7 5V21zM16.500 7.200h5v1.600h-5zM16.200 4.900l3.900-2 .700 1.400-3.900 2zM16.900 9.700l3.900 2-.700 1.400-3.900-2z'),
+    radio: line('M8 9h8v12H8zM10.500 9V3M11 13h2M11 17h2'),
     ammo: fill('M12 2c2.1 2.300 3.2 4.800 3.2 7.300V12H8.800V9.300C8.800 6.800 9.900 4.300 12 2zM8.800 13.800h6.400V22H8.800v-8.200z'),
     // The weapon in hand, by its type. Plain outlines, so they read at a small size.
     pistol: fill('M2.500 6.500h17.500v1.500h1.500v3h-8l-1.200 2.500H9.500l-1 6h-4.500l1.500-8.500H2.500z'),
@@ -126,6 +130,8 @@
     node.classList.toggle('voice', d.kind === 'voice');
     node.classList.toggle('talk', d.kind === 'voice' && !!d.talking);
     node.classList.toggle('radio', d.kind === 'voice' && !!d.radio);
+    // With no word to show it is only the drawing, and takes only the room of one.
+    node.classList.toggle('bare', d.kind === 'voice' && !d.label);
     // A fact and not a level: no fill.
     node.classList.toggle('state', d.kind === 'state');
 
@@ -384,6 +390,9 @@
   // the dial slot. The game side sends how far the voice carries and whether the player is
   // talking, and the strip is drawn again with it at the front.
   //
+  // While the player talks it is only a drawing: a head for those nearby, a radio with its
+  // channel for the radio. The name of the talking distance shows only just after it changes.
+  //
   // It is on the strip only while it has something to say: for a few seconds after the talking
   // distance changes, and while the player talks. The rest of the time the strip keeps that room.
   const VOICE_STAY_MS = 4000;
@@ -400,7 +409,7 @@
     clearTimeout(voiceTimer);
     if (has && !heard && left > 0) voiceTimer = setTimeout(() => { voice = null; render(lastState); }, left + 20);
     voice = has && (heard || left > 0)
-      ? { key: '#voice', kind: 'voice', glyph: 'mic', label: d.mode.slice(0, 14), value: Math.max(0, Math.min(1, Number(d.share) || 0)), max: 1, talking: !!d.talking, radio: !!d.radio }
+      ? { key: '#voice', kind: 'voice', glyph: d.radio ? 'radio' : 'talker', label: d.radio ? (/\d+/.exec(d.mode) || [''])[0] : (left > 0 ? d.mode.slice(0, 14) : ''), value: Math.max(0, Math.min(1, Number(d.share) || 0)), max: 1, talking: !!d.talking, radio: !!d.radio }
       : null;
     render(lastState);
   }

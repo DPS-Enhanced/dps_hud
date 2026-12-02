@@ -94,6 +94,11 @@
 .seg.voice.talk .fill { background: rgba(14, 26, 43, 0.12); }
 .seg.voice.talk .g, .seg.voice.talk .w { color: var(--navy); text-shadow: none; }
 .seg.voice.radio { box-shadow: inset 0 calc(var(--u) * -2) 0 0 #ff5c8a; }
+/* While talking it is only the drawing, so it is a small square piece and has no fill. */
+.seg.voice .g svg { width: calc(var(--u) * 18); height: calc(var(--u) * 18); }
+.seg.voice.bare { padding: 0 calc(var(--u) * 10); gap: 0; }
+.seg.voice.bare .fill { display: none; }
+.seg.voice.radio .w { font-style: normal; font: 800 calc(var(--u) * 14) 'Unbounded', 'Roboto', sans-serif; }
 
 /* A state: a fact about the player and not a level, such as being cuffed. There is nothing to
    fill or drain, so there is no fill: the word in cream on the haze, with a cream edge. It is
