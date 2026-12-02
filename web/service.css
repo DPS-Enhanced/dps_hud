@@ -28,6 +28,10 @@ body[data-svc='sheriff'] { --svc-a: #d2a878; --svc-b: #8a5a2e; --edge: #a56d38; 
 body[data-svc='highway'] { --svc-a: #d6dce3; --svc-b: #8893a0; --edge: #9aa5b1; --seg-r: calc(var(--u) * 4); }
 /* Parks, fish and wildlife: green. */
 body[data-svc='parks'] { --svc-a: #9fd08a; --svc-b: #3f8f4f; --edge: #3f8f4f; --seg-r: calc(var(--u) * 4); }
+/* City services: the yellow of a road crew's vest, turned down so it does not shout. The duty block has barricade stripes in its background, faint enough to sit behind the words: they name the job without asking to be looked at. */
+body[data-svc='city'] { --svc-a: #e6d083; --svc-b: #c2992b; --edge: #c2992b; }
+body[data-svc='city'] .seg.duty .n { position: relative; z-index: 1; }
+body[data-svc='city'] .seg.duty::before { content: ''; position: absolute; inset: 0; background: repeating-linear-gradient(-45deg, rgba(194, 153, 43, 0.16) 0 calc(var(--u) * 7), transparent calc(var(--u) * 7) calc(var(--u) * 14)); }
 /* EMS: a pale, clear sky blue. */
 body[data-svc='ems'] { --svc-a: #d2f4ff; --svc-b: #45c1e6; --edge: #45c1e6; }
 /* Fire: fire-engine red, and no apology for it. The first version ran from amber into red and

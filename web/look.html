@@ -309,8 +309,8 @@
     if (still) {
       document.body.classList.add('still');
       const step = LOOP[Number(still[1]) % LOOP.length];
-      const NAMES = { police: 'LSPD', sheriff: 'BCSO', highway: 'SASP', parks: 'Parks', ems: 'EMS', fire: 'LSFD' };
-      const SIGNS = { police: '1-A-12', sheriff: '2-L-4', highway: '5-K-9', parks: '7-W-2', ems: 'M-14', fire: 'E-7' };
+      const NAMES = { police: 'LSPD', sheriff: 'BCSO', highway: 'SASP', parks: 'Parks', ems: 'EMS', fire: 'LSFD', city: 'City' };
+      const SIGNS = { police: '1-A-12', sheriff: '2-L-4', highway: '5-K-9', parks: '7-W-2', ems: 'M-14', fire: 'E-7', city: 'C-31' };
       const LAW = [{ tool: 'lights', state: 'siren', tone: 'Wail' }, { tool: 'radar', front: 54, rear: 38, lock: 71 }, { tool: 'plate', side: 'Front', plate: '8ABC123', note: 'Clear' }];
       const TOOLS = { police: LAW, sheriff: LAW, highway: LAW, parks: [{ tool: 'lights', state: 'lights' }], ems: [{ tool: 'lights', state: 'siren', tone: 'Yelp' }], fire: [{ tool: 'lights', state: 'siren', tone: 'Horn' }] };
       setTimeout(() => {
