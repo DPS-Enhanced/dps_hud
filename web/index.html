@@ -8,8 +8,11 @@
 <link rel="stylesheet" href="nav.css">
 <link rel="stylesheet" href="weapon.css">
 <link rel="stylesheet" href="race.css">
+<link rel="stylesheet" href="raceswap.css">
 <link rel="stylesheet" href="service.css">
 <link rel="stylesheet" href="call.css">
+<link rel="stylesheet" href="lawcorner.css">
+<link rel="stylesheet" href="radar.css">
 <link rel="stylesheet" href="chat.css">
 </head>
 <body>
@@ -39,6 +42,8 @@
 <!-- On duty: a short stack of tools over the vehicle's bar. Built by hud.js, and empty for a
      civilian. -->
 <div id="tools" aria-hidden="true"></div>
+<!-- The radar panel: opens from the mark on the law bar, and the player can move it. Built by radar.js. -->
+<div id="radar"></div>
 <!-- The emergency dial: on duty in an emergency vehicle, a half dial over the vehicle's bar
      with the light bar, the chased car's speed or the distance to the call, and the state of
      the vehicle. Built by hud.js. It takes the race dial's place and is never shown with it. -->
@@ -74,6 +79,7 @@
 
 <script src="log.js"></script>
 <script src="hud.js"></script>
+<script src="radar.js"></script>
 <script src="chat.js"></script>
 </body>
 </html>

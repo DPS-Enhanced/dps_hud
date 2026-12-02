@@ -248,10 +248,10 @@
       { speed: 22, unit: 'knots', fuel: 47, nav: { mode: 'sea', heading: 148, bearing: 150, bar: [['depth', 31, 'm deep']] } }],
     [3.0, 'Back in a car', 'The half moon goes. Fuel and speed, as before.', H, false, { speed: 34, fuel: 47 }],
     // Race mode.
-    [3.2, 'Race mode on', 'A half dial joins the bar: revs round the arc, the gear in the middle. Speed and fuel stay where they are.', H, false, { speed: 62, fuel: 81, race: { on: true, revs: 0.46, gear: 3 } }],
+    [3.2, 'Race mode on', 'A half dial joins the bar: revs round the arc, the gear in the middle. Speed and fuel stay where they are.', H, false, { speed: 62, fuel: 81, race: { on: true, revs: 0.46, gear: 3, throttle: 0.7, brake: 0.15, tyres: [1, 1, 0.4, 1] } }],
     [2.8, 'Pulling hard', 'The arc fills orange toward the pink red line.', H, false, { speed: 97, fuel: 80, race: { on: true, revs: 0.78, gear: 3 } }],
     [2.6, 'Change up', 'Past the red line the top edge lights up and the gear turns pink.', H, false, { speed: 108, fuel: 80, race: { on: true, revs: 0.96, gear: 3 } }],
-    [3.0, 'A car with boost', 'The inner arc is boost: turbo or nitrous. A car without it does not show it.', H, false, { speed: 131, fuel: 74, race: { on: true, revs: 0.7, gear: 5, boost: 0.65 } }],
+    [3.0, 'A car with boost', 'The inner arc is boost: turbo or nitrous. A car without it does not show it.', H, false, { speed: 222, fuel: 74, race: { on: true, revs: 0.7, gear: 5, boost: 0.65, throttle: 1, brake: 0, tyres: [1, 1, 1, 1] } }],
     [2.6, 'Race mode off', 'The dial goes. An ordinary car never shows it.', H, false, { speed: 41, fuel: 74 }],
   ];
 
@@ -303,7 +303,9 @@
     // "&svc=police" on the end puts that department on duty for the picture, with the tools a
     // unit of that kind would have running.
     // "&dial" on the end of that also shows the emergency dial, with a chase or a call running.
-    const still = /^#still=(\d+)(?:&svc=([a-z]+))?(&dial)?$/.exec(location.hash);
+    // "&hit" after that makes the plate come back stolen.
+    // "&radar" last of all opens the radar panel. "&radar=set" opens it turned over.
+    const still = /^#still=(\d+)(?:&svc=([a-z]+))?(&dial)?(&hit)?(&radar(?:=set)?)?$/.exec(location.hash);
     if (still) {
       document.body.classList.add('still');
       const step = LOOP[Number(still[1]) % LOOP.length];
@@ -324,13 +326,16 @@
         // With the dial up, the lights and the radar are on the dial, so the tools panel keeps
         // only what the dial does not show.
         const law = svc === 'police' || svc === 'sheriff' || svc === 'highway';
-        hud.postMessage({ action: 'service', dept: svc, name: NAMES[svc], callsign: SIGNS[svc], tools: law ? [LAW[2]] : [] }, '*');
+        hud.postMessage({ action: 'service', dept: svc, name: NAMES[svc], callsign: SIGNS[svc], tools: law ? [still[4] ? { tool: 'plate', side: 'Front', plate: '8ABC123', note: 'Stolen', hit: true } : LAW[2]] : [] }, '*');
         const DIAL = law
-          ? { lights: 'siren', tone: 'Wail', target: 71, own: 58, engine: 0.82, tyres: 0.4 }
+          ? { lights: 'siren', tone: 'Wail', target: 71, own: 58, engine: 0.82, tyres: 0.4, boost: 0.55, revs: 0.52 }
           : (svc === 'fire'
             ? { lights: 'siren', tone: 'Horn', call: { dist: '1.4', unit: 'mi', eta: '2:10' }, engine: 0.9, tyres: 0.95, water: 0.7 }
             : { lights: 'siren', tone: 'Yelp', call: { dist: '0.8', unit: 'mi', eta: '1:40' }, engine: 0.9, tyres: 0.95 });
         hud.postMessage(Object.assign({ action: 'call', on: true }, DIAL), '*');
+        // The radar opens once the bar has settled, as it would when a player clicks its mark.
+        if (law) setTimeout(() => hud.postMessage({ action: 'radar', front: 71, rear: 38, lock: 84, unit: 'mph', open: !!still[5] }, '*'), 700);
+        if (still[5] === '&radar=set') setTimeout(() => document.getElementById('hud').contentDocument.querySelector('#radar .flip').click(), 1100);
       }, 600);
     } else {
       setTimeout(() => run(0), 600);

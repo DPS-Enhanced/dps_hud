@@ -1,0 +1,72 @@
+/* dps_hud: the radar panel.
+
+   It opens from the radar mark on the law bar and slides out of the bar's end as two more
+   segments, joined by the same thin seam: a head, and a card with the speeds. So the bar
+   grows sideways, the way the status strip does on the other side.
+
+   The head is a handle. Taken hold of and moved, the panel comes away from the bar as a
+   piece of its own, with both ends rounded, and stays where it is put. radar.js sets where.
+
+   The card turns over to set the alert speed. A speed over it turns red, on the card and on
+   the mark on the bar. */
+
+#radar {
+  position: fixed; left: 0; top: 0; height: var(--seg-h); display: none; flex-direction: row; column-gap: calc(var(--u) * 2);
+  color: var(--cream); pointer-events: auto; perspective: calc(var(--u) * 600);
+  filter: drop-shadow(0 calc(var(--u) * 2) calc(var(--u) * 8) rgba(0, 0, 0, 0.35));
+}
+body.law #radar.open { display: flex; animation: radar-out 340ms var(--tide) both; }
+body.away #radar, body.down #radar { display: none !important; }
+/* Out of the bar: it starts tucked behind the bar's end and slides clear. */
+@keyframes radar-out { from { opacity: 0; transform: translateX(calc(var(--u) * 60)); } }
+
+/* While the panel is on the bar, the bar's own end is square, so the two meet at a seam. */
+body.law.radar-docked.call.speed-block:not(.arc) #drive > :nth-child(2),
+body.law.radar-docked.call.speed-block:not(.arc) .fuel { border-radius: 0; }
+
+/* The head: the name and its buttons. It is what you hold to move the panel, and it is the
+   panel's left end. */
+#radar .head {
+  display: flex; align-items: center; gap: calc(var(--u) * 5); padding: 0 calc(var(--u) * 8) 0 calc(var(--u) * 14);
+  background: var(--haze); border-radius: calc(var(--u) * 10) 0 0 calc(var(--u) * 10); cursor: grab; touch-action: none;
+  box-shadow: inset 0 calc(var(--u) * -2) 0 0 rgba(242, 234, 217, 0.22);
+}
+#radar.held .head { cursor: grabbing; }
+#radar .t { margin-right: calc(var(--u) * 4); font: italic 700 calc(var(--u) * 14) var(--label); letter-spacing: 0.08em; text-transform: uppercase; color: var(--cream-quiet); }
+#radar .b {
+  height: calc(var(--u) * 19); padding: 0 calc(var(--u) * 7); border: 0; border-radius: calc(var(--u) * 6); cursor: pointer;
+  background: rgba(242, 234, 217, 0.1); color: var(--cream); font: italic 700 calc(var(--u) * 11) var(--label); letter-spacing: 0.08em; text-transform: uppercase;
+}
+#radar .b:hover { background: rgba(242, 234, 217, 0.22); }
+#radar.set .flip { background: var(--cream); color: var(--navy); }
+/* Putting it back on the bar is only offered once it has left the bar. */
+#radar .home { display: none; }
+#radar.moved .home { display: block; }
+
+/* The card: two faces, back to back. It turns over between the speeds and the setting. */
+#radar .card { position: relative; width: calc(var(--u) * 206); transform-style: preserve-3d; transition: transform 420ms var(--tide); }
+#radar.set .card { transform: rotateX(180deg); }
+#radar .face {
+  position: absolute; inset: 0; display: flex; align-items: center; box-sizing: border-box; padding: 0 calc(var(--u) * 12);
+  background: var(--haze); box-shadow: inset 0 calc(var(--u) * -2) 0 0 var(--edge);
+  backface-visibility: hidden; -webkit-backface-visibility: hidden;
+}
+#radar.moved .face { border-radius: 0 calc(var(--u) * 10) calc(var(--u) * 10) 0; }
+#radar .face.back { transform: rotateX(180deg); gap: calc(var(--u) * 7); }
+#radar .face.front { justify-content: space-between; }
+
+#radar .cell { display: flex; align-items: baseline; gap: calc(var(--u) * 5); }
+#radar .l { font: italic 600 calc(var(--u) * 11) var(--label); letter-spacing: 0.08em; text-transform: uppercase; color: var(--cream-quiet); }
+#radar .v { font: 800 calc(var(--u) * 15) 'Unbounded', 'Roboto', sans-serif; font-variant-numeric: tabular-nums; }
+#radar .u { font: italic 600 calc(var(--u) * 11) var(--label); letter-spacing: 0.08em; text-transform: uppercase; color: var(--cream-quiet); }
+#radar .cell.over .v, #radar .cell.over .l { color: #ff5c8a; }
+#radar.alert .face.front { box-shadow: inset 0 calc(var(--u) * -2) 0 0 #ff5c8a; }
+
+#radar .face.back .l { margin-right: auto; }
+#radar .at { min-width: calc(var(--u) * 36); text-align: center; }
+#radar .step { width: calc(var(--u) * 21); padding: 0; font: 800 calc(var(--u) * 13) 'Unbounded', 'Roboto', sans-serif; }
+
+/* The mark on the bar opens the panel, so it takes a click. */
+body.law .slots .slot { pointer-events: auto; cursor: pointer; }
+
+@media (prefers-reduced-motion: reduce) { body.law #radar.open { animation: none; } #radar .card { transition: none; } }

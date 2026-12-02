@@ -1,0 +1,124 @@
+/* dps_hud: the corner under the emergency dial, for the law departments.
+
+   Three pieces, each its own rounded shape, with a gap between them: the bar at the bottom,
+   a strip of lamps over it, and the dial on top. They are separate so they can come apart
+   and go back together as they arrive.
+
+     The bar     the mirror of the status strip on the other side of the screen: segments
+                 joined by a thin seam, each one thing. Fuel is a segment whose fill is the
+                 level. The revs are the middle segment. Each tool is a segment with its mark:
+                 dim is off, lit is on, red needs a look. More to show is one more segment,
+                 so the bar grows sideways the way the strip does.
+     The lamps   six cells that flash while the lights are on.
+     The dial    the same dial, rounded underneath too.
+
+   An aircraft keeps its own bar. Fire and EMS keep the plain bar: they carry no radar or
+   plate reader, and they drive trucks, so they have no race mode either. */
+
+body.law { --piece-r: calc(var(--u) * 10); --piece-gap: calc(var(--u) * 5); --lamps-h: calc(var(--u) * 18); --seam: calc(var(--u) * 2); }
+.slots, .lamps { display: none; }
+
+/* The bar: a row of segments. It is at least as wide as the dial, and the speed takes up
+   whatever the other segments leave. */
+body.law.call.speed-block:not(.arc) #drive {
+  flex-direction: row; align-items: stretch; justify-content: flex-start; gap: var(--seam);
+  min-width: var(--arc-w); height: var(--seg-h); box-sizing: border-box;
+  animation: piece-up 380ms var(--tide) both;
+}
+body.law.call.speed-block:not(.arc) .racebtn { display: none !important; }
+body[data-svc='fire'] .racebtn, body[data-svc='ems'] .racebtn { display: none !important; }
+
+/* Fuel, first. The same filled segment as on the plain bar, only shorter and without the
+   number. It is the bar's left end. */
+body.law.call.speed-block:not(.arc) #drive > :nth-child(2) { display: flex; overflow: hidden; border-radius: var(--piece-r) 0 0 var(--piece-r); }
+body.law.call.speed-block:not(.arc) .fuel { min-width: calc(var(--u) * 74); border-radius: var(--piece-r) 0 0 var(--piece-r); }
+body.law.call.speed-block:not(.arc) .fuel .label { padding: 0 calc(var(--u) * 12); font-size: calc(var(--u) * 16); }
+body.law.call.speed-block:not(.arc) .fuel .label span:last-child { display: none; }
+
+/* The driver's own speed is the dial's big number, where a speedometer is. So the bar's
+   middle segment is the engine's revs, as a number, with a line under it that is the share
+   of the top. The same as the race bar. The speed of a car being chased is the radar's. */
+.lawrevs { display: none; }
+body.law.call.speed-block:not(.arc) #drive .nums { display: none; }
+body.law.call.speed-block:not(.arc) .lawrevs {
+  position: relative; order: 2; flex: 1; display: flex; align-items: baseline; justify-content: center; gap: calc(var(--u) * 6);
+  min-width: calc(var(--u) * 76); padding: 0 calc(var(--u) * 10); box-sizing: border-box; line-height: var(--seg-h);
+  background: var(--haze); box-shadow: inset 0 calc(var(--u) * -2) 0 0 rgba(242, 234, 217, 0.22);
+}
+.lawrevs::after { content: ''; position: absolute; left: 0; bottom: 0; height: calc(var(--u) * 3); width: var(--lvl, 0%); background: linear-gradient(90deg, var(--svc-a), var(--svc-b)); transition: width 120ms linear; }
+.lawrevs .u { font: italic 600 calc(var(--u) * 11) var(--label); letter-spacing: 0.08em; text-transform: uppercase; color: var(--cream-quiet); line-height: inherit; }
+.lawrevs .n { font: 800 calc(var(--u) * 20) 'Unbounded', 'Roboto', sans-serif; font-variant-numeric: tabular-nums; color: var(--cream); line-height: inherit; }
+.lawrevs.none .n { color: var(--cream-quiet); }
+
+/* The tools, last: one segment each. The last one is the bar's right end. */
+body.law.call.speed-block:not(.arc) .slots { order: 3; display: flex; gap: var(--seam); }
+.slot {
+  display: flex; align-items: center; justify-content: center; width: calc(var(--u) * 36); height: 100%; box-sizing: border-box;
+  background: var(--haze); color: var(--cream); box-shadow: inset 0 calc(var(--u) * -2) 0 0 rgba(242, 234, 217, 0.22);
+}
+.slot:last-child { border-radius: 0 var(--piece-r) var(--piece-r) 0; }
+.slot svg { width: calc(var(--u) * 16); height: calc(var(--u) * 16); opacity: 0.4; }
+.slot.on { box-shadow: inset 0 calc(var(--u) * -2) 0 0 var(--edge); }
+.slot.on svg, .slot.hit svg { opacity: 1; }
+.slot.hit { background: var(--bad); box-shadow: inset 0 calc(var(--u) * -2) 0 0 var(--cream); animation: seg-pulse 1100ms ease-in-out 3; }
+
+/* The lamps: their own piece, between the bar and the dial. Dark until the lights are on,
+   then the two halves flash in turn. Red and blue are the lights themselves. */
+body.law.call.speed-block:not(.arc) .lamps {
+  position: absolute; right: 0; bottom: calc(100% + var(--piece-gap)); width: var(--arc-w); height: var(--lamps-h); box-sizing: border-box;
+  display: flex; align-items: center; gap: calc(var(--u) * 4); padding: 0 calc(var(--u) * 10);
+  background: var(--haze); border-radius: var(--piece-r);
+  animation: piece-side 380ms var(--tide) 70ms both;
+}
+.lamps i { flex: 1; height: calc(var(--u) * 6); border-radius: calc(var(--u) * 3); background: rgba(242, 234, 217, 0.16); }
+.lamps.on i:nth-child(-n+3) { background: #e5383b; animation: light-a 520ms steps(1) infinite; }
+.lamps.on i:nth-child(n+4) { background: #3d7dff; animation: light-b 520ms steps(1) infinite; }
+
+/* The dial sits a gap above the lamps. */
+body.law.call.speed-block:not(.arc) #call {
+  bottom: calc(var(--safe-edge, 2.5vh) + var(--seg-h) + var(--lamps-h) + var(--piece-gap) * 2);
+  border-radius: var(--arc-w) var(--arc-w) var(--piece-r) var(--piece-r);
+  animation: piece-down 420ms var(--tide) 140ms both;
+}
+
+/* Nothing rests on top of the dial. The plate reader is a mark on the bar, and a plate shows
+   only when it comes back as a hit. Then it slides out of the bar's end as one more segment,
+   the way the radar does, and the bar's own end goes square to meet it. hud.js sets how far
+   from the right it sits, from where the bar ends. */
+body.law.call.speed-block:not(.arc) #tools { width: auto; bottom: var(--safe-edge, 2.5vh); flex-direction: row; }
+body.law.call #tools .row { min-height: var(--seg-h); white-space: nowrap; border-radius: var(--piece-r) 0 0 var(--piece-r); animation: hit-out 340ms var(--tide) both; }
+body.law.call #tools .row.lights, body.law.call #tools .row.radar, body.law.call #tools .row.plate:not(.hit) { display: none; }
+@keyframes hit-out { from { opacity: 0; transform: translateX(calc(var(--u) * 60)); } }
+body.law.hit-docked.call.speed-block:not(.arc) #drive > :nth-child(2),
+body.law.hit-docked.call.speed-block:not(.arc) .fuel { border-radius: 0; }
+/* With the radar out as well, the radar is the far end, and the plate's own end is square. */
+body.law.radar-docked.call #tools .row { border-radius: 0; }
+
+/* How the pieces arrive: the bar from below, the lamps from the side, the dial from above. */
+@keyframes piece-up { from { opacity: 0; transform: translate(var(--drive-x, 0px), calc(var(--drive-y, 0px) + var(--u) * 26)); } }
+@keyframes piece-side { from { opacity: 0; transform: translateX(calc(var(--u) * 40)); } }
+@keyframes piece-down { from { opacity: 0; transform: translate(var(--drive-x, 0px), calc(var(--drive-y, 0px) - var(--u) * 30)); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .slot.hit, .lamps.on i { animation: none; }
+  body.law.call.speed-block:not(.arc) #drive, body.law.call.speed-block:not(.arc) .lamps, body.law.call.speed-block:not(.arc) #call { animation: none; }
+}
+
+/* The law dial's face is a speedometer: a sweep round the edge in the department's colour,
+   with ticks and numbers inside it, as on the race dial. The big number is a little smaller
+   than on the light bar face, so three digits sit clear of the levels and the gap reading. */
+#call .track { fill: none; stroke: rgba(242, 234, 217, 0.2); stroke-width: 9; }
+#call .sweep { fill: none; stroke: var(--svc-b, #ff8a3d); stroke-width: 9; transition: stroke-dasharray 120ms linear; }
+#call .tick { stroke: var(--cream); stroke-width: 1.5; opacity: 0.7; }
+#call .num { fill: var(--cream); font: 700 8px 'Unbounded', 'Roboto', sans-serif; text-anchor: middle; opacity: 0.85; }
+body.law #call .big { font-size: 32px; }
+/* Boost on the law dial: the same thin line under the sweep as on the race dial. */
+#call .boost-track { fill: none; stroke: rgba(242, 234, 217, 0.16); stroke-width: 3; }
+#call .boost { fill: none; stroke: var(--cream); stroke-width: 3; transition: stroke-dasharray 120ms linear; }
+#call.no-boost .boost-track, #call.no-boost .boost { display: none; }
+/* The gap reading sits under the face's last number, so it is a size smaller here. */
+body.law #call .side { font-size: 11px; }
+/* The hit is a segment of the bar, so it is exactly the bar's height, and what came back for
+   the plate is cream on the red so it can be read. */
+body.law.call #tools .row { height: var(--seg-h); box-sizing: border-box; }
+body.law.call #tools .row.hit .v { color: var(--cream); }
