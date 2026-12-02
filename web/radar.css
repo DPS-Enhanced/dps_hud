@@ -4,8 +4,9 @@
    segments, joined by the same thin seam: a head, and a card with the speeds. So the bar
    grows sideways, the way the status strip does on the other side.
 
-   The head is a handle. Taken hold of and moved, the panel comes away from the bar as a
+   The whole panel is a handle. Taken hold of and moved, it comes away from the bar as a
    piece of its own, with both ends rounded, and stays where it is put. radar.js sets where.
+   It carries no name and no close button, so it takes as little of the bar as it can.
 
    The card turns over to set the alert speed. A speed over it turns red, on the card and on
    the mark on the bar. */
@@ -24,15 +25,18 @@ body.away #radar, body.down #radar { display: none !important; }
 body.law.radar-docked.call.speed-block:not(.arc) #drive > :nth-child(2),
 body.law.radar-docked.call.speed-block:not(.arc) .fuel { border-radius: 0; }
 
-/* The head: the name and its buttons. It is what you hold to move the panel, and it is the
-   panel's left end. */
+/* The head: the panel's left end, with the mark that turns the card over. */
 #radar .head {
-  display: flex; align-items: center; gap: calc(var(--u) * 5); padding: 0 calc(var(--u) * 8) 0 calc(var(--u) * 14);
-  background: var(--haze); border-radius: calc(var(--u) * 10) 0 0 calc(var(--u) * 10); cursor: grab; touch-action: none;
+  display: flex; align-items: center; gap: calc(var(--u) * 4); padding: 0 calc(var(--u) * 6) 0 calc(var(--u) * 9);
+  background: var(--haze); border-radius: calc(var(--u) * 10) 0 0 calc(var(--u) * 10);
   box-shadow: inset 0 calc(var(--u) * -2) 0 0 rgba(242, 234, 217, 0.22);
 }
-#radar.held .head { cursor: grabbing; }
-#radar .t { margin-right: calc(var(--u) * 4); font: italic 700 calc(var(--u) * 14) var(--label); letter-spacing: 0.08em; text-transform: uppercase; color: var(--cream-quiet); }
+/* The whole panel is the handle: the pointer shows a hand over it, and a closed hand while it is held. */
+#radar { cursor: grab; touch-action: none; }
+#radar.held, #radar.held .b { cursor: grabbing; }
+/* The marks in the head are small square buttons with a drawing in each. */
+#radar .head .b { width: calc(var(--u) * 22); height: calc(var(--u) * 22); padding: 0; display: flex; align-items: center; justify-content: center; }
+#radar .head .b svg { width: calc(var(--u) * 14); height: calc(var(--u) * 14); }
 #radar .b {
   height: calc(var(--u) * 19); padding: 0 calc(var(--u) * 7); border: 0; border-radius: calc(var(--u) * 6); cursor: pointer;
   background: rgba(242, 234, 217, 0.1); color: var(--cream); font: italic 700 calc(var(--u) * 11) var(--label); letter-spacing: 0.08em; text-transform: uppercase;
@@ -40,8 +44,8 @@ body.law.radar-docked.call.speed-block:not(.arc) .fuel { border-radius: 0; }
 #radar .b:hover { background: rgba(242, 234, 217, 0.22); }
 #radar.set .flip { background: var(--cream); color: var(--navy); }
 /* Putting it back on the bar is only offered once it has left the bar. */
-#radar .home { display: none; }
-#radar.moved .home { display: block; }
+#radar .head .home { display: none; }
+#radar.moved .head .home { display: flex; }
 
 /* The card: two faces, back to back. It turns over between the speeds and the setting. */
 #radar .card { position: relative; width: calc(var(--u) * 206); transform-style: preserve-3d; transition: transform 420ms var(--tide); }
