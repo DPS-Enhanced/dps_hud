@@ -3,7 +3,8 @@
 // It opens from the radar mark on the law bar and slides out of the bar's end, as more
 // segments of the same bar: the speed of the car ahead, the car behind and a locked speed.
 // From there the player can take hold of it and put it anywhere, and it stays where they
-// left it. One button sends it flying back onto the bar. Turned over, it sets one flat alert
+// left it. It carries no name and no row of buttons: one small mark on its end turns it over.
+// Once moved, a second mark sends it flying back onto the bar. Turned over, it sets one flat alert
 // speed: anything faster turns red.
 //
 // The game side sends the speeds. Everything else is decided here, so nothing extra runs in
@@ -28,10 +29,17 @@
   let alertAt = Number.isFinite(saved.alert) ? saved.alert : 70;
   let speeds = {};
 
-  // The head is the handle. The card beside it has two faces and turns over.
+  // The head is the panel's end, with its marks. The card beside it has two faces and turns over.
   const head = el('div', 'head');
-  const flip = btn('b flip', 'Alert speed', 'Set'), home = btn('b home', 'Back onto the bar', 'Dock'), shut = btn('b shut', 'Close', 'x');
-  head.append(el('span', 't', 'Radar'), flip, home, shut);
+  const icon = (d) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
+  const flip = btn('b flip', 'Alert speed'), home = btn('b home', 'Back onto the bar');
+  // Two sliders, for the setting. An arrow up to a wall, for going back onto the bar.
+  flip.innerHTML = icon('M4 7h9M17 7h3M4 17h3M11 17h9M15 4v6M9 14v6');
+  home.innerHTML = icon('M4 12h11M11 7l5 5-5 5M20 5v14');
+  head.append(flip, home);
+
+  // The panel has no name on it and no close button: the mark on the bar opens and closes it,
+  // and an officer setting up a speed trap is parked, with a free pointer to move it by hand.
 
   const cell = (word) => { const c = el('div', 'cell'); c.append(el('span', 'l', word), el('span', 'v', '--')); return c; };
   const CELL = { front: cell('Front'), rear: cell('Rear'), lock: cell('Lock') };
@@ -86,15 +94,15 @@
     panel.style.top = Math.max(0, Math.min(window.innerHeight - box.height, top)) + 'px';
   }
 
-  // Taking hold of it, by the head. A button in the head is a button, not a handle.
+  // Taking hold of it, anywhere on it. A button is a button, not a handle.
   let grab = null;
-  head.addEventListener('pointerdown', (e) => {
+  panel.addEventListener('pointerdown', (e) => {
     if (e.target.closest('button')) return;
     const box = panel.getBoundingClientRect();
     grab = { dx: e.clientX - box.left, dy: e.clientY - box.top, x: e.clientX, y: e.clientY, moving: false };
-    head.setPointerCapture(e.pointerId);
+    panel.setPointerCapture(e.pointerId);
   });
-  head.addEventListener('pointermove', (e) => {
+  panel.addEventListener('pointermove', (e) => {
     if (!grab) return;
     if (!grab.moving && Math.hypot(e.clientX - grab.x, e.clientY - grab.y) < SLACK) return;
     grab.moving = true;
@@ -104,8 +112,8 @@
     place();
   });
   const drop = () => { if (!grab) return; const moving = grab.moving; grab = null; panel.classList.remove('held'); if (moving) keep(); };
-  head.addEventListener('pointerup', drop);
-  head.addEventListener('pointercancel', drop);
+  panel.addEventListener('pointerup', drop);
+  panel.addEventListener('pointercancel', drop);
 
   // Back onto the bar, flying there. It starts from where it was and lets go.
   home.addEventListener('click', () => {
@@ -122,7 +130,6 @@
   more.addEventListener('click', () => setAlert(alertAt + STEP));
 
   const open = (on) => { panel.classList.toggle('open', on); if (!on) panel.classList.remove('set'); place(); draw(); };
-  shut.addEventListener('click', () => open(false));
   window.addEventListener('dps:radar', () => open(!isOpen()));
   window.addEventListener('resize', place);
   // The bar's end moved: something slid out of it or back in.

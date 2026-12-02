@@ -335,7 +335,8 @@
         hud.postMessage(Object.assign({ action: 'call', on: true }, DIAL), '*');
         // The radar opens once the bar has settled, as it would when a player clicks its mark.
         if (law) setTimeout(() => hud.postMessage({ action: 'radar', front: 71, rear: 38, lock: 84, unit: 'mph', open: !!still[5] }, '*'), 700);
-        if (still[5] === '&radar=set') setTimeout(() => document.getElementById('hud').contentDocument.querySelector('#radar .flip').click(), 1100);
+        // Turned over means its controls are out too, as they would be for a player who clicked the tab.
+        if (still[5] === '&radar=set') setTimeout(() => { const frame = document.getElementById('hud'), panel = frame.contentDocument.querySelector('#radar'); panel.classList.add('ctl'); panel.querySelector('.flip').click(); frame.contentWindow.dispatchEvent(new Event('dps:bar')); }, 1100);
       }, 600);
     } else {
       setTimeout(() => run(0), 600);
