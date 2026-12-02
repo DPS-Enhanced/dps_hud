@@ -34,7 +34,7 @@
     document.body.classList.toggle('typing', on);
     document.documentElement.style.setProperty('--cmd-w', on ? 'calc(var(--u) * 440)' : '0px');
   }
-  function openBox(list, pos) { place(pos); commands = list || []; input.value = '/'; sel = -1; hpos = -1; box.hidden = false; join(); render(); grabFocus(); }
+  function openBox(list, pos) { place(pos); commands = list || []; input.value = ''; sel = -1; hpos = -1; box.hidden = false; join(); render(); grabFocus(); }
   // the page only gets keyboard focus a moment after the game hands it over: keep asking briefly
   // If the text field still has no focus after a second and a half, the box closes itself and
   // gives the keyboard back. A box that holds the keyboard and hears no keys traps the player.
@@ -120,14 +120,15 @@
       if (text && text !== '/') { history = [text].concat(history.filter((h) => h !== text)).slice(0, 30); try { localStorage.setItem('dpsChatHistory', JSON.stringify(history)); } catch (er) {} }
       post('run', { text }); closeBox(); return;
     }
-    if (e.key === 'Tab') { e.preventDefault(); const c = shown[sel >= 0 ? sel : 0]; if (c) { input.value = '/' + c.name + ' '; sel = -1; render(); } return; }
+    if (e.key === 'Tab') { e.preventDefault(); const c = shown[sel >= 0 ? sel : 0]; if (c) { input.value = c.name + ' '; sel = -1; render(); } return; }
     if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
       e.preventDefault();
       const up = e.key === 'ArrowUp';
-      if (shown.length && (sel >= 0 || input.value.trim().length > 1)) { sel = up ? Math.max(0, sel - 1) : Math.min(shown.length - 1, sel + 1); render(); return; }
+      // The box opens empty and a slash in front is optional, so it is not counted as typing.
+      if (shown.length && (sel >= 0 || input.value.trim().replace(/^\//, '').length > 0)) { sel = up ? Math.max(0, sel - 1) : Math.min(shown.length - 1, sel + 1); render(); return; }
       if (!history.length) return;
       hpos = up ? Math.min(history.length - 1, hpos + 1) : Math.max(-1, hpos - 1);
-      input.value = hpos >= 0 ? history[hpos] : '/'; render();
+      input.value = hpos >= 0 ? history[hpos] : ''; render();
     }
   });
   // bubbles: the client sends every visible line with its screen spot each frame; elements are reused by id
