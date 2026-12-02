@@ -1,0 +1,16 @@
+/* dps_hud: the keys on the medical and fire bar.
+
+   Medics and firefighters keep the plain bar: fuel, then the speed. On duty it grows two keys
+   on its left end, the same ones the law bar has: the MDT, which opens their own terminal,
+   and the calls on their own board. They are the bar's left end, so the first is rounded.
+
+   There is no panic key here. Panic is a police call, and the server only takes it from
+   police. The plate reader and the radar are police tools, so their marks stay off too. */
+
+body:is([data-svc='ems'], [data-svc='fire']).speed-block:not(.arc) .slots { display: flex; gap: calc(var(--u) * 2); height: var(--seg-h); }
+body:is([data-svc='ems'], [data-svc='fire']) .slots .slot { flex: none; width: calc(var(--u) * 40); min-width: 0; pointer-events: auto; cursor: pointer; }
+body:is([data-svc='ems'], [data-svc='fire']) .slots .slot:not(.key), body:is([data-svc='ems'], [data-svc='fire']) .slots .slot.panic { display: none; }
+body:is([data-svc='ems'], [data-svc='fire']) .slots .slot.mdt { border-radius: var(--seg-r) 0 0 var(--seg-r); }
+
+/* A call sliding out meets the first key at a seam, so that end is square while it is out. */
+body.incoming-docked:is([data-svc='ems'], [data-svc='fire']) .slots .slot.mdt { border-radius: 0; }

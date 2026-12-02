@@ -43,7 +43,8 @@
       if (at.left < end.left) end = at;
     }
     piece.style.left = Math.max(0, end.left - seam - box.width) + 'px';
-    piece.style.top = bar.getBoundingClientRect().top + 'px';
+    // Level with the bottom of the bar: on a bar with a tall speed block, the segments sit along the bottom.
+    piece.style.top = (bar.getBoundingClientRect().bottom - box.height) + 'px';
   }
 
   function leave() {
