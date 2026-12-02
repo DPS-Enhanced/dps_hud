@@ -22,6 +22,9 @@
   #caption { position: fixed; left: 50%; top: 30vh; transform: translateX(-50%); padding: 1.1vh 2.4vh; border-radius: 1.2vh; background: rgba(8, 16, 28, 0.78); color: #f2ead9; font-size: 2.1vh; font-weight: 600; text-align: center; max-width: 60vw; }
   #caption small { display: block; margin-top: 0.4vh; font-weight: 400; font-size: 1.6vh; color: #b9c4d0; }
 
+  /* For a picture of one moment: nothing on screen but the HUD. See "#still" below. */
+  body.still #caption, body.still #skins, body.still #tag, body.still #note, body.still #hint { display: none; }
+
   /* The switch between the three skins. Not part of the HUD. */
   #skins { position: fixed; left: 50%; bottom: 3vh; transform: translateX(-50%); display: flex; gap: 0.6vh; padding: 0.6vh; border-radius: 1.4vh; background: rgba(8, 16, 28, 0.82); }
   #skins button { border: 0; cursor: pointer; padding: 1vh 1.8vh; border-radius: 1vh; background: transparent; color: #b9c4d0; font: 600 1.7vh Arial, sans-serif; text-align: left; }
@@ -295,7 +298,16 @@
     let degrees = 20;
     setInterval(() => { degrees = (degrees + 1) % 360; hud.postMessage({ action: 'north', degrees }, '*'); }, 120);
 
-    setTimeout(() => run(0), 600);
+    // "#still=12" on the address holds one moment of the loop and hides the caption and the
+    // switch, so a browser with no window can take a picture of that moment.
+    const still = /^#still=(\d+)$/.exec(location.hash);
+    if (still) {
+      document.body.classList.add('still');
+      const step = LOOP[Number(still[1]) % LOOP.length];
+      setTimeout(() => show(step[1], step[2], step[3], step[4], step[5]), 600);
+    } else {
+      setTimeout(() => run(0), 600);
+    }
   });
 })();
 </script>

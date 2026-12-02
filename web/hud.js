@@ -22,6 +22,8 @@
     badge_police: line('M12 2.500l7.500 2.500v6.500c0 4.800-3.200 8.300-7.500 10-4.300-1.700-7.500-5.200-7.500-10V5l7.500-2.500z'),
     badge_sheriff: line('M12 2l2.300 5.100 5.500-.600-3.200 4.500 3.200 4.500-5.500-.600L12 20l-2.300-5.100-5.500.600 3.200-4.500L4.200 6.500l5.500.600L12 2z'),
     badge_highway: line('M12 3l8 3-2 12-6 3-6-3L4 6l8-3zM8 11h8M9 14.500h6'),
+    // Parks: a plain shield with a tree line.
+    badge_parks: line('M12 3l7 2.500v6c0 4.500-3 7.800-7 9.500-4-1.700-7-5-7-9.500v-6L12 3zM12 8l-3 5h6l-3-5zM12 13v3'),
     badge_ems: line('M10.500 3h3v5.400l4.700-2.700 1.500 2.600L15 11l4.700 2.700-1.500 2.600-4.700-2.700V19h-3v-5.400l-4.700 2.700-1.500-2.600L9 11 4.300 8.300l1.500-2.600 4.700 2.700V3z'),
     badge_fire: line('M12 2.500c1 3.500 5.500 5.500 5.500 10.500a5.500 5.500 0 01-11 0c0-2.200 1-3.600 2.200-4.800.300 1.800 1.200 2.800 2.300 3.300C10.500 8.500 11 5 12 2.500z'),
     // Handcuffs: two rings and the chain between them.
@@ -305,7 +307,7 @@
   // On duty. The game side says which department the player is on duty for, and the HUD shifts
   // until they go off duty: the department's colour, an echo of its badge, and its tools.
   // With no department the HUD is the civilian one.
-  const SERVICES = new Set(['police', 'sheriff', 'highway', 'ems', 'fire']);
+  const SERVICES = new Set(['police', 'sheriff', 'highway', 'parks', 'ems', 'fire']);
   let duty = null;
 
   // One row of the tools panel, from what the game side sent. Every word goes in as text.
