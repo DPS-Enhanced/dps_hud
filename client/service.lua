@@ -123,6 +123,27 @@ local function send()
     SendNUIMessage(message)
 end
 
+-- Every DPS screen takes the department's colour while its player is on duty, not only the HUD:
+-- a menu, the inventory, a job's own screen. The HUD is the one place that works the department
+-- out, so it tells the rest. A script listens for the event, and asks once when it starts:
+--   AddEventHandler('dps_hud:service', function(department) ... end)   -- nil when off duty
+--   local department = exports.dps_hud:ServiceDepartment()
+-- The department is one of: police, sheriff, highway, parks, ems, fire.
+local told = false   -- what the others were last told, so they hear only of a change
+
+local function tellOthers()
+    local now = dept or false
+    if now == told then return end
+    told = now
+    TriggerEvent('dps_hud:service', dept)
+end
+
+---The department this player is on duty for, or nil.
+---@return string?
+exports('ServiceDepartment', function()
+    return dept
+end)
+
 ---Works out the department from what qbx_core holds about the player.
 ---@param data table? the player's data, or nil when no character is loaded
 local function readPlayer(data)
@@ -138,6 +159,7 @@ local function readPlayer(data)
     end
 
     send()
+    tellOthers()
 end
 
 local function readNow()
