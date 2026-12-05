@@ -460,7 +460,10 @@ CreateThread(function()
 
         -- Before a character is loaded, and while the pause menu is open, the HUD is away.
         -- The same while the inventory is open, so the HUD does not show through behind it.
+        -- And while the HUD has stepped back for a photo, a cutscene or a faded screen
+        -- (client/stepback.lua), so the minimap goes with it.
         local away = IsPauseMenuActive() or LocalPlayer.state.isLoggedIn ~= true or LocalPlayer.state.invOpen == true
+            or StepBack
 
         -- Checked against the game every time, not against what was last asked for. Another
         -- script, or a respawn, can turn the minimap back on behind the HUD's back.
@@ -595,6 +598,10 @@ CreateThread(function()
     local minimap = RequestScaleformMovie('minimap')
 
     while true do
+        -- Before this frame's hiding below: it hides parts of the game's HUD, never all of it,
+        -- so it cannot make the HUD step back by itself.
+        StepBackTick()
+
         for i = 1, #HIDE do
             HideHudComponentThisFrame(HIDE[i])
         end
