@@ -291,6 +291,31 @@ exports.dps_core:Hud('warning', 'hook', { text = 'Hook not attached', level = 'l
 exports.dps_core:HudClearFor(crew, 'tracker', 'job')
 ```
 
+## Stepping back
+
+The HUD is a page laid over the game, not part of the game's own HUD. So when a photo tool, a
+cutscene or a camera tells the game to hide its HUD, the HUD hears it and steps back: the whole
+page fades out, every part at once, so nothing shows through. It steps back while:
+
+1. any script hides the game's HUD (`DisplayHud(false)` or `HideHudAndRadarThisFrame`). This
+   covers JG Vehicle Studio, the phone camera and video calls, the police heli camera and the
+   inventory, with no change to them;
+2. the screen is faded to black, or fading;
+3. a cutscene or a character switch is playing;
+4. one of our scripts asks for it.
+
+It fades back in when all of them have cleared. A camera being moved is not on the list: the
+fleet workshop and some menus use cameras where the HUD is wanted.
+
+```lua
+-- Client. Each owner is counted on its own; the HUD returns when every owner has let go.
+exports.dps_hud:Away('fleet', true)   -- step back
+exports.dps_hud:Away('fleet', false)  -- let go
+```
+
+A script that stops while holding the HUD back lets go of it. Each step back and return is
+written to the troubleshooting log with its reason (`setr dps:log 1`).
+
 ## The look
 
 Version 2 of the [DPS look](https://github.com/DPS-Enhanced/dps-enhanced/blob/main/docs/design-language.md),
@@ -446,6 +471,9 @@ GPL-3.0-or-later. See `LICENSE`.
 
 ## Recent changes
 
+- **5 December 2026, v0.11.0.** The HUD steps back when the game's HUD is hidden, the screen is
+  faded, or a cutscene plays, and on request with `exports.dps_hud:Away`. Seen on the test
+  server: the HUD showed through JG Vehicle Studio photos. Not yet seen in game.
 - **1 December 2026, v0.10.0.** On duty: the HUD takes the department's colour, shows a duty
   block with the callsign, and shows lights and siren in an emergency vehicle. Department
   colours as the owner set them: troopers grey, sheriff brown, parks green, EMS blue, fire

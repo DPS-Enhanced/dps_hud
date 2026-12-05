@@ -6,7 +6,7 @@ name 'dps_hud'
 author 'DPS Enhanced'
 description 'The DPS HUD. One HUD owns the screen and scripts send it plain values through four slots: dial, readout, tracker, warning. Empty when the player is fine.'
 repository 'https://github.com/DPS-Enhanced/dps_hud'
-version '0.10.0'
+version '0.11.0'
 license 'GPL-3.0-or-later'
 
 shared_script '@ox_lib/init.lua'
@@ -15,6 +15,8 @@ client_scripts {
     'client/log.lua',
     'client/slots.lua',
     'client/layout.lua',
+    -- Steps the whole HUD back while a photo tool, cutscene or faded screen has the game's HUD hidden.
+    'client/stepback.lua',
     'client/demo.lua',
     'client/own.lua',
     'client/body.lua',

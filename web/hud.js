@@ -1072,6 +1072,8 @@
     if (d.action === 'state' && d.state) render(d.state);
     else if (d.action === 'sound') playSound(d.name, d.volume);
     else if (d.action === 'map') placeByMap(d);
+    // A photo tool, cutscene or faded screen has the game's HUD hidden: the whole page steps back.
+    else if (d.action === 'stepback') document.body.classList.toggle('stepback', !!d.on);
     else if (d.action === 'north' && typeof d.degrees === 'number') turnNorth(d.degrees);
     else if (d.action === 'place') showPlace(d);
     else if (d.action === 'layout') useLayout(d);

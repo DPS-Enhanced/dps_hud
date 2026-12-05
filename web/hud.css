@@ -35,6 +35,12 @@ html, body { margin: 0; height: 100%; background: transparent; overflow: hidden;
 @keyframes drift { from { opacity: 0; transform: translateY(calc(var(--u) * 14)); } to { opacity: 1; transform: none; } }
 @keyframes ebb { to { opacity: 0; transform: translateY(calc(var(--u) * 8)); } }
 
+/* While a photo tool, a cutscene or a faded screen has the game's HUD hidden, the whole page
+   steps back: every part at once, so nothing is left showing through. It ebbs out quickly and
+   comes back on the tide. */
+body { transition: opacity 600ms var(--tide); }
+body.stepback { opacity: 0; transition: opacity 200ms ease-in; }
+
 /* While the player is down the HUD steps back, so the medical prompts have the screen. */
 body.down #top, body.down #rings, body.down #drive, body.down #warnings .warn:not(.now) { display: none; }
 
