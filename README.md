@@ -21,8 +21,19 @@ there. Everything else joins when it matters and leaves when it does not.
 ticks. The street sits under it, then the area and the postal code. The postal comes from
 `dps_core`. A job line and up to three readouts sit beside it.
 
+![The map ring, the street, a job line and two readouts](docs/hud-map.png)
+
+The pictures on this page are from the preview page `web/look.html`, not the game. The map
+is empty there.
+
 **Bottom left: me.** The status strip, one joined bar. Each status is a segment: an icon and a
 word. The fill is the level.
+
+![Health, armour and the weapon in hand](docs/hud-strip-weapon.png)
+
+Health critical, with a medical condition beside it:
+
+![Health critical and bleeding](docs/hud-strip-critical.png)
 
 | Segment | When it is on the strip | Fed by |
 |---|---|---|
@@ -59,6 +70,10 @@ road, knots on water and in the air.
 
 Only the driver, pilot or skipper gets the vehicle bar.
 
+In an aircraft: fuel, climb, height and speed, with the heading dial and the horizon over them.
+
+![The vehicle bar in an aircraft](docs/hud-aircraft.png)
+
 ### How a status behaves
 
 These are tools, so the design is how they behave.
@@ -74,6 +89,8 @@ These are tools, so the design is how they behave.
 
 A half dial over the vehicle's bar, in the place the heading dial takes in a boat or an
 aircraft. Speed and fuel do not move.
+
+![The race dial on a car with boost](docs/hud-race.png)
 
 | Part | What it shows |
 |---|---|
