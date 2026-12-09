@@ -131,6 +131,15 @@ until they go off duty. The layout, the shapes and the type do not move. What ch
 - **The tools.** A small panel over the vehicle's bar. Lights and siren show by themselves in
   an emergency vehicle.
 
+The duty block on the strip, for city police and for EMS:
+
+![The strip on duty for city police](docs/duty-strip-police.png)
+![The strip on duty for EMS](docs/duty-strip-ems.png)
+
+The tools panel in a police car: lights and siren, radar, and the plate reader.
+
+![The tools panel over the vehicle bar](docs/duty-tools-police.png)
+
 | Department | Colour | Jobs in `qbx_core` |
 |---|---|---|
 | City police | Cold blue | `police`, `lspd` |
@@ -151,6 +160,37 @@ exports.dps_hud:ServiceTool('plate', { tool = 'plate', side = 'Front', plate = '
 exports.dps_hud:ServiceTool('cam', { tool = 'rec', time = '04:12' })
 exports.dps_hud:ServiceTool('radar', nil) -- take it away
 ```
+
+### The emergency dial
+
+On duty in an emergency vehicle, the half dial over the vehicle's bar shows the call, not the
+race. It sits where the race dial sits and is never shown with it.
+
+| Part | Police, sheriff, troopers | EMS, fire |
+|---|---|---|
+| The arc | The light bar, lit while the lights are on. The siren's tone is under it | The same |
+| The middle | The speed of the car being chased, from the radar | How far to the call |
+| The right | The gap, and one word: "Gaining", "Holding" or "Losing" | The time to go |
+| The left | Engine and tyres, as two short levels | The same. Fire adds water |
+
+Police in a chase. A call has come in, the radar is open, and the plate has come back stolen:
+
+![The police dial with a call, the radar and a stolen plate](docs/duty-dial-police.png)
+
+EMS and fire, on the way to a call:
+
+![The EMS dial](docs/duty-dial-ems.png)
+![The fire dial](docs/duty-dial-fire.png)
+
+The HUD fills in the light bar and the vehicle's state itself. A radar or a dispatch script
+fills in the middle with one call:
+
+```lua
+exports.dps_hud:ServiceDial({ target = 71 })
+exports.dps_hud:ServiceDial({ call = { dist = '0.8', unit = 'mi', eta = '1:40' } })
+```
+
+Not yet seen in game. No radar or dispatch script feeds the middle yet.
 
 ## The seatbelt
 
@@ -181,6 +221,10 @@ A script gets these and nothing else.
 | `readout` | A label and a value | Lap 2 of 5 |
 | `tracker` | One line for what you are doing now | Tow the Sultan to Davis lot |
 | `warning` | Lights up, then clears | Low fuel. Meter expired. |
+
+A job's tracker and two readouts, beside the map:
+
+![A job line and two readouts beside the map](docs/hud-map.png)
 
 ## The calls
 
