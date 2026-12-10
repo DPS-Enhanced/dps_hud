@@ -134,6 +134,8 @@
   window.addEventListener('resize', place);
   // The bar's end moved: something slid out of it or back in.
   window.addEventListener('dps:bar', place);
+  // The bar slides up as it arrives. A panel opened during the slide measured it too low.
+  if (bar) bar.addEventListener('animationend', (e) => { if (e.target === bar) place(); });
 
   window.addEventListener('message', (e) => {
     const d = e.data || {};
