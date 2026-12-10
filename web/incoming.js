@@ -76,6 +76,8 @@
   window.addEventListener('resize', place);
   window.addEventListener('dps:bar', place);
   window.addEventListener('dps:radar-state', place);
+  // The bar slides up as it arrives. A call that came in during the slide measured it too low.
+  if (bar) bar.addEventListener('animationend', (e) => { if (e.target === bar) place(); });
 
   window.addEventListener('message', (e) => {
     const d = e.data || {};

@@ -182,6 +182,17 @@ EMS and fire, on the way to a call:
 ![The EMS dial](docs/duty-dial-ems.png)
 ![The fire dial](docs/duty-dial-fire.png)
 
+The radar joins the front of the bar: front, rear and the locked speed. Turned over, it sets
+the speed it warns at.
+
+![The radar on the bar](docs/duty-radar.png)
+![The radar turned over to its setting](docs/duty-radar-set.png)
+
+A dispatch call comes out of the bar's end: its code, what it is and where. An ordinary call
+leaves by itself. The most urgent kind is red and stays until it is answered.
+
+![A dispatch call on the bar](docs/duty-call.png)
+
 The HUD fills in the light bar and the vehicle's state itself. A radar or a dispatch script
 fills in the middle with one call:
 
@@ -532,6 +543,9 @@ GPL-3.0-or-later. See `LICENSE`.
 
 ## Recent changes
 
+- **9 December 2026.** Fix: the radar and a dispatch call sat below the vehicle bar, cut off by
+  the screen edge, when they opened while the bar was still sliding up. They now take their
+  place again when the slide ends. Seen in the preview page. Not yet seen in game.
 - **5 December 2026, v0.11.0.** The HUD steps back when the game's HUD is hidden, the screen is
   faded, or a cutscene plays, and on request with `exports.dps_hud:Away`. Seen on the test
   server: the HUD showed through JG Vehicle Studio photos. Not yet seen in game.
