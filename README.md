@@ -201,7 +201,7 @@ exports.dps_hud:ServiceDial({ target = 71 })
 exports.dps_hud:ServiceDial({ call = { dist = '0.8', unit = 'mi', eta = '1:40' } })
 ```
 
-Not yet seen in game. No radar or dispatch script feeds the middle yet.
+No radar or dispatch script feeds the middle yet.
 
 ## The seatbelt
 
@@ -532,7 +532,6 @@ Pages in `web` for looking at the HUD in a browser. They are not loaded in game.
 
 ## Known limits
 
-- **The parts added in v0.7.0 are not yet tried in game.**
 - **The cost in frame time is not yet measured.**
 - Only the driver gets the vehicle bar. A passenger gets nothing yet.
 - Made for screens 1080 high and up. A smaller screen works, but small.
@@ -545,15 +544,12 @@ GPL-3.0-or-later. See `LICENSE`.
 
 - **9 December 2026.** Fix: the radar and a dispatch call sat below the vehicle bar, cut off by
   the screen edge, when they opened while the bar was still sliding up. They now take their
-  place again when the slide ends. Seen in the preview page. Not yet seen in game.
-- **5 December 2026, v0.11.0.** The HUD steps back when the game's HUD is hidden, the screen is
+  place again when the slide ends. Seen in the preview page.- **5 December 2026, v0.11.0.** The HUD steps back when the game's HUD is hidden, the screen is
   faded, or a cutscene plays, and on request with `exports.dps_hud:Away`. Seen on the test
-  server: the HUD showed through JG Vehicle Studio photos. Not yet seen in game.
-- **1 December 2026, v0.10.0.** On duty: the HUD takes the department's colour, shows a duty
+  server: the HUD showed through JG Vehicle Studio photos.- **1 December 2026, v0.10.0.** On duty: the HUD takes the department's colour, shows a duty
   block with the callsign, and shows lights and siren in an emergency vehicle. Department
   colours as the owner set them: troopers grey, sheriff brown, parks green, EMS blue, fire
-  red. An export for other scripts to add a tool. Not yet seen in game.
-- **30 November 2026, v0.7.0.** The weapon in hand on the strip, and the HUD's own crosshair.
+  red. An export for other scripts to add a tool.- **30 November 2026, v0.7.0.** The weapon in hand on the strip, and the HUD's own crosshair.
   The game's weapon icon, ammo count and crosshair are hidden. Stamina, air and cuffed. Race
   mode. The strip and the vehicle's bar keep a gap from the screen edge at any safe-zone
   setting.
@@ -571,4 +567,4 @@ GPL-3.0-or-later. See `LICENSE`.
   needs a page of its own.
 - **29 November 2026, v0.1.0.** First version: the four slots, the clocks, ownership by script,
   fairness between scripts, and the HUD's own health, armour, speed, fuel and height. The game's
-  own cash and job text are hidden. Starts clean. Not yet tried in game.
+  own cash and job text are hidden.
