@@ -68,7 +68,7 @@ road, knots on water and in the air.
 
 **Money** shows beside the map for five seconds when cash or the bank changes, then leaves.
 
-Only the driver, pilot or skipper gets the vehicle bar.
+Only the driver, pilot or skipper gets the vehicle bar. A bicycle gets none.
 
 In an aircraft: fuel, climb, height and speed, with the heading dial and the horizon over them.
 
@@ -138,7 +138,8 @@ The duty block on the strip, for city police and for EMS:
 ![The strip on duty for city police](docs/duty-strip-police.png)
 ![The strip on duty for EMS](docs/duty-strip-ems.png)
 
-The tools panel in a police car: lights and siren, radar, and the plate reader.
+The tools panel in a police car: radar and the plate reader. The picture also has a lights
+row. The game side no longer sends that row: the lights are on the emergency dial.
 
 ![The tools panel over the vehicle bar](docs/duty-tools-police.png)
 
@@ -535,6 +536,12 @@ radarZoomInVehicle = 1100, -- and in a vehicle
 The HUD owns the minimap, so it sets the minimap's zoom, inside the loop it already runs every
 frame. A map resource should not run a loop of its own for it.
 
+`speedStyle` also takes `'ring'`, the older small round speedometer, and `'number'`, the older
+large plain number.
+
+The big map in the pause menu zooms in five steps. They are set once at start, in
+`MAP_ZOOM_STEPS` under the settings.
+
 The marks for food, water, stress and injuries are at the top of `client/body.lua`.
 
 And one server setting, for the road unit:
@@ -568,8 +575,6 @@ Pages in `web` for looking at the HUD in a browser. They are not loaded in game.
 
 ## What is planned
 
-- Race mode for race cars: a half dial with speed, revs and boost.
-- Radar, a plate reader and a body camera, sent by their own scripts through `ServiceTool`.
 - A harness, with race mode.
 - A guide line on the ground for the GPS.
 - A player's own choice of mph or km/h.
@@ -588,12 +593,15 @@ GPL-3.0-or-later. See `LICENSE`.
 
 - **9 December 2026.** Fix: the radar and a dispatch call sat below the vehicle bar, cut off by
   the screen edge, when they opened while the bar was still sliding up. They now take their
-  place again when the slide ends. Seen in the preview page.- **5 December 2026, v0.11.0.** The HUD steps back when the game's HUD is hidden, the screen is
+  place again when the slide ends. Seen in the preview page.
+- **5 December 2026, v0.11.0.** The HUD steps back when the game's HUD is hidden, the screen is
   faded, or a cutscene plays, and on request with `exports.dps_hud:Away`. Seen on the test
-  server: the HUD showed through JG Vehicle Studio photos.- **1 December 2026, v0.10.0.** On duty: the HUD takes the department's colour, shows a duty
+  server: the HUD showed through JG Vehicle Studio photos.
+- **1 December 2026, v0.10.0.** On duty: the HUD takes the department's colour, shows a duty
   block with the callsign, and shows lights and siren in an emergency vehicle. Department
   colours as the owner set them: troopers grey, sheriff brown, parks green, EMS blue, fire
-  red. An export for other scripts to add a tool.- **30 November 2026, v0.7.0.** The weapon in hand on the strip, and the HUD's own crosshair.
+  red. An export for other scripts to add a tool.
+- **30 November 2026, v0.7.0.** The weapon in hand on the strip, and the HUD's own crosshair.
   The game's weapon icon, ammo count and crosshair are hidden. Stamina, air and cuffed. Race
   mode. The strip and the vehicle's bar keep a gap from the screen edge at any safe-zone
   setting.
