@@ -295,7 +295,7 @@ call. A player's game can set only its own screen. Only the server can set anoth
 |---|---|
 | `value` | The number. Needed. |
 | `max` | The top of the ring. 100 when left out. |
-| `kind` | `speed`, `altitude`, `fuel`, `heading`, `health`, `armour`, `hunger`, `thirst`, `stress`, `air`, `stamina`, `depth`, `state`. Decides where it sits and how it is drawn. `state` is a word with no fill. |
+| `kind` | `speed`, `altitude`, `climb`, `fuel`, `heading`, `health`, `armour`, `hunger`, `thirst`, `stress`, `air`, `stamina`, `depth`, `state`. Decides where it sits and how it is drawn. `state` is a word with no fill. |
 | `unit` | A short unit, such as `feet`. Not for speed: see below. |
 | `label` | A short word on a status, in place of the HUD's own. Up to 16 characters. |
 | `glyph` | A name from the list below |
@@ -591,6 +591,9 @@ GPL-3.0-or-later. See `LICENSE`.
 
 ## Recent changes
 
+- **20 December 2026, v0.11.1.** Fix: the climb reading of an aircraft was sent with a kind the
+  HUD did not know, so the kind was dropped and the reading did not sit in the vehicle's bar.
+  `climb` is now a kind, beside `altitude`.
 - **9 December 2026.** Fix: the radar and a dispatch call sat below the vehicle bar, cut off by
   the screen edge, when they opened while the bar was still sliding up. They now take their
   place again when the slide ends. Seen in the preview page.
