@@ -32,7 +32,7 @@ local UPDATES_PER_SECOND <const> = 20
 local PER_OWNER <const> = 24
 
 local DIAL_KINDS <const> = {
-    speed = true, altitude = true, fuel = true, heading = true, health = true, armour = true,
+    speed = true, altitude = true, climb = true, fuel = true, heading = true, health = true, armour = true,
     hunger = true, thirst = true, stress = true, air = true, stamina = true, depth = true,
     -- A fact about the player and not a level, such as being cuffed: a word with no fill.
     state = true,
