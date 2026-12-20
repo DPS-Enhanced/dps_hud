@@ -37,7 +37,7 @@ Health critical, with a medical condition beside it:
 
 | Segment | When it is on the strip | Fed by |
 |---|---|---|
-| Voice | Always, at the front, while a voice script runs. Its word is how far the voice carries. It lights up while you talk. On the radio it names the channel and its edge turns pink. | `dps_comms` |
+| Voice | At the front, while you talk, and for a few seconds after the talking distance changes. Its word is how far the voice carries, shown only just after it changes. It lights up while you talk. On the radio it shows the channel number and its edge turns pink. | `dps_comms` |
 | Health | Always | The game |
 | Armour | While you have any | The game |
 | Food, water | Only when low, below 25 of 100 | `qbx_core` |
@@ -88,16 +88,18 @@ These are tools, so the design is how they behave.
 ## Race mode
 
 A half dial over the vehicle's bar, in the place the heading dial takes in a boat or an
-aircraft. Speed and fuel do not move.
+aircraft. Fuel does not move. The speed moves from the bar into the dial, and the revs take
+its place on the bar as a number.
 
 ![The race dial on a car with boost](docs/hud-race.png)
 
 | Part | What it shows |
 |---|---|
-| The arc | Engine revs. Orange, with the last part of the sweep, the red line, in pink. |
-| The number | The gear. R for reverse. |
-| The inner arc | Boost: turbo pressure. Only on a car with a turbo fitted. |
-| The lit top edge | Past the red line: change up |
+| The arc | The car's speed, with the same speed as the big number in the middle. |
+| The small number | The gear: 1st, 2nd and so on. N for neutral, R for reverse. |
+| The thin line under the arc | Boost: turbo pressure. Only on a car with a turbo fitted. |
+| The strip of lights under the dial | Engine revs. The last lights are pink. |
+| The lit top edge | Past the red line: change up. The lights all flash. |
 | Four small blocks | The tyres, laid out as the car is. Cream is sound, pink is worn, red is burst. |
 | Two short bars | The pedals. Orange is throttle, pink is brake. |
 | Above the dial | Small readings, there only while they matter: a 0 to 60 time and a quarter mile time from a standstill, in gold for a new best; the drift angle while sliding, with the best of this drive; the top speed, once a run is over. Two lamps sit in the same row: "Wheelspin" in pink and "Handbrake" in cream. |
@@ -128,8 +130,8 @@ until they go off duty. The layout, the shapes and the type do not move. What ch
 - **The colour.** The fills and the edge take the department's colour in place of orange. A
   low or a critical level keeps its own colour in every department.
 - **The duty block.** The first block on the strip: the department and the callsign.
-- **The tools.** A small panel over the vehicle's bar. Lights and siren show by themselves in
-  an emergency vehicle.
+- **The tools.** A small panel over the vehicle's bar, for what other scripts add. Lights and
+  siren show by themselves in an emergency vehicle, on the emergency dial.
 
 The duty block on the strip, for city police and for EMS:
 
@@ -161,6 +163,14 @@ exports.dps_hud:ServiceTool('cam', { tool = 'rec', time = '04:12' })
 exports.dps_hud:ServiceTool('radar', nil) -- take it away
 ```
 
+Another script can ask which department the player is on duty for, and hear when it changes.
+The department is one of `police`, `sheriff`, `highway`, `parks`, `ems`, `fire`.
+
+```lua
+local department = exports.dps_hud:ServiceDepartment()             -- nil when off duty
+AddEventHandler('dps_hud:service', function(department) end)       -- nil when off duty
+```
+
 ### The emergency dial
 
 On duty in an emergency vehicle, the half dial over the vehicle's bar shows the call, not the
@@ -168,9 +178,9 @@ race. It sits where the race dial sits and is never shown with it.
 
 | Part | Police, sheriff, troopers | EMS, fire |
 |---|---|---|
-| The arc | The light bar, lit while the lights are on. The siren's tone is under it | The same |
-| The middle | The speed of the car being chased, from the radar | How far to the call |
-| The right | The gap, and one word: "Gaining", "Holding" or "Losing" | The time to go |
+| The arc | Your own speed, with a thin boost line on a car with a turbo. The lights are a strip of lamps under the dial | The light bar, lit while the lights are on. The siren's tone is under it |
+| The middle | Your own speed. The siren's tone is the word over it | How far to the call |
+| The right | The gap to the car being chased, when a radar sends its speed, and one word: "Gaining", "Holding" or "Losing" | The time to go |
 | The left | Engine and tyres, as two short levels | The same. Fire adds water |
 
 Police in a chase. A call has come in, the radar is open, and the plate has come back stolen:
@@ -189,17 +199,34 @@ the speed it warns at.
 ![The radar turned over to its setting](docs/duty-radar-set.png)
 
 A dispatch call comes out of the bar's end: its code, what it is and where. An ordinary call
-leaves by itself. The most urgent kind is red and stays until it is answered.
+leaves by itself. The most urgent kind is red and stays until it is answered: click it, or use
+`dps_call`. The calls come from `sd-phone`.
 
 ![A dispatch call on the bar](docs/duty-call.png)
 
+On duty the bar also has keys: the MDT and the count of calls on the board, and panic for the
+law departments. Panic takes two clicks. A driver's pointer is not free to click, so these
+have a command each. No key is set to begin with. A player sets one in Settings, Key Bindings,
+FiveM.
+
+| Command | What it does |
+|---|---|
+| `dps_radar` | Opens or closes the radar panel, for the law departments |
+| `dps_call` | Answers and clears the call on the bar |
+| `dps_mdt` | Opens the MDT on the tablet. Needs `sd-tablet` |
+| `dps_panic` | Sends a panic call. The server decides if it goes out |
+
 The HUD fills in the light bar and the vehicle's state itself. A radar or a dispatch script
-fills in the middle with one call:
+fills in the rest with one call:
 
 ```lua
 exports.dps_hud:ServiceDial({ target = 71 })
 exports.dps_hud:ServiceDial({ call = { dist = '0.8', unit = 'mi', eta = '1:40' } })
+exports.dps_hud:ServiceDial({ water = 0.6 })  -- fire: water left, from 0 to 1
+exports.dps_hud:ServiceDial(nil)              -- none of them
 ```
+
+Each call replaces what the last one sent.
 
 No radar or dispatch script feeds the middle yet.
 
@@ -267,8 +294,9 @@ call. A player's game can set only its own screen. Only the server can set anoth
 |---|---|
 | `value` | The number. Needed. |
 | `max` | The top of the ring. 100 when left out. |
-| `kind` | `speed`, `altitude`, `fuel`, `health`, `armour`, `hunger`, `thirst`, `stress`, `air`, `stamina`, `depth`. Decides where it sits and how it is drawn. |
+| `kind` | `speed`, `altitude`, `fuel`, `heading`, `health`, `armour`, `hunger`, `thirst`, `stress`, `air`, `stamina`, `depth`, `state`. Decides where it sits and how it is drawn. `state` is a word with no fill. |
 | `unit` | A short unit, such as `feet`. Not for speed: see below. |
+| `label` | A short word on a status, in place of the HUD's own. Up to 16 characters. |
 | `glyph` | A name from the list below |
 | `lowBelow`, `highAbove` | Where it lights up. One or both. |
 | `quiet` | `true` hides it while the value is fine. It shows when it crosses a mark, or for a few seconds after it moves. |
@@ -323,13 +351,17 @@ A script names a glyph from this list. A name that is not on it shows no glyph. 
 error. The list grows by request. A script never ships its own picture.
 
 `health` `armour` `hunger` `thirst` `stress` `air` `stamina` `fuel` `engine` `belt` `anchor`
-`depth` `gear` `low` `hook` `clock` `pin` `mic` `ammo`
+`depth` `gear` `low` `hook` `clock` `pin` `mic` `ammo` `cuffs` `talker` `radio` `lightbar`
+`plate` `radar` `mdt` `calls` `panic` `pistol` `smg` `rifle` `shotgun` `melee` `thrown`
+`badge_police` `badge_sheriff` `badge_highway` `badge_parks` `badge_ems` `badge_fire`
+`badge_city`
 
 ### Whose is whose
 
 - What a script sets belongs to it. Two scripts using the same `id` each get their own.
 - A script can only change or clear what it set.
 - When a script stops, everything it set is cleared.
+- A script may send 20 updates a second and hold 24 things at once. More than that is dropped.
 
 ### How many show at once
 
@@ -410,7 +442,7 @@ An admin can move each part of the HUD, for the whole city, and lock it.
 
 | Command | What it does |
 |---|---|
-| `/hudlayout` | Opens the editor. Tab picks the part. Arrows move it, Shift for bigger steps. Enter saves for every player. Backspace puts the part back. |
+| `/hudlayout` | Opens the editor. Tab picks the part. Arrows move it, Shift for bigger steps. Enter saves for every player. Backspace undoes every move and closes the editor. |
 | `/hudlayout lock` | No one can move anything until it is unlocked |
 | `/hudlayout unlock` | |
 
@@ -427,7 +459,12 @@ The map and its ring move as one.
 - Food, water, stress, injuries and money have no loop. They are read when the game says they
   changed.
 - Whether you are talking is asked five times a second.
-- Ammo is read five times a second, and only while a weapon is in hand.
+- Ammo is read ten times a second, and only while a weapon is in hand.
+- Stamina and air are asked four times a second.
+- The compass on the ring is read ten times a second, and the street once a second, while the
+  map shows.
+- The race dial is read twenty times a second, and only while race mode is on and you drive.
+- Lights and siren are read a few times a second, and only on duty.
 - The seatbelt reminder looks twice a second, and only while you are in a vehicle with a belt.
 - The page is only sent a message when what is on screen changes.
 
@@ -441,9 +478,11 @@ The map and its ring move as one.
 
 Each of these feeds one part. Without it, that part is simply not shown.
 
-- `qbx_core`: food, water, stress, money
+- `qbx_core`: food, water, stress, money, cuffed, and the job for on duty
 - `dps_comms`: voice
 - `ox_inventory`: ammo
+- `sd-phone`: dispatch calls on the bar, and the count of calls
+- `sd-tablet`: the MDT key
 
 ## Install
 
@@ -514,6 +553,9 @@ live city.**
 | `/hudtest foot`, `body`, `states`, `weapon`, `car`, `race`, `air`, `heli`, `boat`, `off` | Fills the HUD with sample values, so every part can be seen without a weapon, an injury or an aircraft |
 | `/hudring` | Nudges the ring around the map by hand |
 
+While the log is on, the server also reads `tune.json` every two seconds and sends the
+minimap's place and size to every player, so the map can be lined up without a restart.
+
 ## Preview pages
 
 Pages in `web` for looking at the HUD in a browser. They are not loaded in game.
@@ -521,6 +563,8 @@ Pages in `web` for looking at the HUD in a browser. They are not loaded in game.
 - `look.html` plays the HUD through its moments: a hit, low health, talking, a weapon out,
   getting paid, the command box, a car, a plane, a helicopter in a hover, a boat.
 - `zones.html` checks that no two parts overlap, at each screen size.
+- `preview.html` is a first drawing of the HUD. `counter.html` is a first drawing of a counter
+  menu. Both are preview only.
 
 ## What is planned
 
